@@ -16,23 +16,23 @@ const ref: WorkspaceCanvasRef = {
 describe("RefChips", () => {
   it("focuses the exact Canvas ref on click", async () => {
     const user = userEvent.setup();
-    const onFocusRef = vi.fn();
-    render(<RefChips refs={[ref]} onFocusRef={onFocusRef} />);
+    const handleFocusRef = vi.fn();
+    render(<RefChips refs={[ref]} onFocusRef={handleFocusRef} />);
 
     await user.click(screen.getByTestId("ref-chip-review-node"));
 
-    expect(onFocusRef).toHaveBeenCalledWith(ref);
+    expect(handleFocusRef).toHaveBeenCalledWith(ref);
   });
 
   it("removes a ref without also focusing it", async () => {
     const user = userEvent.setup();
-    const onFocusRef = vi.fn();
-    const onRemoveRef = vi.fn();
-    render(<RefChips refs={[ref]} onFocusRef={onFocusRef} onRemoveRef={onRemoveRef} />);
+    const handleFocusRef = vi.fn();
+    const handleRemoveRef = vi.fn();
+    render(<RefChips refs={[ref]} onFocusRef={handleFocusRef} onRemoveRef={handleRemoveRef} />);
 
     await user.click(screen.getByTestId("ref-chip-remove-review-node"));
 
-    expect(onRemoveRef).toHaveBeenCalledWith("review-node");
-    expect(onFocusRef).not.toHaveBeenCalled();
+    expect(handleRemoveRef).toHaveBeenCalledWith("review-node");
+    expect(handleFocusRef).not.toHaveBeenCalled();
   });
 });

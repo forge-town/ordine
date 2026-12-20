@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { Button } from "@repo/ui/button";
 import type { PipelineDefinition } from "@repo/schemas";
@@ -15,6 +16,8 @@ export const CanvasPublishedPipelineContent = ({
   pipeline: PipelineDefinition;
   onReload?: () => void;
 }) => {
+  const { t } = useTranslation();
+
   const run = usePublishedPipelineRun(pipeline);
   const agentStore = useOptionalAgentControlStore();
   useEffect(() => {
@@ -36,6 +39,14 @@ export const CanvasPublishedPipelineContent = ({
   }, [agentStore, pipeline.id, pipeline.name]);
   const request = run.state.submission.request;
 
+  const handleSubmit = () => void run.submit();
+  const handleDraftsChange = run.setDrafts;
+  const handleBusyChange = run.setInputBusy;
+  const handleReload = onReload;
+  const handleReceipt = run.onReceipt;
+  const handleJob = run.onJob;
+  const handleReset = run.reset;
+
   return (
     <div
       className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto bg-background p-3 min-[1181px]:flex-row min-[1181px]:overflow-hidden"
@@ -46,34 +57,37 @@ export const CanvasPublishedPipelineContent = ({
           <div className="min-w-0">
             <h1 className="break-words text-lg font-semibold">{pipeline.name}</h1>
             <p className="text-sm text-muted-foreground">
-              已发布 · 修订 {pipeline.revision} · 只读查看
+              {t("executionUi.publishedRevision")} {pipeline.revision} {t("executionUi.readOnly")}
             </p>
           </div>
-          <Button disabled={run.locked} onClick={() => void run.submit()}>
-            {run.state.pendingAction ?? (request ? "运行请求已提交" : "运行此修订")}
+          <Button disabled={run.locked} onClick={handleSubmit}>
+            {run.state.pendingAction ??
+              (request ? t("executionUi.runRequestSubmitted") : t("executionUi.runThisRevision"))}
           </Button>
         </header>
         <p className="text-sm text-muted-foreground">
-          此 Pipeline 没有作者草稿。可查看并运行已发布定义；不会自动创建或覆盖草稿。
+          {t("executionUi.thereIsNoEditableDraftYouCan")}
         </p>
         {pipeline.description && (
           <p className="whitespace-pre-wrap text-sm">{pipeline.description}</p>
         )}
         <CanvasPublishedGraph pipeline={pipeline} />
         <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">
-          <h2 className="font-semibold">已发布输入</h2>
+          <h2 className="font-semibold">{t("executionUi.publishedInputs")}</h2>
           <CanvasPublishedInputs
-            ports={pipeline.graph.inputs}
-            drafts={run.drafts}
-            onChange={run.setDrafts}
             disabled={run.locked}
-            onBusyChange={run.setInputBusy}
+            drafts={run.drafts}
+            ports={pipeline.graph.inputs}
+            onBusyChange={handleBusyChange}
+            onChange={handleDraftsChange}
           />
         </section>
         <section className="space-y-2 rounded-2xl border border-border bg-surface p-4">
-          <h2 className="font-semibold">已发布输出</h2>
+          <h2 className="font-semibold">{t("executionUi.publishedOutputs")}</h2>
           {pipeline.graph.outputs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">没有声明图级输出。</p>
+            <p className="text-sm text-muted-foreground">
+              {t("executionUi.noPipelineOutputsDeclared")}
+            </p>
           ) : (
             pipeline.graph.outputs.map((output) => (
               <p key={output.port.id} className="break-all text-sm">
@@ -85,46 +99,49 @@ export const CanvasPublishedPipelineContent = ({
         </section>
         {run.state.error && (
           <p
-            role="alert"
             className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive"
+            role="alert"
           >
             {run.state.error}
           </p>
         )}
         {request && (
-          <section className="space-y-3" aria-label="本次运行请求">
+          <section aria-label={t("executionUi.currentRunRequest")} className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              本次请求使用修订 {request.expectedRevision}；请查询原请求确认结果。
+              {t("executionUi.thisRequestUsesRevision")} {request.expectedRevision}
+              {t("executionUi.checkTheOriginalRequestForTheResult")}
             </p>
             {run.state.submission.phase === "submitting" ? (
-              <p role="status">正在提交运行请求…</p>
+              <p role="status">{t("executionUi.submittingRunRequest")}</p>
             ) : run.state.submission.phase === "invalid" && !run.state.submission.receipt ? (
               <div className="space-y-2">
-                <p role="status">请求未被接受，请重新加载已发布定义后再次运行。</p>
+                <p role="status">
+                  {t("executionUi.requestDeclinedReloadThePublishedDefinitionAnd")}
+                </p>
                 {onReload && (
-                  <Button variant="outline" onClick={onReload}>
-                    重新读取已发布定义
+                  <Button variant="outline" onClick={handleReload}>
+                    {t("executionUi.reloadPublishedDefinition")}
                   </Button>
                 )}
               </div>
             ) : (
               <ExecutionRequestCard
                 requestId={request.requestId}
-                onReceipt={run.onReceipt}
-                onJob={run.onJob}
+                onJob={handleJob}
+                onReceipt={handleReceipt}
               />
             )}
             {run.canReset && (
-              <Button variant="outline" onClick={run.reset}>
-                准备再次运行当前修订
+              <Button variant="outline" onClick={handleReset}>
+                {t("executionUi.runThisRevisionAgain")}
               </Button>
             )}
           </section>
         )}
       </main>
       <aside
-        className="h-96 shrink-0 overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-raised min-[1181px]:h-full min-[1181px]:w-[344px]"
         aria-label="AgentBar"
+        className="h-96 shrink-0 overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-raised min-[1181px]:h-full min-[1181px]:w-[344px]"
       >
         <CanvasAgentControlPanel />
       </aside>

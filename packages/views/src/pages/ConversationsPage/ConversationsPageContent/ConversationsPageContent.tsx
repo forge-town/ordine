@@ -36,29 +36,23 @@ export const ConversationsPageContent = () => {
   );
 
   const groups = useMemo<ConversationGroup[]>(() => {
-    const byPipeline = new Map<string, ConversationMessage[]>();
+    const byPipeline = new Map<string, ConversationGroup>();
     for (const message of messages) {
-      const list = byPipeline.get(message.pipelineId) ?? [];
-      list.push(message);
-      byPipeline.set(message.pipelineId, list);
+      const { pipelineId } = message;
+      const group = byPipeline.get(pipelineId);
+      const latest = group?.lastMessage;
+      byPipeline.set(pipelineId, {
+        pipelineId,
+        messageCount: (group?.messageCount ?? 0) + 1,
+        lastMessage:
+          latest && new Date(latest.createdAt) > new Date(message.createdAt) ? latest : message,
+      });
     }
 
-    return [...byPipeline.entries()]
-      .map(([pipelineId, list]) => {
-        const sorted = [...list].sort(
-          (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-        );
-
-        return {
-          pipelineId,
-          messageCount: sorted.length,
-          lastMessage: sorted[sorted.length - 1],
-        };
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime(),
-      );
+    return [...byPipeline.values()].sort(
+      (a, b) =>
+        new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime(),
+    );
   }, [messages]);
 
   const handleOpenGroup = (group: ConversationGroup) => () => {
@@ -131,8 +125,9 @@ export const ConversationsPageContent = () => {
             data-testid="conversations-list"
           >
             {groups.map((group) => (
-              <button
+              <Button
                 key={group.pipelineId}
+                unstyled
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/50"
                 data-testid={`conversation-${group.pipelineId}`}
                 type="button"
@@ -153,7 +148,7 @@ export const ConversationsPageContent = () => {
                   {new Date(group.lastMessage.createdAt).toLocaleString()}
                 </span>
                 <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
+              </Button>
             ))}
           </div>
         )}

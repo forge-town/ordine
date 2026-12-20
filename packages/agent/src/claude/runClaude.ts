@@ -20,10 +20,16 @@ const shellEscape = (s: string) => `'${s.replaceAll("'", "'\\\\''")}'`;
 const CLAUDE_BIN =
   process.env.CLAUDE_BIN ?? (process.platform === "win32" ? "claude.cmd" : "claude");
 const MAX_SYSTEM_PROMPT_CHARS = 10_000;
-const UNSAFE_SYSTEM_PROMPT_CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-
 const sanitizeSystemPrompt = (value: string) =>
-  value.replace(UNSAFE_SYSTEM_PROMPT_CONTROL_CHARS, "").slice(0, MAX_SYSTEM_PROMPT_CHARS);
+  value
+    .replaceAll(/\p{Cc}/gu, (character) => {
+      const code = character.codePointAt(0) ?? 0;
+      if (code > 127 || character === "\n" || character === "\r" || character === "\t")
+        return character;
+
+      return "";
+    })
+    .slice(0, MAX_SYSTEM_PROMPT_CHARS);
 
 const DEFAULT_READ_ONLY_TOOLS = [
   "Read",

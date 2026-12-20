@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCustomMutation } from "@refinedev/core";
 import { Play, Loader2 } from "lucide-react";
 import { Button } from "@repo/ui/button";
@@ -10,6 +11,8 @@ import { usePublishedRun } from "../../components/ExecutionRequest/usePublishedR
 import { PublishedRunStatus } from "../../components/ExecutionRequest/PublishedRunStatus";
 
 export const PipelineRunPanel = ({ pipelineId }: { pipelineId: string }) => {
+  const { t } = useTranslation();
+
   const { mutateAsync: publish } = useCustomMutation({ mutationOptions: { retry: false } });
   const { state, submit, handleReset, handleReceipt } = usePublishedRun(
     `pipeline-detail:${pipelineId}`,
@@ -36,11 +39,11 @@ export const PipelineRunPanel = ({ pipelineId }: { pipelineId: string }) => {
   return (
     <div className="space-y-4 p-4 sm:p-5">
       <p className="text-sm text-muted-foreground">
-        使用画布已保存的端口绑定和输入运行。可在画布中修改输入与运行配置。
+        {t("executionUi.runWithSavedCanvasInputsAndPort")}
       </p>
       <Button disabled={busy || state.submission.phase !== "idle"} size="sm" onClick={handleRun}>
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-        {state.pendingAction ?? "运行"}
+        {state.pendingAction ?? t("executionUi.run")}
       </Button>
       <PublishedRunStatus
         busy={busy}

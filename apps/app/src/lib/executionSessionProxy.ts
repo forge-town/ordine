@@ -55,7 +55,8 @@ export const createExecutionSessionProxy =
             !["127.0.0.1", "localhost", "[::1]"].includes(target.hostname))
         )
           throw new Error("Invalid execution target");
-        const token = (await options.readToken()).trim();
+        const rawToken = await options.readToken();
+        const token = rawToken.trim();
         if (token.length < 32) throw new Error("Execution credential is unavailable");
         const headers = new Headers();
         for (const name of ["content-type", "accept", "range", "if-range"])

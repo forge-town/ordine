@@ -1,14 +1,13 @@
+import { browserStorage } from "@repo/ui/lib/browserStorage";
 import { useEffect, useState } from "react";
 import { safeJsonParse } from "../../lib/safeJson";
 import { SettingsPageStoreProvider, type AppSettings } from "./_store";
 import { SettingsPageContent } from "./SettingsPageContent";
 
-const STORAGE_KEY = "ordine_settings_v1";
+import { STORAGE_KEY } from "./_store/settingsPageMetaSlice";
 
 const loadInitialSettings = (): Partial<AppSettings> | undefined => {
-  if (typeof globalThis.localStorage === "undefined") return undefined;
-
-  const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+  const raw = browserStorage.getItem(STORAGE_KEY);
   if (!raw) return undefined;
   const result = safeJsonParse<Partial<AppSettings>>(raw);
 

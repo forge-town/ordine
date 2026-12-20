@@ -90,19 +90,18 @@ export const createPersistEventHelper =
             const priorSnapshot = transitioned.activitySnapshot
               ? AgentRunActivitySnapshotSchema.safeParse(transitioned.activitySnapshot)
               : null;
+            const runEvents = await transactionEventsDao.findManyByRunIdAfter(runId, 0, 100_000);
             const snapshotBeforeEvent = priorSnapshot?.success
               ? priorSnapshot.data
               : reduceAgentRunActivityEvents(
                   runId,
                   transitioned.runtime,
-                  (await transactionEventsDao.findManyByRunIdAfter(runId, 0, 100_000)).map(
-                    (entry) => ({
-                      runId,
-                      sequence: entry.sequence,
-                      createdAt: entry.createdAt.toISOString(),
-                      event: entry.event,
-                    }),
-                  ),
+                  runEvents.map((entry) => ({
+                    runId,
+                    sequence: entry.sequence,
+                    createdAt: entry.createdAt.toISOString(),
+                    event: entry.event,
+                  })),
                   "queued",
                 );
             const reducedSnapshot = reduceAgentRunActivity(snapshotBeforeEvent, envelope).snapshot;
@@ -115,18 +114,18 @@ export const createPersistEventHelper =
                   }
                 : {}),
               ...(runPatch.status ? { status: runPatch.status } : {}),
-              ...(runPatch.usage !== undefined
-                ? { usage: (runPatch.usage ?? null) as AgentRunUsage | null }
-                : {}),
-              ...(runPatch.errorCode !== undefined
-                ? { errorCode: runPatch.errorCode ?? null }
-                : {}),
-              ...(runPatch.resultText !== undefined
-                ? { terminalMessage: runPatch.resultText ?? null }
-                : {}),
-              ...(runPatch.finishedAt !== undefined
-                ? { terminalAt: runPatch.finishedAt?.toISOString() ?? null }
-                : {}),
+              ...(runPatch.usage === undefined
+                ? {}
+                : { usage: (runPatch.usage ?? null) as AgentRunUsage | null }),
+              ...(runPatch.errorCode === undefined
+                ? {}
+                : { errorCode: runPatch.errorCode ?? null }),
+              ...(runPatch.resultText === undefined
+                ? {}
+                : { terminalMessage: runPatch.resultText ?? null }),
+              ...(runPatch.finishedAt === undefined
+                ? {}
+                : { terminalAt: runPatch.finishedAt?.toISOString() ?? null }),
             });
             const existingMetrics = transitioned.activityMetrics
               ? AgentRunActivityMetricsSchema.safeParse(transitioned.activityMetrics)

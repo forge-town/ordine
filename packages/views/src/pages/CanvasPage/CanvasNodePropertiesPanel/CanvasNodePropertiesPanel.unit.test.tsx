@@ -234,7 +234,7 @@ describe("CanvasNodePropertiesPanel", () => {
     const user = userEvent.setup();
     const store = renderPanel(operationNode);
 
-    await user.click(screen.getByRole("combobox", { name: "运行时" }));
+    await user.click(screen.getByRole("combobox", { name: "Runtime" }));
     await user.click(await screen.findByRole("option", { name: "Claude" }));
 
     expect(store.getState().nodes[0]?.data).toEqual(

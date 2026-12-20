@@ -33,6 +33,7 @@ if (
   target.pathname !== "/ordine_pipeline_v2_r5"
 )
   throw new Error("Refusing unapproved execution integration database");
+const fixtureSchema = { created: false };
 const namespace = `execution_runtime_${randomUUID().replaceAll("-", "")}`;
 const client = postgres(databaseUrl, {
   max: 24,
@@ -97,20 +98,19 @@ const fixture = async (
     ],
   });
   const directory = join(evidenceRoot, id);
-  const store = (
-    await createExecutionArtifactStore({
-      rootDirectory: directory,
-      persistence: {
-        replayInputImport: requests.replayInputImport,
-        createInputAsset: requests.createInputAsset,
-        getInputAsset: requests.getInputAsset,
-        getProducedArtifact: jobs.getProducedArtifact,
-        registerArtifact: jobs.registerArtifact,
-        assertLease: jobs.assertArtifactLease,
-        assertJobLease: jobs.assertJobLease,
-      },
-    })
-  )._unsafeUnwrap();
+  const storeResult = await createExecutionArtifactStore({
+    rootDirectory: directory,
+    persistence: {
+      replayInputImport: requests.replayInputImport,
+      createInputAsset: requests.createInputAsset,
+      getInputAsset: requests.getInputAsset,
+      getProducedArtifact: jobs.getProducedArtifact,
+      registerArtifact: jobs.registerArtifact,
+      assertLease: jobs.assertArtifactLease,
+      assertJobLease: jobs.assertJobLease,
+    },
+  });
+  const store = storeResult._unsafeUnwrap();
   const preparation = createExecutionPreparationService({
     repository: requests,
     artifactStore: store,
@@ -211,17 +211,20 @@ const fixture = async (
         : "import fs from 'node:fs'; const input=JSON.parse(fs.readFileSync(0,'utf8')); fs.writeFileSync('report.md','# '+input.inputs.value[0].value+'\\n','utf8'); process.stdout.write(JSON.stringify({outputs:{file:[{kind:'file',relativePath:'report.md',name:'report.md',mimeType:'text/markdown'}]}}));",
     },
   });
-  (
-    await service.saveOperation(principal, { apiVersion: 2, expectedRevision: 0, operation: first })
-  )._unsafeUnwrap();
-  if (options.writer)
-    (
-      await service.saveOperation(principal, {
-        apiVersion: 2,
-        expectedRevision: 0,
-        operation: writer,
-      })
-    )._unsafeUnwrap();
+  const saveOperationResult = await service.saveOperation(principal, {
+    apiVersion: 2,
+    expectedRevision: 0,
+    operation: first,
+  });
+  saveOperationResult._unsafeUnwrap();
+  if (options.writer) {
+    const writerResult = await service.saveOperation(principal, {
+      apiVersion: 2,
+      expectedRevision: 0,
+      operation: writer,
+    });
+    writerResult._unsafeUnwrap();
+  }
   const pipeline = PipelineDefinitionSchema.parse({
     apiVersion: 2,
     id: `pipeline-${id}`,
@@ -276,14 +279,13 @@ const fixture = async (
     },
   });
   const { apiVersion, revision: _revision, id: pipelineId, ...definition } = pipeline;
-  (
-    await service.savePipeline(principal, {
-      apiVersion,
-      pipelineId,
-      expectedRevision: 0,
-      definition,
-    })
-  )._unsafeUnwrap();
+  const savePipelineResult = await service.savePipeline(principal, {
+    apiVersion,
+    pipelineId,
+    expectedRevision: 0,
+    definition,
+  });
+  savePipelineResult._unsafeUnwrap();
   const input = RunRequestInputSchema.parse({
     apiVersion: 2,
     requestId: randomUUID(),
@@ -294,11 +296,14 @@ const fixture = async (
       ? { deliveryRequirements: [{ nodeId: "writer", portId: "file", minimumItems: 1 }] }
       : {}),
   });
-  const receipt = (await service.submit(principal, input))._unsafeUnwrap();
-  const accept = async () =>
-    receipt.state === "awaiting_approval"
-      ? (await service.approve(principal, receipt.approvalId))._unsafeUnwrap()
-      : receipt;
+  const receiptResult = await service.submit(principal, input);
+  const receipt = receiptResult._unsafeUnwrap();
+  const accept = async () => {
+    if (receipt.state !== "awaiting_approval") return receipt;
+    const approveResult = await service.approve(principal, receipt.approvalId);
+
+    return approveResult._unsafeUnwrap();
+  };
   const claim = async () => {
     const accepted = await accept();
     if (accepted.state !== "accepted") throw new Error("Expected accepted receipt");
@@ -368,7 +373,8 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
   beforeAll(async () => {
     const [identity] = await client`SELECT current_database() AS name`;
     expect(identity?.name).toBe("ordine_pipeline_v2_r5");
-    await client.unsafe(`CREATE SCHEMA "${namespace}"`);
+    await client`CREATE SCHEMA ${client(namespace)}`;
+    fixtureSchema.created = true;
     const migration = await readFile(
       join(
         import.meta.dirname,
@@ -386,7 +392,11 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
     await mkdir(evidenceRoot, { recursive: true });
   });
   afterAll(async () => {
+    const [cleanup] = await Promise.allSettled(
+      fixtureSchema.created ? [client`DROP SCHEMA ${client(namespace)} CASCADE`] : [],
+    );
     await client.end();
+    if (cleanup?.status === "rejected") throw cleanup.reason;
   });
 
   it("stops a real script before an unresponsive heartbeat can outlive its lease", async () => {
@@ -461,21 +471,23 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
     expect(f.receipt.state).toBe("awaiting_approval");
     expect(await jobs.listJobs(f.principal)).toEqual([]);
     const claimed = await f.claim();
-    const completed = (await f.runner.run(claimed, new AbortController().signal))._unsafeUnwrap();
+    const completedResult = await f.runner.run(claimed, new AbortController().signal);
+    const completed = completedResult._unsafeUnwrap();
     expect(completed.state).toBe("succeeded");
-    const result = (await f.service.getResult(f.principal, claimed.id))._unsafeUnwrap();
+    const jobResult = await f.service.getResult(f.principal, claimed.id);
+    const result = jobResult._unsafeUnwrap();
     expect(result.artifacts).toHaveLength(1);
     const artifact = result.artifacts[0]!;
-    const downloaded = (
-      await f.store.readArtifact(f.principal, artifact.artifactId)
-    )._unsafeUnwrap();
+    const downloadedResult = await f.store.readArtifact(f.principal, artifact.artifactId);
+    const downloaded = downloadedResult._unsafeUnwrap();
     const bytes = Buffer.from(downloaded.bytes);
     expect(bytes.toString("utf8")).toBe("# HELLO 文件\n");
     expect(artifact.sha256).toBe(createHash("sha256").update(bytes).digest("hex"));
     expect(artifact.sizeBytes).toBe(bytes.byteLength);
     const attempts = await jobs.listAttempts(f.principal, claimed.id);
     expect(attempts.map((attempt) => attempt.state)).toEqual(["succeeded", "succeeded"]);
-    const replay = (await f.service.submit(f.principal, f.input))._unsafeUnwrap();
+    const replayResult = await f.service.submit(f.principal, f.input);
+    const replay = replayResult._unsafeUnwrap();
     expect(replay).toMatchObject({ state: "accepted", jobId: claimed.id });
     await writeFile(
       join(f.directory, "acceptance.json"),
@@ -503,18 +515,18 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
   it("consumes two physical same-named files through many ports in explicit edge order", async () => {
     const f = await fixture({ writer: true, files: true });
     const claimed = await f.claim();
-    expect((await f.runner.run(claimed, new AbortController().signal))._unsafeUnwrap().state).toBe(
-      "succeeded",
-    );
-    const result = (await f.service.getResult(f.principal, claimed.id))._unsafeUnwrap();
+    const runResult = await f.runner.run(claimed, new AbortController().signal);
+    expect(runResult._unsafeUnwrap().state).toBe("succeeded");
+    const jobResult = await f.service.getResult(f.principal, claimed.id);
+    const result = jobResult._unsafeUnwrap();
     const file = result.artifacts.find((artifact) => artifact.nodeId === "writer")!;
-    const read = (await f.store.readArtifact(f.principal, file.artifactId))._unsafeUnwrap();
+    const readResult = await f.store.readArtifact(f.principal, file.artifactId);
+    const read = readResult._unsafeUnwrap();
     const bytes = Buffer.from(read.bytes);
     expect(bytes.toString("utf8")).toBe("RIGHT:hello 文件\nLEFT:hello 文件");
     expect(file.sha256).toBe(createHash("sha256").update(bytes).digest("hex"));
-    const produced = (await jobs.listArtifacts(f.principal, claimed.id)).filter(
-      (artifact) => artifact.nodeId === "first",
-    );
+    const producedResult = await jobs.listArtifacts(f.principal, claimed.id);
+    const produced = producedResult.filter((artifact) => artifact.nodeId === "first");
     expect(produced).toHaveLength(2);
     expect(new Set(produced.map((artifact) => artifact.artifactId)).size).toBe(2);
     expect(new Set(produced.map((artifact) => artifact.metadata.sha256)).size).toBe(2);
@@ -536,7 +548,8 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
     ] as const) {
       const f = await fixture({ source });
       const claimed = await f.claim();
-      const completed = (await f.runner.run(claimed, new AbortController().signal))._unsafeUnwrap();
+      const completedResult = await f.runner.run(claimed, new AbortController().signal);
+      const completed = completedResult._unsafeUnwrap();
       expect(completed.state).toBe("failed");
       const events = await jobs.getEvents(f.principal, claimed.id);
       const processResult = events.find((event) => event.type === "process_result");
@@ -553,14 +566,20 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
       () => requests.getJob(f.principal, claimed.id),
       (job) => job?.state === "waiting_for_input",
     );
-    (await f.service.controlJob(f.principal, claimed.id, { action: "pause" }))._unsafeUnwrap();
-    const acknowledged = (
-      await f.service.ackCheckpoint(f.principal, claimed.id, "first")
-    )._unsafeUnwrap();
+    const controlJobResult = await f.service.controlJob(f.principal, claimed.id, {
+      action: "pause",
+    });
+    controlJobResult._unsafeUnwrap();
+    const acknowledgedResult = await f.service.ackCheckpoint(f.principal, claimed.id, "first");
+    const acknowledged = acknowledgedResult._unsafeUnwrap();
     expect(acknowledged.state).toBe("paused");
     expect(await jobs.listAttempts(f.principal, claimed.id)).toEqual([]);
-    (await f.service.controlJob(f.principal, claimed.id, { action: "resume" }))._unsafeUnwrap();
-    expect((await running)._unsafeUnwrap().state).toBe("succeeded");
+    const resumeResult = await f.service.controlJob(f.principal, claimed.id, {
+      action: "resume",
+    });
+    resumeResult._unsafeUnwrap();
+    const runningResult = await running;
+    expect(runningResult._unsafeUnwrap().state).toBe("succeeded");
   }, 30_000);
 
   it("converges a real running process after durable cancellation", async () => {
@@ -589,11 +608,11 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
       (value) => Boolean(value?.pid),
     );
     expect(processExists(markerResult!.pid)).toBe(true);
-    const receipt = (
-      await f.service.controlJob(f.principal, claimed.id, { action: "cancel" })
-    )._unsafeUnwrap();
+    const receiptResult = await f.service.controlJob(f.principal, claimed.id, { action: "cancel" });
+    const receipt = receiptResult._unsafeUnwrap();
     expect(receipt.state).toBe("cancelling");
-    expect((await running)._unsafeUnwrap().state).toBe("cancelled");
+    const runningResult = await running;
+    expect(runningResult._unsafeUnwrap().state).toBe("cancelled");
     expect(processExists(markerResult!.pid)).toBe(false);
   }, 60_000);
 });

@@ -23,17 +23,21 @@ const refs: WorkspaceCanvasRef[] = [
   },
 ];
 
-const renderComposer = (props: Partial<React.ComponentProps<typeof Composer>> = {}) =>
-  render(
+const renderComposer = (props: Partial<React.ComponentProps<typeof Composer>> = {}) => {
+  const handleAttach = vi.fn();
+  const handleRemoveRef = vi.fn();
+
+  return render(
     <Composer
       agentContext={context}
-      onAttach={vi.fn()}
-      onRemoveRef={vi.fn()}
       refs={refs}
       runtimeId="runtime-1"
+      onAttach={handleAttach}
+      onRemoveRef={handleRemoveRef}
       {...props}
     />,
   );
+};
 
 describe("Agent Bar Composer", () => {
   it("submits multiline text with current canvas references and clears the draft", async () => {

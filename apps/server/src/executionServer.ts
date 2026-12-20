@@ -10,6 +10,7 @@ import { z } from "zod/v4";
 import type { Hono } from "hono";
 import { createExecutionDatabase } from "@repo/db/execution";
 import { ExecutionIdentifierSchema, ExecutionScopeSchema } from "@repo/schemas";
+import { desktopWebviewOrigin } from "./execution/auth";
 import { createExecutionApplication, type ExecutionApplication } from "./executionComposition";
 
 const TokenSchema = z
@@ -27,7 +28,7 @@ const ConfigSchema = z.strictObject({
   subjectId: ExecutionIdentifierSchema.default("owner"),
   workspaceId: ExecutionIdentifierSchema.default("local"),
   instanceId: z.uuid(),
-  port: z.coerce.number().int().min(0).max(65535),
+  port: z.coerce.number().int().min(0).max(65_535),
   desktop: z.boolean(),
   migrationPath: z.string().refine(isAbsolute),
   javascriptPath: z.string().optional(),
@@ -192,10 +193,11 @@ export const startExecutionServer = (
               audience: "agent",
               transport: "bearer",
               scopes: ExecutionScopeSchema.options.filter((scope) => scope !== "execution:approve"),
-              readToken: async () =>
-                TokenSchema.parse(
-                  (await readFile(join(config.dataDirectory, "agent-token"), "utf8")).trim(),
-                ),
+              readToken: async () => {
+                const tokenFile = await readFile(join(config.dataDirectory, "agent-token"), "utf8");
+
+                return TokenSchema.parse(tokenFile.trim());
+              },
             },
           ],
         },
@@ -314,7 +316,15 @@ export const executionServerConfig = (desktop: boolean) =>
     bashPath: process.env.ORDINE_EXECUTION_BASH_PATH,
     allowedOrigins: (
       process.env.ORDINE_EXECUTION_ALLOWED_ORIGINS ??
-      "http://tauri.localhost,https://tauri.localhost,http://localhost:9431,http://127.0.0.1:9431,http://localhost:9430,http://127.0.0.1:9430"
+      [
+        ...(desktop ? [desktopWebviewOrigin] : []),
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+        "http://localhost:9431",
+        "http://127.0.0.1:9431",
+        "http://localhost:9430",
+        "http://127.0.0.1:9430",
+      ].join(",")
     )
       .split(",")
       .filter(Boolean),

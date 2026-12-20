@@ -99,7 +99,7 @@ describe("CompoundNode", () => {
   });
 
   it("preserves editable labels and selected or hovered visual states", () => {
-    const { rerender } = render(<CompoundNode data={data} id="compound-1" selected />);
+    const { rerender } = render(<CompoundNode selected data={data} id="compound-1" />);
     const root = screen.getByTestId("canvas-v2-node-shell-root");
 
     expect(root).toHaveClass("shadow-float", "ring-2", "ring-foreground/40");

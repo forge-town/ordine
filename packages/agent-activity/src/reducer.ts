@@ -104,7 +104,7 @@ const mergeUsage = (
   current: AgentRunUsage | null,
   event: Extract<RuntimeEvent, { type: "usage" }>,
 ): AgentRunUsage => ({
-  ...(current ?? {}),
+  ...current,
   ...(event.inputTokens === undefined
     ? {}
     : { inputTokens: Math.max(current?.inputTokens ?? 0, event.inputTokens) }),
@@ -123,20 +123,22 @@ const hashString = (value: string): string => {
   // FNV-1a is deterministic in browsers and Node and is only used as a
   // public stable identifier; the path itself never leaves the sanitized
   // snapshot in the identifier.
-  let hash = 2166136261;
+  let hash = 2_166_136_261;
   for (const character of value) {
     hash ^= character.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 16777619);
+    hash = Math.imul(hash, 16_777_619);
   }
 
-  return `artifact-${(hash >>> 0).toString(16).padStart(8, "0")}`;
+  const unsignedHash = hash < 0 ? hash + 2 ** 32 : hash;
+
+  return `artifact-${unsignedHash.toString(16).padStart(8, "0")}`;
 };
 
 const artifactFromEvent = (
   event: Extract<RuntimeEvent, { type: "artifact" }>,
 ): AgentRunActivityArtifact => {
   const isRemote = /^(?:[a-z][a-z\d+.-]*:\/\/|ssh:|s3:|https?:)/i.test(event.path);
-  const label = event.label ?? event.path.split(/[\\/]/).filter(Boolean).at(-1) ?? event.path;
+  const label = event.label ?? event.path.split(/[\\/]/).reverse().find(Boolean) ?? event.path;
 
   return {
     id: event.id ?? hashString(event.path),
@@ -174,23 +176,26 @@ const applyRuntimeEvent = (
   event: RuntimeEvent,
 ): void => {
   switch (event.type) {
-    case "status":
+    case "status": {
       snapshot.phase = event.phase;
       snapshot.progressMessage = event.message
         ? truncateUtf8(event.message, MAX_PROGRESS_BYTES)
         : null;
       addItem(snapshot, item(envelope, "status", event.message ?? event.phase));
       return;
-    case "session":
+    }
+    case "session": {
       snapshot.progressMessage = `Session ${event.phase}`;
       addItem(snapshot, item(envelope, "session", `Session ${event.phase}`));
       return;
-    case "text_delta":
+    }
+    case "text_delta": {
       snapshot.content = appendUtf8(snapshot.content, event.text, MAX_CONTENT_BYTES);
       snapshot.phase = "streaming";
       snapshot.progressMessage = null;
       return;
-    case "message":
+    }
+    case "message": {
       snapshot.content = snapshot.content
         ? snapshot.content.endsWith(event.text)
           ? snapshot.content
@@ -200,17 +205,20 @@ const applyRuntimeEvent = (
       snapshot.progressMessage = null;
       addItem(snapshot, item(envelope, "message", "Message"));
       return;
-    case "thinking_delta":
+    }
+    case "thinking_delta": {
       // Reasoning is intentionally not copied into the public activity
       // snapshot. The UI gets a truthful phase without exposing hidden chain
       // of-thought content.
       snapshot.phase = "thinking";
       snapshot.progressMessage = "Thinking";
       return;
-    case "thinking":
+    }
+    case "thinking": {
       snapshot.phase = "thinking";
       snapshot.progressMessage = event.phase === "started" ? "Thinking" : null;
       return;
+    }
     case "tool_start": {
       const tool: AgentRunActivityTool = {
         id: event.id,
@@ -260,27 +268,31 @@ const applyRuntimeEvent = (
       );
       return;
     }
-    case "permission":
+    case "permission": {
       snapshot.phase = "waiting";
       snapshot.progressMessage = "Waiting for permission";
       addItem(snapshot, item(envelope, "permission", `Permission ${event.outcome}`));
       return;
-    case "retry":
+    }
+    case "retry": {
       snapshot.phase = "retrying";
       snapshot.progressMessage = event.message
         ? truncateUtf8(event.message, MAX_PROGRESS_BYTES)
         : `Retry ${event.phase}`;
       addItem(snapshot, item(envelope, "retry", `Retry ${event.phase}`));
       return;
-    case "context":
+    }
+    case "context": {
       snapshot.phase = "compacting";
       snapshot.progressMessage = event.phase === "compaction_started" ? "Compacting context" : null;
       addItem(snapshot, item(envelope, "context", event.phase));
       return;
-    case "usage":
+    }
+    case "usage": {
       snapshot.usage = mergeUsage(snapshot.usage, event);
       addItem(snapshot, item(envelope, "usage", "Usage"), "usage");
       return;
+    }
     case "artifact": {
       const artifact = artifactFromEvent(event);
       snapshot.artifacts = [
@@ -290,12 +302,13 @@ const applyRuntimeEvent = (
       addItem(snapshot, item(envelope, "artifact", artifact.label, `artifact-${artifact.id}`));
       return;
     }
-    case "diagnostic":
+    case "diagnostic": {
       snapshot.progressMessage = truncateUtf8(event.message, MAX_PROGRESS_BYTES);
       if (event.level === "error") snapshot.errorCode = event.code;
       addItem(snapshot, item(envelope, "diagnostic", event.code));
       return;
-    case "terminal":
+    }
+    case "terminal": {
       snapshot.status = event.status;
       snapshot.phase = event.status;
       snapshot.terminalAt = event.timestamp;
@@ -317,6 +330,7 @@ const applyRuntimeEvent = (
       }
       addItem(snapshot, item(envelope, "terminal", `Run ${event.status}`), "terminal");
       return;
+    }
   }
 };
 

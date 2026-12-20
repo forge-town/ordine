@@ -172,6 +172,7 @@ export const NodeCardPorts = ({
 
           return (
             <ReactFlowPort
+              key={makeNodePortId("left", index)}
               aria-label={
                 leftPortIds?.[index]
                   ? `Input: ${leftPortIds[index]}`
@@ -180,18 +181,17 @@ export const NodeCardPorts = ({
                       index: index + 1,
                     })
               }
-              key={makeNodePortId("left", index)}
               className={leftPortClassName}
               data-active={visualState.active ? "true" : "false"}
               data-connected={visualState.connected ? "true" : "false"}
-              data-testid="canvas-v2-node-left-port"
               data-port-state={visualState.state}
+              data-testid="canvas-v2-node-left-port"
               id={
                 leftPortIds?.[index] ? `input:${leftPortIds[index]}` : makeNodePortId("left", index)
               }
-              title={leftPortIds?.[index]}
               position={getNodePortPosition("left")}
               style={getNodePortStyle(offset)}
+              title={leftPortIds?.[index]}
               type="target"
             />
           );
@@ -213,6 +213,7 @@ export const NodeCardPorts = ({
 
           return (
             <ReactFlowPort
+              key={makeNodePortId("right", index)}
               aria-label={
                 rightPortIds?.[index]
                   ? `Output: ${rightPortIds[index]}`
@@ -221,20 +222,19 @@ export const NodeCardPorts = ({
                       index: index + 1,
                     })
               }
-              key={makeNodePortId("right", index)}
               className={rightPortClassName}
               data-active={visualState.active ? "true" : "false"}
               data-connected={visualState.connected ? "true" : "false"}
-              data-testid="canvas-v2-node-right-port"
               data-port-state={visualState.state}
+              data-testid="canvas-v2-node-right-port"
               id={
                 rightPortIds?.[index]
                   ? `output:${rightPortIds[index]}`
                   : makeNodePortId("right", index)
               }
-              title={rightPortIds?.[index]}
               position={getNodePortPosition("right")}
               style={getNodePortStyle(offset)}
+              title={rightPortIds?.[index]}
               type="source"
             />
           );

@@ -78,7 +78,8 @@ describe("execution preparation boundary", () => {
 
   it("prepares a pure builtin without querying any Agent runtime", async () => {
     const f = setup();
-    expect((await f.service.submit(f.principal, f.input)).isOk()).toBe(true);
+    const submitResult = await f.service.submit(f.principal, f.input);
+    expect(submitResult.isOk()).toBe(true);
     expect(f.repository.listRuntimeConfigs).not.toHaveBeenCalled();
     expect(f.fingerprint).not.toHaveBeenCalled();
     expect(f.credentialRef).not.toHaveBeenCalled();
@@ -110,7 +111,8 @@ describe("execution preparation boundary", () => {
         },
       },
     ]);
-    expect((await f.service.submit(f.principal, f.input)).isOk()).toBe(true);
+    const submitResult = await f.service.submit(f.principal, f.input);
+    expect(submitResult.isOk()).toBe(true);
     expect(f.credentialRef).toHaveBeenCalledTimes(1);
     const prepared = f.repository.submitRun.mock.calls[0]![3];
     expect(prepared.credentialRefs).toEqual([`codex-${"c".repeat(64)}`]);

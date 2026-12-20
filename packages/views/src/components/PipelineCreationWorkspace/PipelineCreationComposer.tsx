@@ -1,3 +1,4 @@
+import { Input } from "@repo/ui/input";
 import type { ChangeEventHandler, KeyboardEventHandler, MouseEvent, RefObject } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -128,8 +129,9 @@ export const PipelineCreationComposer = ({
 
   return (
     <>
-      <input
+      <Input
         ref={fileInputRef}
+        unstyled
         aria-label={t("newPipelineDialog.upload")}
         className="hidden"
         type="file"
@@ -298,8 +300,9 @@ export const PipelineCreationComposer = ({
             const Icon = suggestion.icon;
 
             return (
-              <button
+              <Button
                 key={suggestion.label}
+                unstyled
                 className="group flex w-full items-center gap-3 rounded-[10px] px-2 py-3 text-left text-sm transition-colors hover:bg-surface-2"
                 data-prompt={suggestion.prompt}
                 type="button"
@@ -311,7 +314,7 @@ export const PipelineCreationComposer = ({
                   {suggestion.description}
                 </span>
                 <ArrowUp className="ml-auto size-3.5 rotate-45 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-              </button>
+              </Button>
             );
           })}
         </div>

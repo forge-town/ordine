@@ -6,6 +6,7 @@ const fixtures = vi.hoisted(() => ({
   refetch: vi.fn(async () => ({})),
   mutate: vi.fn(async () => ({ data: {} })),
   job: { id: "job", state: "waiting_for_input", error: null },
+  result: { jobId: "job", state: "running", artifacts: [], outputs: null },
   page: [
     {
       sequence: 1,
@@ -20,7 +21,7 @@ const fixtures = vi.hoisted(() => ({
 }));
 vi.mock("@refinedev/core", () => ({
   useOne: ({ resource }: { resource: string }) => ({
-    result: resource === "jobs" ? fixtures.job : { artifacts: [], outputs: null },
+    result: resource === "jobs" ? fixtures.job : fixtures.result,
     query: { refetch: fixtures.refetch },
   }),
   useList: ({ meta }: { meta: { afterSequence: number } }) => ({
@@ -46,5 +47,20 @@ describe("ExecutionJobCard checkpoints", () => {
         screen.queryByRole("button", { name: "确认继续 · node-checkpoint" }),
       ).not.toBeInTheDocument(),
     );
+  });
+
+  it("waits for the matching terminal result before claiming no files were published", () => {
+    fixtures.job.state = "succeeded";
+    fixtures.result.jobId = "previous";
+    fixtures.result.state = "succeeded";
+    const view = render(<ExecutionJobCard jobId="job" />);
+    expect(screen.queryByText("运行成功，未发布文件。")).not.toBeInTheDocument();
+    fixtures.result.jobId = "job";
+    fixtures.result.state = "running";
+    view.rerender(<ExecutionJobCard jobId="job" />);
+    expect(screen.queryByText("运行成功，未发布文件。")).not.toBeInTheDocument();
+    fixtures.result.state = "succeeded";
+    view.rerender(<ExecutionJobCard jobId="job" />);
+    expect(screen.getByText("运行成功，未发布文件。")).toBeInTheDocument();
   });
 });

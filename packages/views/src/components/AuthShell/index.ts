@@ -1,1 +1,1 @@
-export { AuthShell, type AuthShellProps } from "./AuthShell";
+export * from "./AuthShell";

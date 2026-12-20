@@ -27,8 +27,9 @@ import {
 } from "@repo/ui/sidebar";
 import { useSidebarStore } from "../store/sidebarStore";
 import { NavGroup, type NavItem } from "./NavGroup";
-import { DefaultUserFooter, ProjectSwitcher } from "./ProjectSwitcher";
+import { ProjectSwitcher } from "./ProjectSwitcher";
 import { NotificationCenter } from "./NotificationCenter";
+import { DefaultFooter } from "./DefaultFooter";
 
 const mainItems: NavItem[] = [
   { labelKey: "nav.pipelines", icon: Layers, to: "/pipelines", exact: true },
@@ -43,16 +44,6 @@ export interface AppSidebarProps {
   onNewPipeline?: () => void;
   onSearch?: () => void;
 }
-
-const DefaultFooter = () => (
-  <SidebarMenu>
-    <SidebarMenuItem>
-      <div className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm">
-        <DefaultUserFooter />
-      </div>
-    </SidebarMenuItem>
-  </SidebarMenu>
-);
 
 export const AppSidebar = ({
   footer,

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { resolveInitialLanguage } from "./i18n";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { getSavedLanguage, resolveInitialLanguage } from "./i18n";
 
 describe("resolveInitialLanguage", () => {
   it.each([
@@ -11,5 +11,18 @@ describe("resolveInitialLanguage", () => {
     ["unsupported", "zh"],
   ])("normalizes %s before the first render", (savedLanguage, expected) => {
     expect(resolveInitialLanguage(savedLanguage)).toBe(expected);
+  });
+});
+
+describe("getSavedLanguage", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  it("falls back to a cookie when browser storage is blocked", () => {
+    vi.spyOn(document, "cookie", "get").mockReturnValue("i18next=en");
+    vi.spyOn(globalThis, "localStorage", "get").mockImplementation(() => {
+      throw new Error("storage disabled");
+    });
+    expect(getSavedLanguage()).toBe("en");
   });
 });

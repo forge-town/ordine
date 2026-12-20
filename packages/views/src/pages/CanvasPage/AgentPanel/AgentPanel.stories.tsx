@@ -27,14 +27,17 @@ import {
   SuggestionList,
   UserActionCard,
 } from "./messages";
-import type { AgentBarMessage } from "./_store";
-import type { MessageTurnSubmitInput } from "./messages/MessageTurn";
+import { AgentBarStoreProvider, type AgentBarMessage } from "./_store";
+
 import { Composer } from "./Composer";
 import { setCanvasDataProvider } from "../../../lib/canvasDataProvider";
 import { canvasStoryDataProvider } from "../storybookData";
-import { AgentBarStoreProvider } from "./_store";
 
 setCanvasDataProvider(canvasStoryDataProvider);
+
+const handleStoryAction = () => undefined;
+const handleAttach = async (files: File[]) =>
+  files.map((file) => ({ name: file.name, size: file.size, type: file.type }));
 
 const overflowDiagnostics: PipelineActionDiagnostic[] = [
   {
@@ -194,39 +197,39 @@ const CardsGallery = () => (
       refs={[]}
       runtimeId="story-runtime"
       visibleMessages={[galleryMessage]}
-      onEditDraft={() => undefined}
-      onOpenSettings={() => undefined}
-      onSubmit={(_: MessageTurnSubmitInput) => undefined}
+      onEditDraft={handleStoryAction}
+      onOpenSettings={handleStoryAction}
+      onSubmit={handleStoryAction}
     />
     <ClarifyOptions
       options={["Use the existing review operation", "Create a new review operation"]}
-      onSelect={() => undefined}
+      onSelect={handleStoryAction}
     />
     <ProgressList
+      showStatus
       items={[
         { detail: "Review", done: true, id: "progress-1", title: "Inspect pipeline" },
         { detail: "Draft", id: "progress-2", title: "Prepare change" },
       ]}
-      showStatus
     />
     <ProposalCard
       items={[
         { detail: "Review step", title: "Add node" },
         { detail: "review -> output", title: "Add edge" },
       ]}
-      onApply={() => undefined}
-      onReject={() => undefined}
-      onRevise={() => undefined}
       subtitle="2 operations"
       title="Add a review branch"
+      onApply={handleStoryAction}
+      onReject={handleStoryAction}
+      onRevise={handleStoryAction}
     />
     <RunStatusCard isLive subtitle="Step 2 of 4 - Review" title="Running - job_story" />
     <CheckpointCard
       isWaiting
       nodeLabel="Review"
-      onPause={() => undefined}
-      onResume={() => undefined}
-      onReview={() => undefined}
+      onPause={handleStoryAction}
+      onResume={handleStoryAction}
+      onReview={handleStoryAction}
     />
     <SelfHealCard
       open
@@ -235,23 +238,31 @@ const CardsGallery = () => (
       title="Self-heal"
     />
     <UserActionCard
-      requests={[{ kind: "credential", message: "Add the service credential.", nodeId: "review" }]}
       nodeLabelById={{ review: "Review" }}
-      onAskAgent={() => undefined}
-      onOpenConfig={() => undefined}
+      requests={[{ kind: "credential", message: "Add the service credential.", nodeId: "review" }]}
+      onAskAgent={handleStoryAction}
+      onOpenConfig={handleStoryAction}
     />
     <ErrorCard
       title="Run failed"
       tryLabel="Open the failed node"
       what="The review step failed."
       why="The runtime returned an invalid response."
-      onAction={() => undefined}
+      onAction={handleStoryAction}
     />
-    <ErrorActions code="AGENT_FAILED" onOpenSettings={() => undefined} onRetry={() => undefined} />
+    <ErrorActions
+      code="AGENT_FAILED"
+      onOpenSettings={handleStoryAction}
+      onRetry={handleStoryAction}
+    />
     <CompletionCard subtitle="41.3s" title="Completed">
       The pipeline is ready.
     </CompletionCard>
-    <DistillCard onOpen={() => undefined} subtitle="Open in Components" title="Saved as a skill" />
+    <DistillCard
+      subtitle="Open in Components"
+      title="Saved as a skill"
+      onOpen={handleStoryAction}
+    />
     <SuggestionList items={[{ id: "suggestion-1", label: "Add a validation step" }]} />
   </div>
 );
@@ -306,22 +317,20 @@ const ComposerGallery = () => (
       canRemoveAttachments={false}
       clearAttachmentsOnSubmit={false}
       defaultAttachments={composerAttachments}
-      onAttach={async (files) =>
-        files.map((file) => ({ name: file.name, size: file.size, type: file.type }))
-      }
-      onRemoveRef={() => undefined}
-      onSubmit={() => undefined}
       refs={composerRefs}
       runtimeId="story-runtime"
+      onAttach={handleAttach}
+      onRemoveRef={handleStoryAction}
+      onSubmit={handleStoryAction}
     />
     <Composer
-      agentContext={{ ...composerContext, selection: [] }}
       contextDefaultOpen
       disabled
-      onAttach={() => undefined}
-      onRemoveRef={() => undefined}
+      agentContext={{ ...composerContext, selection: [] }}
       refs={[]}
       runtimeId="story-runtime"
+      onAttach={handleStoryAction}
+      onRemoveRef={handleStoryAction}
     />
   </div>
 );

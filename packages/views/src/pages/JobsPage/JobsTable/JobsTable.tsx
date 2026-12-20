@@ -1,3 +1,4 @@
+import { Button } from "@repo/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
@@ -126,7 +127,7 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
         pendingKey: job.id,
         onSuccess: () => {
           toastStore.getState().addToast({
-            title: t("jobs.table.controlRequested", "已发送控制请求"),
+            title: t("jobs.table.controlRequested", t("executionUi.controlRequestSent")),
             type: "success",
           });
           onChanged();
@@ -139,18 +140,19 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
 
   const renderSortHeader = (key: SortKey, label: string, align: "left" | "right" = "left") => {
     const active = sortKey === key;
-    const SortIcon = !active ? ArrowUpDown : sortDirection === "asc" ? ArrowUp : ArrowDown;
+    const SortIcon = active ? (sortDirection === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
 
     return (
-      <button
+      <Button
+        unstyled
         aria-label={t("jobs.table.sortBy", { column: label })}
-        className={`flex items-center gap-1 ${align === "right" ? "justify-end text-right" : ""}`}
+        className={cn("flex items-center gap-1", align === "right" ? "justify-end text-right" : "")}
         type="button"
         onClick={() => handleSort(key)}
       >
         <span>{label}</span>
         <SortIcon className="size-3" />
-      </button>
+      </Button>
     );
   };
 
@@ -159,7 +161,10 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
       <div className="overflow-x-auto">
         <div className="min-w-[760px]">
           <div
-            className={`grid ${COLUMNS} items-center gap-3 border-b border-border/70 bg-surface-2/50 px-3.5 py-2 text-[10px] font-semibold uppercase text-muted-foreground`}
+            className={cn(
+              "grid items-center gap-3 border-b border-border/70 bg-surface-2/50 px-3.5 py-2 text-[10px] font-semibold uppercase text-muted-foreground",
+              COLUMNS,
+            )}
           >
             {renderSortHeader("job", t("jobs.table.headers.job"))}
             {renderSortHeader("status", t("jobs.table.headers.status"))}
@@ -176,10 +181,14 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
               return (
                 <div
                   key={job.id}
-                  className={`group grid ${COLUMNS} items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/30`}
+                  className={cn(
+                    "group grid items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/30",
+                    COLUMNS,
+                  )}
                   data-testid={`jobs-table-row-${job.id}`}
                 >
-                  <button
+                  <Button
+                    unstyled
                     className="flex min-w-0 items-baseline gap-2 text-left"
                     type="button"
                     onClick={() => handleOpenJob(job)}
@@ -188,7 +197,7 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
                     <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
                       {job.id}· r{job.pipelineRevision}
                     </span>
-                  </button>
+                  </Button>
                   <div>
                     <JobStateBadge state={job.state} />
                   </div>
@@ -203,7 +212,8 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
                   </span>
                   <div className="flex items-center justify-end gap-0.5">
                     {waiting ? (
-                      <button
+                      <Button
+                        unstyled
                         className="inline-flex items-center gap-1 rounded-md bg-foreground px-2.5 py-1 text-[11px] font-medium text-background hover:opacity-90"
                         data-testid={`jobs-action-review-${job.id}`}
                         type="button"
@@ -211,7 +221,7 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
                       >
                         <ArrowRight className="size-3" />
                         {t("jobs.table.actions.review")}
-                      </button>
+                      </Button>
                     ) : (
                       jobActionsForState(job.state).map((action) => {
                         const ActionIcon =
@@ -219,8 +229,9 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
                         const disabled = pendingKey !== null;
 
                         return (
-                          <button
+                          <Button
                             key={action}
+                            unstyled
                             className="rounded-md p-1.5 text-muted-foreground opacity-100 hover:bg-accent hover:text-foreground disabled:opacity-30 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                             data-testid={`jobs-action-${action}-${job.id}`}
                             disabled={disabled}
@@ -229,7 +240,7 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
                             onClick={() => handleRunAction(job, action)}
                           >
                             <ActionIcon className="size-3.5" />
-                          </button>
+                          </Button>
                         );
                       })
                     )}
@@ -246,7 +257,8 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
           <span className="mr-auto text-[10px] text-muted-foreground">
             {t("jobs.table.page", { current: page + 1, total: pageCount })}
           </span>
-          <button
+          <Button
+            unstyled
             aria-label={t("jobs.table.previousPage")}
             className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30"
             disabled={page === 0}
@@ -255,8 +267,9 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
             onClick={handlePreviousPage}
           >
             <ChevronLeft className="size-3.5" />
-          </button>
-          <button
+          </Button>
+          <Button
+            unstyled
             aria-label={t("jobs.table.nextPage")}
             className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30"
             disabled={page >= pageCount - 1}
@@ -265,7 +278,7 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
             onClick={handleNextPage}
           >
             <ChevronRight className="size-3.5" />
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

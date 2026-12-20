@@ -1,7 +1,21 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { savePendingPipelinePrompt, takePendingPipelinePrompt } from "./pendingPipelinePrompt";
 
 describe("pendingPipelinePrompt", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("hands off the prompt once to its target canvas if session storage throws", () => {
+    vi.spyOn(globalThis, "sessionStorage", "get").mockImplementation(() => {
+      throw new Error("Storage disabled");
+    });
+    savePendingPipelinePrompt("local draft", null, "target");
+    expect(takePendingPipelinePrompt("another")).toBeNull();
+    expect(takePendingPipelinePrompt("target")).toEqual({ prompt: "local draft" });
+    expect(takePendingPipelinePrompt("target")).toBeNull();
+  });
+
   beforeEach(() => {
     globalThis.sessionStorage.clear();
   });
@@ -21,6 +35,19 @@ describe("pendingPipelinePrompt", () => {
       reasoningEffort: "high",
       speed: "priority",
     });
+    expect(takePendingPipelinePrompt()).toBeNull();
+  });
+
+  it("retains a bound prompt until the intended pipeline is mounted", () => {
+    savePendingPipelinePrompt("draft", null, "pipeline-a");
+    expect(takePendingPipelinePrompt("pipeline-b")).toBeNull();
+    expect(takePendingPipelinePrompt()).toBeNull();
+    expect(takePendingPipelinePrompt("pipeline-a")?.prompt).toBe("draft");
+    expect(takePendingPipelinePrompt("pipeline-a")).toBeNull();
+  });
+
+  it("ignores malformed stored values without breaking the canvas", () => {
+    sessionStorage.setItem("ordine.pendingPipelinePrompt", "null");
     expect(takePendingPipelinePrompt()).toBeNull();
   });
 

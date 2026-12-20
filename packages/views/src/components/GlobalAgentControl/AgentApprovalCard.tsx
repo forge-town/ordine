@@ -9,6 +9,9 @@ export const AgentApprovalCard = ({ approval }: { approval: AgentApproval }) => 
   const approve = useAgentControl((state) => state.approve);
   const reject = useAgentControl((state) => state.rejectApproval);
 
+  const handleApprove = () => void approve(approval.id);
+  const handleReject = () => void reject(approval.id);
+
   return (
     <article
       className="rounded-xl border border-warning/35 bg-warning/5 p-3"
@@ -28,10 +31,10 @@ export const AgentApprovalCard = ({ approval }: { approval: AgentApproval }) => 
             })}
           </p>
           <div className="mt-3 flex gap-2">
-            <Button size="sm" onClick={() => void approve(approval.id)}>
+            <Button size="sm" onClick={handleApprove}>
               <Check /> {t("agentControl.approval.confirm")}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => void reject(approval.id)}>
+            <Button size="sm" variant="outline" onClick={handleReject}>
               <X /> {t("agentControl.approval.reject")}
             </Button>
           </div>

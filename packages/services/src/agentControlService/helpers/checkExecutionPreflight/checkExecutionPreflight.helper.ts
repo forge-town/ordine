@@ -16,17 +16,17 @@ export const createCheckExecutionPreflightHelper =
     if (name === "ordine.prepare_pipeline_run") {
       const parsed = RunPipelineInputSchema.parse(input);
 
-      return (await serviceBindings.preflight.pipeline(parsed.pipelineId)).map((value) => value);
+      return serviceBindings.preflight.pipeline(parsed.pipelineId);
     }
     if (name === "ordine.prepare_operation_run") {
       const parsed = RunOperationInputSchema.parse(input);
 
-      return (await serviceBindings.preflight.operation(parsed.operationId)).map((value) => value);
+      return serviceBindings.preflight.operation(parsed.operationId);
     }
     if (name === "ordine.prepare_routine_run") {
       const parsed = RunRoutineInputSchema.parse(input);
 
-      return (await serviceBindings.preflight.routine(parsed.routineId)).map((value) => value);
+      return serviceBindings.preflight.routine(parsed.routineId);
     }
 
     return ok(null);

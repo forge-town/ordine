@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useOne } from "@refinedev/core";
 import type { ExecutionInputAsset } from "@repo/schemas";
 export const InputAssetDetails = ({
@@ -7,6 +8,8 @@ export const InputAssetDetails = ({
   id: string;
   dataProviderName?: string;
 }) => {
+  const { t } = useTranslation();
+
   const { result, query } = useOne<ExecutionInputAsset>({
     dataProviderName,
     resource: "artifacts",
@@ -17,9 +20,9 @@ export const InputAssetDetails = ({
   return (
     <div className="break-all text-xs text-muted-foreground">
       {query.isLoading ? (
-        "读取文件指纹…"
+        t("executionUi.readingFileFingerprint")
       ) : query.error ? (
-        `文件不可读：${query.error.message}`
+        t("executionUi.cannotReadFile", { message: query.error.message })
       ) : result ? (
         <>
           <div>

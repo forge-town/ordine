@@ -1,232 +1,47 @@
-import { useMemo, useState, type ChangeEvent } from "react";
 import { Download, Plus, Search, Wand2 } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { useStore } from "zustand";
-import { useCreate, useDataProvider, useDelete, useList } from "@refinedev/core";
-import type { Skill } from "@repo/schemas";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/dialog";
 import { Input } from "@repo/ui/input";
 import { cn } from "@repo/ui/lib/utils";
-import { ResourceName } from "../../../constants";
 import { PageHeader } from "../../../components/PageHeader";
 import { PageLoadingState } from "../../../components/PageLoadingState";
-import { SKILL_SOURCE_FILTERS, type SkillSourceFilter, useSkillsPageStore } from "../_store";
-import { SkillCard, type SkillCardItem } from "../SkillCard";
-
-interface SkillImportCandidate {
-  id: string;
-  name: string;
-  label: string;
-  description: string;
-  path: string;
-}
-
-interface SkillImportPreview {
-  candidates: SkillImportCandidate[];
-  errors: string[];
-}
-
-const IO_BY_CATEGORY: Record<string, string> = {
-  custom: "prompt -> custom operation",
-  data: "schema -> dao / service",
-  form: "fields -> validated form",
-  imported: "prompt -> artifact",
-  page: "brief -> page.tsx",
-  state: "state map -> zustand slice",
-  "code-quality": "repo -> review report",
-};
-
-const SOURCE_TONES: Record<string, SkillCardItem["sourceTone"]> = {
-  "Built-in": "neutral",
-  "Claude Code": "orange",
-  Codex: "blue",
-  Custom: "green",
-  Hermes: "purple",
-  Imported: "neutral",
-};
-
-const normalizeToken = (value: string) => value.trim().toLowerCase();
-const includesAny = (values: string[], needles: string[]) =>
-  values.some((value) => needles.some((needle) => value.includes(needle)));
-const getSkillTokens = (skill: Skill) =>
-  [skill.name, skill.label, skill.category, ...skill.tags].map(normalizeToken);
-
-const getSkillSource = (skill: Skill): SkillSourceFilter => {
-  const tokens = getSkillTokens(skill);
-  if (includesAny(tokens, ["claude-code", "claude code", "claude"])) return "Claude Code";
-  if (includesAny(tokens, ["codex"])) return "Codex";
-  if (includesAny(tokens, ["hermes"])) return "Hermes";
-  if (skill.category === "imported" || tokens.includes("imported")) return "Imported";
-  if (skill.category === "custom" || tokens.includes("custom")) return "Custom";
-
-  return "Built-in";
-};
-
-const getSourceCaption = (source: SkillSourceFilter) => {
-  if (source === "Built-in") return "seeded in Ordine";
-  if (source === "Custom") return "created locally";
-  if (source === "All") return "available everywhere";
-
-  return `imported from ${source}`;
-};
-
-const toSkillCardItem = (skill: Skill): SkillCardItem => {
-  const source = getSkillSource(skill);
-  const title = skill.label.trim() || skill.name;
-
-  return {
-    id: skill.id,
-    description: skill.description.split("\n")[0] || "No description yet.",
-    io: IO_BY_CATEGORY[skill.category] ?? "input -> output",
-    name: skill.name,
-    operation: `${title} Operation`,
-    source,
-    sourceCaption: getSourceCaption(source),
-    sourceTone: SOURCE_TONES[source] ?? "neutral",
-    tags: skill.tags,
-    title,
-  };
-};
+import { SkillCard } from "../SkillCard";
+import { useSkillLibrary } from "./useSkillLibrary";
 
 export const SkillsPageContent = () => {
-  const { t } = useTranslation();
-  const { result: skillsResult, query: skillsQuery } = useList<Skill>({
-    resource: ResourceName.skills,
-  });
-  const getDataProvider = useDataProvider();
-  const dataProvider = getDataProvider();
-  const skills = skillsResult.data;
-  const [importPath, setImportPath] = useState("");
-  const [importCandidates, setImportCandidates] = useState<SkillImportCandidate[]>([]);
-  const [selectedCandidateIds, setSelectedCandidateIds] = useState<Set<string>>(new Set());
-  const [importErrors, setImportErrors] = useState<string[]>([]);
-  const [isPreviewing, setIsPreviewing] = useState(false);
-  const [isImporting, setIsImporting] = useState(false);
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: "", label: "", description: "" });
-  const { mutateAsync: createSkill } = useCreate();
-  const { mutateAsync: deleteSkill } = useDelete();
-  const store = useSkillsPageStore();
-  const search = useStore(store, (state) => state.search);
-  const source = useStore(store, (state) => state.source);
-  const handleSetSearch = useStore(store, (state) => state.handleSetSearch);
-  const handleSetSource = useStore(store, (state) => state.handleSetSource);
-  const handleCreateOperationClick = useStore(store, (state) => state.handleCreateOperationClick);
-
-  const skillCards = useMemo(() => skills.map(toSkillCardItem), [skills]);
-  const visibleSourceFilters = useMemo(() => {
-    const availableSources = new Set(skillCards.map((skill) => skill.source));
-
-    return SKILL_SOURCE_FILTERS.filter(
-      (item) =>
-        item === "All" ||
-        item === "Claude Code" ||
-        item === "Codex" ||
-        item === "Hermes" ||
-        availableSources.has(item),
-    );
-  }, [skillCards]);
-  const searchLower = search.toLowerCase();
-  const filtered = useMemo(
-    () =>
-      skillCards.filter((skill) => {
-        const matchesSearch =
-          !searchLower ||
-          skill.name.toLowerCase().includes(searchLower) ||
-          skill.title.toLowerCase().includes(searchLower) ||
-          skill.description.toLowerCase().includes(searchLower) ||
-          skill.operation.toLowerCase().includes(searchLower) ||
-          skill.tags.some((tag) => tag.toLowerCase().includes(searchLower));
-
-        return matchesSearch && (source === "All" || skill.source === source);
-      }),
-    [searchLower, skillCards, source],
-  );
-  const ownedSkillNames = new Set(skills.map((skill) => skill.name));
-
-  const handlePreviewImportClick = async () => {
-    setIsPreviewing(true);
-    const response = await dataProvider.custom!<SkillImportPreview>({
-      url: "skills/previewImport",
-      method: "get",
-      payload: { rootPath: importPath },
-    });
-    const preview = response.data;
-    setImportCandidates(preview.candidates);
-    setSelectedCandidateIds(
-      new Set(
-        preview.candidates
-          .filter((candidate) => !ownedSkillNames.has(candidate.name))
-          .map((candidate) => candidate.id),
-      ),
-    );
-    setImportErrors(preview.errors);
-    setIsPreviewing(false);
-  };
-
-  const handleCandidateToggle = (candidateId: string) => {
-    const candidate = importCandidates.find((item) => item.id === candidateId);
-    if (candidate && ownedSkillNames.has(candidate.name)) return;
-    setSelectedCandidateIds((current) => {
-      const next = new Set(current);
-      if (next.has(candidateId)) next.delete(candidateId);
-      else next.add(candidateId);
-
-      return next;
-    });
-  };
-
-  const handleImportClick = async () => {
-    setIsImporting(true);
-    const candidates = importCandidates.filter((candidate) =>
-      selectedCandidateIds.has(candidate.id),
-    );
-    await dataProvider.custom!({
-      url: "skills/importCandidates",
-      method: "post",
-      payload: { candidates },
-    });
-    await skillsQuery.refetch();
-    setImportCandidates([]);
-    setSelectedCandidateIds(new Set());
-    setIsImporting(false);
-  };
-
-  const handleCreateSkillClick = async () => {
-    await createSkill({
-      resource: ResourceName.skills,
-      values: {
-        id: crypto.randomUUID(),
-        name: createForm.name.trim(),
-        label: createForm.label.trim(),
-        description: createForm.description.trim(),
-        category: "custom",
-        tags: ["custom"],
-      },
-    });
-    setCreateForm({ name: "", label: "", description: "" });
-    setShowCreateDialog(false);
-    await skillsQuery.refetch();
-  };
-
-  const handleDeleteSkillClick = async (skillId: string) => {
-    await deleteSkill({ resource: ResourceName.skills, id: skillId });
-    await skillsQuery.refetch();
-  };
-
-  const handleOpenCreateDialogClick = () => setShowCreateDialog(true);
-  const handleCreateDialogOpenChange = (open: boolean) => setShowCreateDialog(open);
-  const handleCreateDialogCancelClick = () => setShowCreateDialog(false);
-  const handleImportPathInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setImportPath(event.target.value);
-  };
-
-  const handleCreateFieldChange =
-    (field: keyof typeof createForm) => (event: ChangeEvent<HTMLInputElement>) => {
-      setCreateForm((current) => ({ ...current, [field]: event.target.value }));
-    };
+  const skillLibrary = useSkillLibrary();
+  const {
+    t,
+    skillsQuery,
+    skills,
+    importPath,
+    importCandidates,
+    selectedCandidateIds,
+    importErrors,
+    isPreviewing,
+    isImporting,
+    showCreateDialog,
+    createForm,
+    search,
+    source,
+    handleSetSearch,
+    handleSetSource,
+    handleCreateOperationClick,
+    visibleSourceFilters,
+    filtered,
+    ownedSkillNames,
+    handlePreviewImportClick,
+    handleCandidateToggle,
+    handleImportClick,
+    handleCreateSkillClick,
+    handleDeleteSkillClick,
+    handleOpenCreateDialogClick,
+    handleCreateDialogOpenChange,
+    handleCreateDialogCancelClick,
+    handleImportPathInputChange,
+    handleCreateFieldChange,
+  } = skillLibrary;
 
   if (skillsQuery.isLoading) {
     return (
@@ -330,8 +145,9 @@ export const SkillsPageContent = () => {
               const isSelected = selectedCandidateIds.has(candidate.id);
 
               return (
-                <button
+                <Button
                   key={candidate.id}
+                  unstyled
                   className={cn(
                     "rounded-lg border bg-background p-3 text-left text-sm transition-colors",
                     isOwned
@@ -357,7 +173,7 @@ export const SkillsPageContent = () => {
                   <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
                     {candidate.description.split("\n")[0]}
                   </p>
-                </button>
+                </Button>
               );
             })}
           </div>

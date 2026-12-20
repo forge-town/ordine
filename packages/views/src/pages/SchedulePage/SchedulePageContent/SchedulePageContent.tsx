@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarClock, Pencil, Play, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useCustomMutation, useList } from "@refinedev/core";
+import { useList } from "@refinedev/core";
 import type { ExecutionJobSummary, PipelineData, Routine } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { cn } from "@repo/ui/lib/utils";
@@ -44,9 +44,7 @@ export const SchedulePageContent = () => {
     resource: "job-summaries",
     pagination: { mode: "off" },
   });
-  const { mutateAsync: runNow, mutation: runNowMutation } = useCustomMutation();
   const [scheduling, setScheduling] = useState<SchedulingState>(null);
-  const [runningRoutineId, setRunningRoutineId] = useState<string | null>(null);
 
   const routines = routinesResult.data;
   const pipelines = pipelinesResult.data;
@@ -76,21 +74,8 @@ export const SchedulePageContent = () => {
     setScheduling(null);
     void routinesQuery?.refetch?.();
   };
-  const handleRunNow = (routine: Routine) => async () => {
-    setRunningRoutineId(routine.id);
-    try {
-      await runNow({
-        errorNotification: false,
-        method: "post",
-        successNotification: false,
-        url: "routines/runNow",
-        values: { id: routine.id },
-      });
-      void jobsQuery?.refetch?.();
-    } finally {
-      setRunningRoutineId(null);
-    }
-  };
+  const handleOpenCanvas = (routine: Routine) => () =>
+    void navigate({ to: "/canvas", search: { id: routine.pipelineId } });
   const handleOpenJob = () => void navigate({ to: "/pipelines/jobs" });
 
   if (routinesQuery?.isLoading || jobsQuery?.isLoading) {
@@ -140,7 +125,7 @@ export const SchedulePageContent = () => {
             {routines.map((routine) => (
               <div
                 key={routine.id}
-                className="flex items-center gap-3 px-4 py-3"
+                className="flex flex-wrap items-center gap-3 px-4 py-3"
                 data-testid={`schedule-routine-${routine.id}`}
               >
                 <span
@@ -149,32 +134,32 @@ export const SchedulePageContent = () => {
                     routine.enabled ? "bg-info" : "bg-muted-foreground/45",
                   )}
                 />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-4rem)]">
                   <p className="truncate text-sm font-medium text-foreground">{routine.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {pipelineNameById.get(routine.pipelineId) ?? routine.pipelineId}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                <span className="order-2 shrink-0 rounded-full bg-surface-2 sm:order-none px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
                   {cronLabel(routine.cronExpression)}
                 </span>
-                <span className="shrink-0 text-xs text-muted-foreground">
+                <span className="order-2 shrink-0 text-xs text-muted-foreground sm:order-none">
                   {routine.enabled ? t("schedule.enabled") : t("schedule.disabled")}
                 </span>
                 <Button
-                  className="shrink-0"
+                  className="shrink-0 max-sm:order-2 max-sm:ml-auto"
                   data-testid={`schedule-run-${routine.id}`}
-                  disabled={runNowMutation.isPending && runningRoutineId === routine.id}
                   size="sm"
+                  title={t("schedule.reviewInputs")}
                   variant="outline"
-                  onClick={handleRunNow(routine)}
+                  onClick={handleOpenCanvas(routine)}
                 >
                   <Play className="h-3.5 w-3.5" />
-                  {t("schedule.runNow")}
+                  {t("schedule.runInCanvas")}
                 </Button>
                 <Button
                   aria-label={t("common.edit")}
-                  className="shrink-0"
+                  className="shrink-0 max-sm:order-1"
                   data-testid={`schedule-edit-${routine.id}`}
                   size="icon-sm"
                   variant="ghost"

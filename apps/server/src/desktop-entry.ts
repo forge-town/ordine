@@ -8,10 +8,11 @@ const config = Result.fromThrowable(
 )();
 if (config.isErr()) {
   console.error(config.error);
-  process.exit(1);
-}
-const started = await startExecutionServer(config.value, createDesktopProduct);
-if (started.isErr()) {
-  console.error(started.error);
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  const started = await startExecutionServer(config.value, createDesktopProduct);
+  if (started.isErr()) {
+    console.error(started.error);
+    process.exitCode = 1;
+  }
 }

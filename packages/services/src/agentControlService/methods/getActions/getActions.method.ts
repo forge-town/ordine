@@ -6,6 +6,8 @@ export const createGetActionsMethod = (
 ) =>
   ({
     async getActions(threadId: string) {
-      return (await serviceBindings.actionsDao.findManyByThreadId(threadId)).map(toPublicAction);
+      const threadRecords = await serviceBindings.actionsDao.findManyByThreadId(threadId);
+
+      return threadRecords.map(toPublicAction);
     },
   }).getActions;

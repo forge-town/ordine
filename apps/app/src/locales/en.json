@@ -119,6 +119,8 @@
     }
   },
   "schedule": {
+    "reviewInputs": "Review inputs and approve the run in Canvas. Scheduled inputs are not applied automatically.",
+    "runInCanvas": "Run in Canvas",
     "title": "Schedule",
     "subtitle": "Run pipelines automatically on a schedule",
     "emptyTitle": "No routines yet",
@@ -796,6 +798,10 @@
     "runStartFailed": "Failed to start pipeline",
     "runStopFailed": "Failed to stop pipeline",
     "runStopped": "Pipeline stopped",
+    "runDetails": "Run details",
+    "awaitingApproval": "Awaiting approval",
+    "checkingSubmission": "Checking submission…",
+    "loadingResults": "Loading run results…",
     "stopRun": "Stop run",
     "stoppingRun": "Stopping",
     "runSubmitted": "Pipeline submitted",
@@ -845,6 +851,7 @@
       "expanded": "Expanded cards"
     },
     "componentPanel": {
+      "hint": "Click to place in the canvas center, or drag it in.",
       "searchLabel": "Search components",
       "searchPlaceholder": "Search components...",
       "categoryAriaLabel": "{{label}} category",
@@ -1161,6 +1168,13 @@
       "empty": "No LLM output yet"
     },
     "runConsole": {
+      "history": "History",
+      "latest": "Last run · published revision {{revision}}",
+      "empty": "No runs yet",
+      "historyError": "Could not load run history. Please try again.",
+      "correct": "Correct the definition and run again.",
+      "saving": "Saving and checking the pipeline…",
+      "submitting": "Submitting run request…",
       "title": "Console",
       "logs": "{{count}} logs",
       "loading": "Loading...",
@@ -1407,6 +1421,7 @@
     "title": "Settings",
     "subtitle": "Configure workspace defaults, autonomy, notifications, and local development.",
     "language": "Language",
+    "storageFailed": "Could not save settings. Check browser storage permissions and available space.",
     "selectLanguage": "Select language",
     "timezone": "Timezone",
     "general": {

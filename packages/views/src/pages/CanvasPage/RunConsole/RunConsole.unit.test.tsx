@@ -41,7 +41,7 @@ describe("Canvas v2 RunConsole", () => {
   it("does not read a receipt before the submission has completed", () => {
     mount(true, true);
     expect(screen.queryByTestId("v2-request")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("正在提交运行请求");
+    expect(screen.getByRole("status")).toHaveTextContent("Submitting run request");
   });
   it("keeps the original console shell and renders the exact v2 request", () => {
     const { request } = mount();
@@ -61,4 +61,46 @@ describe("Canvas v2 RunConsole", () => {
     expect(store.getState().isConsoleOpen).toBe(false);
     expect(store.getState().executionSubmission.request?.requestId).toBe(request.requestId);
   });
+});
+
+const history = vi.hoisted(() => ({
+  data: [
+    { id: "older", pipelineId: "draft", pipelineRevision: 1, createdAt: "2026-12-18T10:00:00Z" },
+    {
+      id: "another",
+      pipelineId: "elsewhere",
+      pipelineRevision: 4,
+      createdAt: "2026-12-20T10:00:00Z",
+    },
+    { id: "latest", pipelineId: "draft", pipelineRevision: 2, createdAt: "2026-12-19T10:00:00Z" },
+  ],
+}));
+vi.mock("@refinedev/core", () => ({
+  useList: () => ({ result: history, query: { isLoading: false, isError: false } }),
+}));
+vi.mock("../../../components/ExecutionRequest/ExecutionJobCard", () => ({
+  ExecutionJobCard: ({ jobId }: { jobId: string }) => (
+    <output data-testid="history-job">{jobId}</output>
+  ),
+}));
+
+it("opens only this pipeline's most recent historical job without creating a submission", () => {
+  const store = createCanvasPageStore([], [], "draft");
+  render(
+    <CanvasPageStoreContext.Provider value={store}>
+      <RunConsole />
+    </CanvasPageStoreContext.Provider>,
+  );
+  expect(screen.getByTestId("history-job")).toHaveTextContent("latest");
+  expect(store.getState().executionSubmission).toEqual(idleSubmission());
+});
+it("does not display an unrelated job for a new pipeline", () => {
+  const store = createCanvasPageStore([], [], "empty");
+  render(
+    <CanvasPageStoreContext.Provider value={store}>
+      <RunConsole />
+    </CanvasPageStoreContext.Provider>,
+  );
+  expect(screen.queryByTestId("history-job")).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("No runs yet");
 });

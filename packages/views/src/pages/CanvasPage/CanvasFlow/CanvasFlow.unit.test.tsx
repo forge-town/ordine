@@ -95,13 +95,13 @@ vi.mock("@xyflow/react", async (importOriginal) => {
       return (
         <div
           data-auto-fit={String(fitView ?? false)}
+          data-default-edge-type={defaultEdgeOptions?.type}
+          data-delete-key-code={JSON.stringify(deleteKeyCode)}
           data-edge-animated={String(defaultEdgeOptions?.animated ?? false)}
           data-edge-render-types={JSON.stringify(
             edges?.map((edge) => (edge as { type?: string }).type ?? "default") ?? [],
           )}
           data-edge-types={Object.keys(edgeTypes ?? {}).join(",")}
-          data-default-edge-type={defaultEdgeOptions?.type}
-          data-delete-key-code={JSON.stringify(deleteKeyCode)}
           data-elements-selectable={String(elementsSelectable ?? true)}
           data-has-on-connect={String(typeof onConnect === "function")}
           data-has-on-connect-end={String(typeof onConnectEnd === "function")}
@@ -109,14 +109,14 @@ vi.mock("@xyflow/react", async (importOriginal) => {
           data-has-on-edge-click={String(typeof onEdgeClick === "function")}
           data-has-on-node-click={String(typeof onNodeClick === "function")}
           data-has-on-node-context-menu={String(typeof onNodeContextMenu === "function")}
-          data-has-on-node-drag-start={String(typeof onNodeDragStart === "function")}
           data-has-on-node-drag={String(typeof onNodeDrag === "function")}
+          data-has-on-node-drag-start={String(typeof onNodeDragStart === "function")}
           data-has-on-node-drag-stop={String(typeof onNodeDragStop === "function")}
           data-has-on-pane-click={String(typeof onPaneClick === "function")}
           data-has-on-pane-context-menu={String(typeof onPaneContextMenu === "function")}
+          data-min-zoom={String(minZoom)}
           data-nodes-connectable={String(nodesConnectable ?? true)}
           data-nodes-draggable={String(nodesDraggable ?? true)}
-          data-min-zoom={String(minZoom)}
           data-pan-on-drag={JSON.stringify(panOnDrag ?? true)}
           data-pan-on-scroll={String(panOnScroll ?? true)}
           data-selection-on-drag={String(selectionOnDrag ?? false)}

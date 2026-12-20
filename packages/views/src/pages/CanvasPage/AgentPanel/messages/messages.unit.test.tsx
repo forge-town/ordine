@@ -1,3 +1,4 @@
+import type * as Platform from "../../../../platform";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -19,6 +20,14 @@ import {
 } from ".";
 import type { AgentBarMessage } from "../_store";
 
+const writeText = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("../../../../platform", async (importOriginal) => ({
+  ...(await importOriginal<typeof Platform>()),
+  usePlatform: () => ({ copyText: writeText }),
+}));
+
+const handleUnusedAction = () => undefined;
+
 const proposalItems = [
   { title: "Source", detail: "Input - Folder" },
   { title: "Verify", detail: "Compound - Generator/Critic" },
@@ -27,13 +36,8 @@ const proposalItems = [
 describe("AgentBar message components", () => {
   it("copies, edits, and retries a user message through the current runtime", async () => {
     const user = userEvent.setup();
-    const onEditDraft = vi.fn();
-    const onSubmit = vi.fn();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText },
-    });
+    const handleEditDraft = vi.fn();
+    const handleSubmit = vi.fn();
     const message: AgentBarMessage = {
       content: "Add a validation node.",
       id: "user-1",
@@ -48,9 +52,9 @@ describe("AgentBar message components", () => {
         refs={[]}
         runtimeId="runtime-1"
         visibleMessages={[message]}
-        onEditDraft={onEditDraft}
-        onOpenSettings={vi.fn()}
-        onSubmit={onSubmit}
+        onEditDraft={handleEditDraft}
+        onOpenSettings={handleUnusedAction}
+        onSubmit={handleSubmit}
       />,
     );
 
@@ -59,13 +63,13 @@ describe("AgentBar message components", () => {
     await user.click(screen.getByTestId("agent-message-action-retry"));
 
     expect(writeText).toHaveBeenCalledWith(message.content);
-    expect(onEditDraft).toHaveBeenCalledWith(message.content);
-    expect(onSubmit).toHaveBeenCalledWith({ content: message.content, runtimeId: "runtime-1" });
+    expect(handleEditDraft).toHaveBeenCalledWith(message.content);
+    expect(handleSubmit).toHaveBeenCalledWith({ content: message.content, runtimeId: "runtime-1" });
   });
 
   it("shows clarify choices and only retries the latest user message from error metadata", async () => {
     const user = userEvent.setup();
-    const onSubmit = vi.fn();
+    const handleSubmit = vi.fn();
     const firstMessage: AgentBarMessage = { content: "Build it", id: "user-1", role: "user" };
     const assistantMessage: AgentBarMessage = {
       content: "Which source should I use?",
@@ -82,14 +86,14 @@ describe("AgentBar message components", () => {
         refs={[]}
         runtimeId="runtime-1"
         visibleMessages={[firstMessage, assistantMessage]}
-        onEditDraft={vi.fn()}
-        onOpenSettings={vi.fn()}
-        onSubmit={onSubmit}
+        onEditDraft={handleUnusedAction}
+        onOpenSettings={handleUnusedAction}
+        onSubmit={handleSubmit}
       />,
     );
 
     await user.click(screen.getByRole("button", { name: "Use the existing source" }));
-    expect(onSubmit).toHaveBeenCalledWith({
+    expect(handleSubmit).toHaveBeenCalledWith({
       content: "Use the existing source",
       runtimeId: "runtime-1",
     });
@@ -108,14 +112,14 @@ describe("AgentBar message components", () => {
         refs={[]}
         runtimeId="runtime-1"
         visibleMessages={[firstMessage, errorMessage]}
-        onEditDraft={vi.fn()}
-        onOpenSettings={vi.fn()}
-        onSubmit={onSubmit}
+        onEditDraft={handleUnusedAction}
+        onOpenSettings={handleUnusedAction}
+        onSubmit={handleSubmit}
       />,
     );
 
     await user.click(screen.getByTestId("agent-error-retry"));
-    expect(onSubmit).toHaveBeenLastCalledWith({
+    expect(handleSubmit).toHaveBeenLastCalledWith({
       content: firstMessage.content,
       runtimeId: "runtime-1",
     });
@@ -147,9 +151,9 @@ describe("AgentBar message components", () => {
         refs={currentRefs}
         runtimeId="runtime-1"
         visibleMessages={[message]}
-        onEditDraft={vi.fn()}
-        onOpenSettings={vi.fn()}
-        onSubmit={vi.fn()}
+        onEditDraft={handleUnusedAction}
+        onOpenSettings={handleUnusedAction}
+        onSubmit={handleUnusedAction}
       />,
     );
 
@@ -173,9 +177,9 @@ describe("AgentBar message components", () => {
         refs={[]}
         runtimeId={null}
         visibleMessages={[userMessage]}
-        onEditDraft={vi.fn()}
-        onOpenSettings={vi.fn()}
-        onSubmit={vi.fn()}
+        onEditDraft={handleUnusedAction}
+        onOpenSettings={handleUnusedAction}
+        onSubmit={handleUnusedAction}
       />,
     );
 
@@ -196,9 +200,9 @@ describe("AgentBar message components", () => {
         refs={[]}
         runtimeId={null}
         visibleMessages={[clarifyMessage]}
-        onEditDraft={vi.fn()}
-        onOpenSettings={vi.fn()}
-        onSubmit={vi.fn()}
+        onEditDraft={handleUnusedAction}
+        onOpenSettings={handleUnusedAction}
+        onSubmit={handleUnusedAction}
       />,
     );
 
@@ -218,9 +222,9 @@ describe("AgentBar message components", () => {
         refs={[]}
         runtimeId={null}
         visibleMessages={[errorMessage]}
-        onEditDraft={vi.fn()}
-        onOpenSettings={vi.fn()}
-        onSubmit={vi.fn()}
+        onEditDraft={handleUnusedAction}
+        onOpenSettings={handleUnusedAction}
+        onSubmit={handleUnusedAction}
       />,
     );
 
@@ -332,7 +336,7 @@ describe("AgentBar message components", () => {
   });
 
   it("disables clarify options while a message is sending", () => {
-    render(<ClarifyOptions disabled options={["本地文件夹"]} onSelect={vi.fn()} />);
+    render(<ClarifyOptions disabled options={["本地文件夹"]} onSelect={handleUnusedAction} />);
 
     expect(screen.getByRole("button", { name: "本地文件夹" })).toBeDisabled();
   });
@@ -345,7 +349,7 @@ describe("AgentBar message components", () => {
         items={proposalItems}
         subtitle="Resolve diagnostics before applying"
         title="Proposal - 2 nodes"
-        onApply={vi.fn()}
+        onApply={handleUnusedAction}
         onAskFix={handleAskFix}
       />,
     );

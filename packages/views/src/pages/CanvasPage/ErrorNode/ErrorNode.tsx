@@ -15,11 +15,11 @@ export const ErrorNode = ({ id, type, selected }: ErrorNodeProps) => {
 
   return (
     <NodeCard
+      leftHandle
+      rightHandle
       detail={detail}
       icon={AlertTriangle}
       label={t("canvas.unknownNode")}
-      leftHandle
-      rightHandle
       runStatus="failed"
       selected={selected}
       theme="indigo"

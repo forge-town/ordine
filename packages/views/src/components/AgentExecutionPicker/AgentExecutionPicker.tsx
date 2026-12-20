@@ -1,5 +1,6 @@
+import { Input } from "@repo/ui/input";
 import { Bot, Check, ChevronDown, ExternalLink, Gauge, Settings2 } from "lucide-react";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentExecutionChoice, AgentRuntimeCatalogEntry } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
@@ -31,6 +32,10 @@ interface AgentExecutionPickerProps {
   runtimeDisabledReasons?: Readonly<Record<string, string>>;
 }
 
+const handleTimeoutKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  if (event.key === "Enter") event.currentTarget.blur();
+};
+
 export const AgentExecutionPicker = ({
   catalog,
   choice,
@@ -46,6 +51,7 @@ export const AgentExecutionPicker = ({
   runtimeDisabledReasons = {},
 }: AgentExecutionPickerProps) => {
   const { t } = useTranslation();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const currentEntry = catalog.find((entry) => entry.runtimeConfigId === choice?.runtimeConfigId);
   const currentModel = currentEntry?.models.find((model) => model.id === choice?.model);
   const reasoningOptions = currentModel?.reasoningEfforts ?? [];
@@ -95,13 +101,11 @@ export const AgentExecutionPicker = ({
   };
   const handleTimeoutChange = (event: React.ChangeEvent<HTMLInputElement>) =>
     setTimeoutDraft(event.target.value);
-  const handleTimeoutKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") event.currentTarget.blur();
-  };
 
   return (
     <Popover>
       <PopoverTrigger
+        ref={triggerRef}
         aria-label={t("agentExecutionPicker.label")}
         className={cn(
           "flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground outline-none transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
@@ -149,6 +153,7 @@ export const AgentExecutionPicker = ({
         align="start"
         className="max-h-[45dvh] w-[min(32rem,calc(100vw-1.5rem))] space-y-3 overflow-y-auto p-3 sm:max-h-[calc(100dvh-2rem)]"
         data-testid="agent-execution-picker-popover"
+        finalFocus={triggerRef}
         sideOffset={8}
       >
         <div>
@@ -270,7 +275,8 @@ export const AgentExecutionPicker = ({
                 {t("agentExecutionPicker.firstOutputTimeout")}
               </span>
               <div className="flex items-center gap-2">
-                <input
+                <Input
+                  unstyled
                   aria-label={t("agentExecutionPicker.firstOutputTimeout")}
                   className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   inputMode="numeric"

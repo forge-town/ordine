@@ -37,18 +37,18 @@ beforeEach(() => {
 });
 describe("published Canvas run surface", () => {
   it("offers a definition reload after explicit revision conflict without querying a missing receipt", async () => {
-    const onReload = vi.fn();
+    const handleReload = vi.fn();
     mutateAsync.mockRejectedValue(
       Object.assign(new Error("revision conflict"), { statusCode: 409 }),
     );
-    render(<CanvasPublishedPipelineContent pipeline={pipeline} onReload={onReload} />);
+    render(<CanvasPublishedPipelineContent pipeline={pipeline} onReload={handleReload} />);
     fireEvent.click(screen.getByRole("button", { name: "运行此修订" }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "重新读取已发布定义" })).toBeInTheDocument(),
     );
     expect(screen.queryByTestId("request-card")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "重新读取已发布定义" }));
-    expect(onReload).toHaveBeenCalledOnce();
+    expect(handleReload).toHaveBeenCalledOnce();
   });
   it("preserves the AgentBar and waits for POST persistence before mounting receipt reads", async () => {
     const completion = { resolve: (_value: unknown) => {} };

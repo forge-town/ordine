@@ -36,14 +36,20 @@ describe("DecisionNode", () => {
     render(<DecisionNode data={baseData} id="test" />, { wrapper });
 
     expect(screen.getByDisplayValue("Human Review")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Decision mode" })).toHaveValue("single");
+    expect(screen.getByRole("combobox", { name: "Decision mode" })).toHaveAttribute(
+      "data-value",
+      "single",
+    );
     expect(screen.getByDisplayValue("Choose the best result")).toBeInTheDocument();
   });
 
   it("renders a multi-select decision", () => {
     render(<DecisionNode data={{ ...baseData, selectMode: "multi" }} id="test" />, { wrapper });
 
-    expect(screen.getByRole("combobox", { name: "Decision mode" })).toHaveValue("multi");
+    expect(screen.getByRole("combobox", { name: "Decision mode" })).toHaveAttribute(
+      "data-value",
+      "multi",
+    );
     expect(screen.getAllByText("Multiple choice")).toHaveLength(2);
   });
 });

@@ -8,8 +8,8 @@ export const createGetApprovalsMethod = (
     async getApprovals(threadId: string) {
       await serviceBindings.approvalsDao.expirePending(new Date());
 
-      return (await serviceBindings.approvalsDao.findManyByThreadId(threadId)).map(
-        toPublicApproval,
-      );
+      const threadRecords = await serviceBindings.approvalsDao.findManyByThreadId(threadId);
+
+      return threadRecords.map(toPublicApproval);
     },
   }).getApprovals;

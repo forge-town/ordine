@@ -1,3 +1,4 @@
+import { Input } from "@repo/ui/input";
 import { Group } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@repo/ui/lib/utils";
@@ -44,7 +45,8 @@ export const CompoundNode = ({ id, data, selected }: CompoundNodeProps) => {
           <Group className="h-3.5 w-3.5 text-foreground/80" />
         </div>
         <div className="min-w-0 flex-1">
-          <input
+          <Input
+            unstyled
             aria-label={t("canvas.nodeLabel")}
             className="nodrag nopan w-full min-w-0 truncate border-0 bg-transparent p-0 text-[12px] font-semibold leading-tight text-foreground focus:outline-none"
             value={data.label}
@@ -57,7 +59,7 @@ export const CompoundNode = ({ id, data, selected }: CompoundNodeProps) => {
         </div>
       </div>
 
-      <NodeCardPorts leftHandle leftHandleCount={1} rightHandle rightHandleCount={1} />
+      <NodeCardPorts leftHandle rightHandle leftHandleCount={1} rightHandleCount={1} />
     </div>
   );
 };

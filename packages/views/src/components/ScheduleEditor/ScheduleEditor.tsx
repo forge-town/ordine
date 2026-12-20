@@ -1,3 +1,4 @@
+import { ChoiceSelect } from "@repo/ui/select";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useCreate, useDelete, useUpdate } from "@refinedev/core";
 import { CalendarClock, Info, Trash2, X } from "lucide-react";
@@ -47,7 +48,10 @@ export const ScheduleEditor = ({
   routines,
 }: ScheduleEditorProps) => {
   const { t } = useTranslation();
-  const availableRoutines = routines ?? (routine ? [routine] : []);
+  const availableRoutines = useMemo(
+    () => routines ?? (routine ? [routine] : []),
+    [routine, routines],
+  );
   const initialRoutine = routine ?? availableRoutines[0] ?? null;
   const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(
     initialRoutine?.id ?? null,
@@ -192,7 +196,8 @@ export const ScheduleEditor = ({
               <DialogTitle className="truncate">{t("jobs.scheduleEditor.title")}</DialogTitle>
               <DialogDescription className="truncate text-xs">{pipelineName}</DialogDescription>
             </div>
-            <button
+            <Button
+              unstyled
               aria-checked={enabled}
               aria-label={t("jobs.scheduleEditor.enabledToggle")}
               className={cn(
@@ -210,7 +215,7 @@ export const ScheduleEditor = ({
                   enabled && "translate-x-4",
                 )}
               />
-            </button>
+            </Button>
             <Button
               aria-label={t("jobs.scheduleEditor.close")}
               size="icon-sm"
@@ -226,20 +231,23 @@ export const ScheduleEditor = ({
             {availableRoutines.length > 0 ? (
               <label className="block text-xs font-semibold text-muted-foreground">
                 {t("jobs.scheduleEditor.routineLabel")}
-                <select
+                <ChoiceSelect
+                  aria-label={t("jobs.scheduleEditor.routineLabel")}
                   className="mt-2 h-8 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-sm font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   data-testid="schedule-routine-select"
+                  options={[
+                    ...availableRoutines.map((candidate) => ({
+                      value: candidate.id,
+                      label:
+                        candidate.name +
+                        " - " +
+                        (candidate.cronExpression ?? t("jobs.scheduleEditor.noCron")),
+                    })),
+                    { value: "__new__", label: t("jobs.scheduleEditor.newRoutine") },
+                  ]}
                   value={selectedRoutine?.id ?? "__new__"}
-                  onChange={(event) => handleRoutineChange(event.target.value)}
-                >
-                  {availableRoutines.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.name} -
-                      {candidate.cronExpression ?? t("jobs.scheduleEditor.noCron")}
-                    </option>
-                  ))}
-                  <option value="__new__">{t("jobs.scheduleEditor.newRoutine")}</option>
-                </select>
+                  onValueChange={handleRoutineChange}
+                />
               </label>
             ) : null}
 

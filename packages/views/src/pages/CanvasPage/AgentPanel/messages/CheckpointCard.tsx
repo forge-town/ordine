@@ -22,6 +22,10 @@ export const CheckpointCard = ({
 }: CheckpointCardProps) => {
   const { t } = useTranslation();
 
+  const handlePause = onPause;
+  const handleResume = onResume;
+  const handleReview = onReview;
+
   return (
     <div className="space-y-1.5" data-testid="agent-checkpoint">
       <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -42,7 +46,7 @@ export const CheckpointCard = ({
           size="sm"
           type="button"
           variant="outline"
-          onClick={onPause}
+          onClick={handlePause}
         >
           <Pause className="size-3" />
           {t("canvas.agentPanel.checkpoint.pause")}
@@ -53,7 +57,7 @@ export const CheckpointCard = ({
           disabled={!isWaiting}
           size="sm"
           type="button"
-          onClick={onResume}
+          onClick={handleResume}
         >
           <Play className="size-3 fill-current" />
           {t("canvas.agentPanel.checkpoint.resume")}
@@ -65,7 +69,7 @@ export const CheckpointCard = ({
             size="sm"
             type="button"
             variant="outline"
-            onClick={onReview}
+            onClick={handleReview}
           >
             <SquareArrowOutUpRight className="size-3" />
             {t("canvas.agentPanel.checkpoint.review")}

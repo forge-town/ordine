@@ -14,6 +14,8 @@ export type JobDetailDrawerProps = {
   onChanged: () => void;
 };
 
+const handleStopPropagation = (event: React.MouseEvent<HTMLElement>) => event.stopPropagation();
+
 export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerProps) => {
   const handleClose = onClose;
   const { t } = useTranslation();
@@ -31,7 +33,6 @@ export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerPro
   const job = result ?? initialJob;
   const handleOpenCanvas = () => void navigate({ to: "/canvas", search: { id: job.pipelineId } });
   const handleRefresh = () => void query.refetch();
-  const handleStopPropagation = (event: React.MouseEvent<HTMLElement>) => event.stopPropagation();
 
   return (
     <div
@@ -81,9 +82,9 @@ export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerPro
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {query.isError && (
             <div className="mb-3 space-y-2 text-xs text-destructive" role="alert">
-              <p>{query.error?.message ?? "无法读取任务"}</p>
+              <p>{query.error?.message ?? t("executionUi.couldNotReadJob")}</p>
               <Button size="sm" variant="outline" onClick={handleRefresh}>
-                重新加载
+                {t("executionUi.reload")}
               </Button>
             </div>
           )}

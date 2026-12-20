@@ -105,19 +105,17 @@ describe("proxyOrdineApiRequest", () => {
   it("rejects a different workspace user and cross-origin mutation before forwarding", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
     mocks.getSession.mockResolvedValueOnce({ user: { id: "other-user" } });
-    expect(
-      (await proxyOrdineApiRequest(new Request("http://localhost:9430/api/agent-threads"))).status,
-    ).toBe(403);
-    expect(
-      (
-        await proxyOrdineApiRequest(
-          new Request("http://localhost:9430/api/agent-threads", {
-            method: "POST",
-            headers: { Origin: "https://elsewhere.test" },
-          }),
-        )
-      ).status,
-    ).toBe(403);
+    const workspaceResponse = await proxyOrdineApiRequest(
+      new Request("http://localhost:9430/api/agent-threads"),
+    );
+    expect(workspaceResponse.status).toBe(403);
+    const originResponse = await proxyOrdineApiRequest(
+      new Request("http://localhost:9430/api/agent-threads", {
+        method: "POST",
+        headers: { Origin: "https://elsewhere.test" },
+      }),
+    );
+    expect(originResponse.status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
   });
   it("follows only the same-server Agent event redirect without forwarding browser credentials", async () => {
@@ -146,9 +144,10 @@ describe("proxyOrdineApiRequest", () => {
     fetchMock.mockResolvedValueOnce(
       new Response(null, { status: 302, headers: { location: "https://elsewhere.test/steal" } }),
     );
-    expect(
-      (await proxyOrdineApiRequest(new Request("http://localhost:9430/api/agent-threads"))).status,
-    ).toBe(502);
+    const redirectResponse = await proxyOrdineApiRequest(
+      new Request("http://localhost:9430/api/agent-threads"),
+    );
+    expect(redirectResponse.status).toBe(502);
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

@@ -162,21 +162,20 @@ describe("shared Agent Activity store", () => {
         resultText: "hello",
       }),
     ];
-    let runRequests = 0;
-    let streamRequests = 0;
+    const requests = { run: 0, stream: 0 };
     const platform = {
       apiBaseUrl: "/api",
       request: vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         if (url.endsWith(`/agent-runs/${runId}`)) {
-          runRequests += 1;
+          requests.run += 1;
 
           return new Response(JSON.stringify(run), {
             headers: { "content-type": "application/json" },
           });
         }
         if (url.includes(`/agent-runs/${runId}/events`)) {
-          streamRequests += 1;
+          requests.stream += 1;
           expect(init?.headers).toMatchObject({ accept: "text/event-stream" });
 
           return sseResponse(events);
@@ -198,8 +197,8 @@ describe("shared Agent Activity store", () => {
       expect(entry.store.getState().connection).toBe("terminal");
     });
 
-    expect(runRequests).toBe(1);
-    expect(streamRequests).toBe(1);
+    expect(requests.run).toBe(1);
+    expect(requests.stream).toBe(1);
     expect(received).toEqual([3, 9, 12]);
     expect(entry.store.getState().snapshot?.content).toBe("hello");
     expect(entry.store.getState().lastSequence).toBe(12);
@@ -212,8 +211,7 @@ describe("shared Agent Activity store", () => {
     vi.useFakeTimers();
     const runId = `store-poll-${crypto.randomUUID()}`;
     const run = createRun(runId);
-    let streamRequests = 0;
-    let pollRequests = 0;
+    const requests = { stream: 0, poll: 0 };
     const terminal = envelope(runId, 17, {
       type: "terminal",
       runtime: "codex",
@@ -234,7 +232,7 @@ describe("shared Agent Activity store", () => {
           const acceptsJson =
             String(init?.headers && new Headers(init.headers).get("accept")) === "application/json";
           if (acceptsJson) {
-            pollRequests += 1;
+            requests.poll += 1;
 
             return new Response(
               JSON.stringify({
@@ -245,7 +243,7 @@ describe("shared Agent Activity store", () => {
               { headers: { "content-type": "application/json" } },
             );
           }
-          streamRequests += 1;
+          requests.stream += 1;
 
           return new Response("stream unavailable", { status: 503 });
         }
@@ -257,11 +255,31 @@ describe("shared Agent Activity store", () => {
     await vi.runAllTimersAsync();
 
     const entry = getAgentActivityEntry(runId, platform);
-    expect(streamRequests).toBe(3);
-    expect(pollRequests).toBeGreaterThanOrEqual(1);
+    expect(requests.stream).toBe(3);
+    expect(requests.poll).toBeGreaterThanOrEqual(1);
     expect(entry.store.getState().connection).toBe("terminal");
     expect(entry.store.getState().snapshot?.terminalMessage).toBe("polled");
     release();
     vi.useRealTimers();
   });
+});
+
+it("shares one transport after an effect cleanup and remount with the same memoized entry", () => {
+  const platform = {
+    apiBaseUrl: "/api",
+    request: vi.fn(async () => new Response(null, { status: 503 })),
+  };
+  const runId = crypto.randomUUID();
+  const entry = getAgentActivityEntry(runId, platform);
+  const release = acquireAgentActivity(entry);
+  release();
+  const releaseAgain = acquireAgentActivity(entry);
+  const concurrent = getAgentActivityEntry(runId, platform);
+  const releaseConcurrent = acquireAgentActivity(concurrent);
+  expect(concurrent).toBe(entry);
+  releaseAgain();
+  releaseAgain();
+  expect(getAgentActivityEntry(runId, platform)).toBe(concurrent);
+  releaseConcurrent();
+  expect(getAgentActivityEntry(runId, platform)).not.toBe(concurrent);
 });

@@ -1,13 +1,9 @@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@repo/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
-import { ToastContainer } from "./ToastContainer";
-import { toastStore, ToastStoreProvider } from "@/store/toastStore";
-import { SidebarStoreProvider } from "@/store/sidebarStore";
-import { SidebarStoreProvider as SharedSidebarStoreProvider } from "@repo/views/store/sidebarStore";
-import { ToastStoreProvider as SharedToastStoreProvider } from "@repo/views/store/toastStore";
-import { ToastContainer as SharedToastContainer } from "@repo/views/ToastContainer";
+import { ToastContainer } from "@repo/views/ToastContainer";
+import { toastStore, ToastStoreProvider } from "@repo/views/store/toastStore";
+import { SidebarStoreProvider } from "@repo/views/store/sidebarStore";
 import { SearchPipelineDialog } from "@repo/views/SearchPipelineDialog";
-import { NewPipelineDialog } from "./NewPipelineDialog";
 import { AutonomyStoreProvider } from "@repo/views/store/autonomyStore";
 import {
   NotificationStoreProvider,
@@ -16,6 +12,8 @@ import {
 import { ThemeApplier, ThemeStoreProvider } from "@repo/views/store/themeStore";
 import { cn } from "@repo/ui/lib/utils";
 import { GlobalAgentSurface } from "@repo/views/GlobalAgentControl";
+
+import { NewPipelineDialog } from "./NewPipelineDialog";
 
 export const AppLayout = ({
   canvasMode = false,
@@ -30,35 +28,31 @@ export const AppLayout = ({
         <AutonomyStoreProvider>
           <ToastStoreProvider>
             <SidebarStoreProvider>
-              <SharedToastStoreProvider>
-                <SharedSidebarStoreProvider>
-                  <ThemeApplier />
-                  <ToastNotificationBridge toastStore={toastStore} />
-                  <SidebarProvider
+              <ThemeApplier />
+              <ToastNotificationBridge toastStore={toastStore} />
+              <SidebarProvider
+                defaultWidth={236}
+                maxWidth={360}
+                minWidth={200}
+                widthStorageKey="ordine.sidebar.width"
+              >
+                <AppSidebar />
+                <SidebarInset className={cn(canvasMode && "h-svh min-h-0 overflow-hidden")}>
+                  <div
                     className={cn(
-                      canvasMode &&
-                        "[&_[data-slot=sidebar-container]]:hidden [&_[data-slot=sidebar-gap]]:w-0",
+                      "relative z-50 flex h-12 shrink-0 items-center border-b border-border px-3 md:hidden",
+                      canvasMode && "absolute top-0 left-0 w-fit border-0 px-2",
                     )}
-                    defaultWidth={236}
-                    maxWidth={360}
-                    minWidth={200}
-                    widthStorageKey="ordine.sidebar.width"
                   >
-                    <AppSidebar />
-                    <SidebarInset className={cn(canvasMode && "h-svh min-h-0 overflow-hidden")}>
-                      <div className="relative z-50 flex h-12 shrink-0 items-center border-b border-border px-3 md:hidden">
-                        <SidebarTrigger />
-                      </div>
-                      {children}
-                    </SidebarInset>
-                    <ToastContainer />
-                    <SharedToastContainer />
-                    <SearchPipelineDialog />
-                    <NewPipelineDialog />
-                    <GlobalAgentSurface />
-                  </SidebarProvider>
-                </SharedSidebarStoreProvider>
-              </SharedToastStoreProvider>
+                    <SidebarTrigger />
+                  </div>
+                  {children}
+                </SidebarInset>
+                <ToastContainer />
+                <SearchPipelineDialog />
+                <NewPipelineDialog />
+                <GlobalAgentSurface />
+              </SidebarProvider>
             </SidebarStoreProvider>
           </ToastStoreProvider>
         </AutonomyStoreProvider>

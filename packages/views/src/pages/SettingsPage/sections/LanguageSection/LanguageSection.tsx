@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { Button } from "@repo/ui/button";
+import { useEffect } from "react";
+import { toastStore } from "../../../../store/toastStore";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { z } from "zod/v4";
@@ -38,7 +40,14 @@ export const LanguageSection = () => {
   const values = useStore(store, (s) => s.language);
   const updateSection = useStore(store, (s) => s.updateSection);
   const save = useStore(store, (s) => s.save);
-  const [saved, setSaved] = useState(false);
+  const saved = useStore(store, (s) => s.saved);
+  const resetSaved = useStore(store, (s) => s.resetSaved);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(resetSaved, SAVED_INDICATOR_MS);
+
+    return () => clearTimeout(timer);
+  }, [saved, resetSaved]);
 
   const form = useForm<LanguageFormValues>({
     resolver: zodResolver(languageSchema),
@@ -53,8 +62,8 @@ export const LanguageSection = () => {
     const i18nLang = formValues.language.startsWith("zh") ? "zh" : "en";
     await i18n.changeLanguage(i18nLang);
     save();
-    setSaved(true);
-    setTimeout(() => setSaved(false), SAVED_INDICATOR_MS);
+    if (store.getState().saved) form.reset(formValues);
+    else toastStore.getState().addToast({ title: t("settings.storageFailed"), type: "error" });
   };
 
   return (
@@ -100,8 +109,9 @@ export const LanguageSection = () => {
               const handleThemeClick = () => setThemePreference(option);
 
               return (
-                <button
+                <Button
                   key={option}
+                  unstyled
                   aria-pressed={themePreference === option}
                   className={
                     themePreference === option
@@ -113,7 +123,7 @@ export const LanguageSection = () => {
                   onClick={handleThemeClick}
                 >
                   {t(`settings.appearance.${option}`)}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -137,9 +147,13 @@ export const LanguageSection = () => {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        <SelectItem value="Asia/Shanghai">亚洲 / 上海 (UTC+8)</SelectItem>
+                        <SelectItem value="Asia/Shanghai">
+                          {t("executionUi.asiaShanghaiUtc8")}
+                        </SelectItem>
                         <SelectItem value="UTC">UTC</SelectItem>
-                        <SelectItem value="America/New_York">美洲 / 纽约 (UTC-5)</SelectItem>
+                        <SelectItem value="America/New_York">
+                          {t("executionUi.americaNewYorkUtc5")}
+                        </SelectItem>
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -149,7 +163,10 @@ export const LanguageSection = () => {
             );
           }}
         />
-        <SaveButton saved={saved} onSave={form.handleSubmit(handleSubmit)} />
+        <SaveButton
+          saved={saved && !form.formState.isDirty}
+          onSave={form.handleSubmit(handleSubmit)}
+        />
       </form>
     </Form>
   );

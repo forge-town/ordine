@@ -10,7 +10,10 @@ import {
 
 const AgentControlStoreContext = createContext<AgentControlStore | null>(null);
 
-export const GlobalAgentControlProvider = ({ children }: PropsWithChildren) => {
+export const GlobalAgentControlProvider = ({
+  children,
+  enabled = true,
+}: PropsWithChildren<{ enabled?: boolean }>) => {
   const platform = usePlatform();
   const storeRef = useRef<AgentControlStore | null>(null);
   if (!storeRef.current) {
@@ -18,6 +21,7 @@ export const GlobalAgentControlProvider = ({ children }: PropsWithChildren) => {
   }
 
   useEffect(() => {
+    if (!enabled) return;
     void storeRef.current?.getState().bootstrap();
 
     return () => {
@@ -25,7 +29,7 @@ export const GlobalAgentControlProvider = ({ children }: PropsWithChildren) => {
       storeRef.current?.getState().registerInvalidator(null);
       storeRef.current?.getState().registerNavigator(null);
     };
-  }, []);
+  }, [enabled]);
 
   return (
     <AgentControlStoreContext.Provider value={storeRef.current}>

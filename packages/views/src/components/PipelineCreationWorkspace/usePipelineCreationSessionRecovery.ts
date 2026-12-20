@@ -1,3 +1,5 @@
+import { browserStorage } from "@repo/ui/lib/browserStorage";
+import { HOME_PIPELINE_AGENT_SESSION_KEY } from "./sessionKey";
 import { type MutableRefObject, useEffect, useState } from "react";
 import { ResultAsync } from "neverthrow";
 import { sidebarStore as sharedSidebarStore } from "../../store/sidebarStore";
@@ -7,8 +9,6 @@ import type {
   PipelineAgentSessionClientDetail,
   PipelineAgentSessionsClient,
 } from "../../lib/pipelineAgentSessionsClient";
-
-export const HOME_PIPELINE_AGENT_SESSION_KEY = "ordine.pipeline-agent.current-session-id";
 
 interface UsePipelineCreationSessionRecoveryOptions {
   active: boolean;
@@ -46,7 +46,7 @@ export const usePipelineCreationSessionRecovery = ({
       return;
     }
 
-    const savedSessionId = globalThis.window.localStorage.getItem(HOME_PIPELINE_AGENT_SESSION_KEY);
+    const savedSessionId = browserStorage.getItem(HOME_PIPELINE_AGENT_SESSION_KEY);
     if (!savedSessionId || sessionIdRef.current === savedSessionId) {
       return;
     }

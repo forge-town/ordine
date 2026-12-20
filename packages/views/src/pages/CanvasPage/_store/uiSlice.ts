@@ -214,7 +214,7 @@ export const createUISlice = (
   isWorkspaceSidebarOpen: false,
   workspacePanelWidth: DEFAULT_WORKSPACE_PANEL_WIDTH,
   nodeCardMode: "compact",
-  isSidebarOpen: true,
+  isSidebarOpen: !globalThis.matchMedia?.("(max-width: 640px)").matches,
   isPropertiesPanelOpen: false,
   isCanvasSettingsOpen: false,
   isConsoleOpen: false,
@@ -487,9 +487,9 @@ export const createUISlice = (
         isCurrentRun && event.type === "terminal" && event.resultText ? event.resultText : null;
 
       return {
-        ...(terminalContent !== null
-          ? { nodeLlmContent: { ...state.nodeLlmContent, [nodeId]: terminalContent } }
-          : {}),
+        ...(terminalContent === null
+          ? {}
+          : { nodeLlmContent: { ...state.nodeLlmContent, [nodeId]: terminalContent } }),
         nodeAgentActivities: {
           ...state.nodeAgentActivities,
           [nodeId]: appendAgentActivity(state.nodeAgentActivities[nodeId] ?? [], scopedActivity),

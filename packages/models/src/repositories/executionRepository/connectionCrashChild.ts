@@ -1,4 +1,5 @@
 // Isolated fault-injection entry point; never imported by the application or library barrel.
+import { isolatedExecutionDatabase } from "./isolatedExecutionDatabase";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { ExecutionPrincipalSchema, PreparedRunSchema, RunRequestInputSchema } from "@repo/schemas";
@@ -7,13 +8,8 @@ import { createExecutionRepository } from "./executionRepository";
 import { hashExecutionJson } from "./executionHash";
 
 const [namespace, fixtureJson] = process.argv.slice(2);
-const url = process.env.ORDINE_EXECUTION_TEST_DATABASE_URL;
-if (
-  !namespace ||
-  !/^execution_r5_[a-f0-9]{32}$/u.test(namespace) ||
-  !fixtureJson ||
-  url !== "postgres://postgres@127.0.0.1:36435/ordine_pipeline_v2_r5"
-)
+const url = isolatedExecutionDatabase(process.env.ORDINE_EXECUTION_TEST_DATABASE_URL);
+if (!namespace || !/^execution_r5_[a-f0-9]{32}$/u.test(namespace) || !fixtureJson)
   throw new Error("Only the explicit isolated crash-test database is allowed");
 const fixture = JSON.parse(fixtureJson);
 const principal = ExecutionPrincipalSchema.parse(fixture.principal);

@@ -10,12 +10,6 @@ const jobsDaoMock = {
   create: vi.fn().mockResolvedValue(undefined),
 };
 
-const flushPromises = async () => {
-  await Promise.resolve();
-  await Promise.resolve();
-  await Promise.resolve();
-};
-
 vi.mock("@repo/models", () => ({
   createRoutinesDao: () => routinesDaoMock,
   createJobsDao: () => jobsDaoMock,

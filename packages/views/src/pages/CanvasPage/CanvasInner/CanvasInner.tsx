@@ -1,6 +1,8 @@
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
+import { X } from "lucide-react";
+import { Button } from "@repo/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import { ResizeHandle } from "../../../components/ResizeHandle";
 import {
@@ -155,10 +157,20 @@ export const CanvasInner = ({
           >
             <div
               ref={agentPanelShellRef}
-              className="pointer-events-auto h-full min-h-0 min-w-0 w-full shrink overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-raised max-[480px]:!w-full"
+              className="pointer-events-auto relative h-full min-h-0 min-w-0 w-full shrink overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-raised max-[480px]:!w-full"
               data-testid="canvas-agent-panel-shell"
               style={{ width: `${agentPanelWidth}px`, maxWidth: "100%" }}
             >
+              <Button
+                aria-label={t("canvas.agentPanel.close")}
+                className="absolute top-3 right-2 z-10"
+                data-testid="canvas-agent-panel-close"
+                size="icon"
+                variant="ghost"
+                onClick={handleToggleAgentPanel}
+              >
+                <X />
+              </Button>
               <CanvasAgentControlPanel />
             </div>
           </div>

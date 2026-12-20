@@ -49,7 +49,11 @@ vi.mock("@repo/agent", () => ({
   resolveRuntimeCatalogFromConfigs: mocks.resolveCatalog,
 }));
 
-import { agentRuntimesRoutes, resolveDesktopMcpSidecarPath } from "../../src/routes/agentRuntimes";
+import {
+  agentRuntimesRoutes,
+  initializeLocalRuntimes,
+  resolveDesktopMcpSidecarPath,
+} from "../../src/routes/agentRuntimes";
 
 const makeApp = () => {
   const app = new Hono();
@@ -65,6 +69,32 @@ describe("agentRuntimesRoutes", () => {
     mocks.scanRuntimeCatalog.mockResolvedValue([]);
     env.DESKTOP_MODE = false;
     env.DESKTOP_AUTH_TOKEN = undefined;
+  });
+
+  it("registers detected local runtimes only for an empty workspace", async () => {
+    mocks.scanRuntimeCatalog.mockResolvedValue([
+      {
+        runtime: "codex",
+        displayName: "Codex",
+        binaryName: "codex",
+        path: "/opt/codex",
+        availability: "launchable",
+        models: [],
+        modelsSource: "none",
+      },
+      { runtime: "opencode", displayName: "OpenCode", availability: "unavailable" },
+    ]);
+    mocks.syncRuntimes.mockImplementation(async (configs) => configs);
+    await initializeLocalRuntimes();
+    expect(mocks.syncRuntimes).toHaveBeenCalledWith([
+      expect.objectContaining({
+        type: "codex",
+        connection: expect.objectContaining({ path: "/opt/codex" }),
+      }),
+    ]);
+    mocks.getAllRuntimes.mockResolvedValue([{ id: "existing" }]);
+    await initializeLocalRuntimes();
+    expect(mocks.scanRuntimeCatalog).toHaveBeenCalledTimes(1);
   });
 
   it("derives the target-suffixed MCP sidecar next to the packaged server", () => {

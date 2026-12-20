@@ -1,219 +1,40 @@
-import { useMemo, useState, type ChangeEvent } from "react";
+import { ChoiceSelect } from "@repo/ui/select";
 import { Plus, Plug } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { ResultAsync } from "neverthrow";
-import { useCreate, useDataProvider, useList, useUpdate } from "@refinedev/core";
-import {
-  isMcpConnectorConfig,
-  type Connector,
-  type ConnectorConfig,
-  type ConnectorMethod,
-} from "@repo/schemas";
+import { type ConnectorMethod } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/dialog";
 import { Input } from "@repo/ui/input";
-import { ResourceName } from "../../constants";
 import { PageHeader } from "../../components/PageHeader";
 import { PageLoadingState } from "../../components/PageLoadingState";
 import { ConnectorCard } from "./ConnectorCard";
-
-type ConnectorFilter = "all" | "connected" | "needs_setup" | "mcp";
-type ConnectorTransport = "stdio" | "http";
-
-type ConnectorFormState = {
-  args: string;
-  command: string;
-  method: ConnectorMethod;
-  name: string;
-  scopes: string;
-  transport: ConnectorTransport;
-  url: string;
-};
-
-const CONNECTOR_FILTERS: ConnectorFilter[] = ["all", "connected", "needs_setup", "mcp"];
-
-const EMPTY_FORM: ConnectorFormState = {
-  args: "",
-  command: "",
-  method: "mcp",
-  name: "",
-  scopes: "",
-  transport: "stdio",
-  url: "",
-};
-
-const toFormState = (connector: Connector): ConnectorFormState => {
-  const config = connector.config;
-  const mcpConfig = isMcpConnectorConfig(config) ? config : null;
-
-  return {
-    args: mcpConfig?.transport === "stdio" ? (mcpConfig.args ?? []).join(" ") : "",
-    command: mcpConfig?.transport === "stdio" ? mcpConfig.command : "",
-    method: connector.method,
-    name: connector.name,
-    scopes: connector.scopes ?? "",
-    transport: mcpConfig?.transport ?? "stdio",
-    url: mcpConfig?.transport === "http" ? mcpConfig.url : "",
-  };
-};
-
-const toConnectorConfig = (
-  form: ConnectorFormState,
-  currentConfig?: ConnectorConfig,
-): ConnectorConfig => {
-  if (form.method !== "mcp") return {};
-  const current =
-    currentConfig &&
-    isMcpConnectorConfig(currentConfig) &&
-    currentConfig.transport === form.transport
-      ? currentConfig
-      : null;
-  if (form.transport === "http") {
-    return {
-      ...(current?.transport === "http" && current.headers ? { headers: current.headers } : {}),
-      transport: "http",
-      url: form.url.trim(),
-    };
-  }
-
-  const args = form.args.split(/\s+/).filter(Boolean);
-
-  return {
-    ...(current?.transport === "stdio" && current.env ? { env: current.env } : {}),
-    transport: "stdio",
-    command: form.command.trim(),
-    ...(args.length > 0 ? { args } : {}),
-  };
-};
-
-const matchesFilter = (connector: Connector, filter: ConnectorFilter) => {
-  if (filter === "connected") return connector.status === "connected";
-  if (filter === "needs_setup") return connector.status === "needs_setup";
-  if (filter === "mcp") return connector.method === "mcp";
-
-  return true;
-};
-
-const toError = (error: unknown) =>
-  error instanceof Error ? error : new Error("Connector request failed");
+import { type ConnectorTransport, CONNECTOR_FILTERS } from "./connectorForm";
+import { useConnectors } from "./useConnectors";
 
 export const ConnectorsPageContent = () => {
-  const { t } = useTranslation();
-  const { result: connectorsResult, query: connectorsQuery } = useList<Connector>({
-    resource: ResourceName.connectors,
-  });
-  const getDataProvider = useDataProvider();
-  const { mutateAsync: createConnector } = useCreate();
-  const { mutateAsync: updateConnector } = useUpdate();
-  const connectors = connectorsResult.data;
-  const [filter, setFilter] = useState<ConnectorFilter>("all");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingConnector, setEditingConnector] = useState<Connector | null>(null);
-  const [form, setForm] = useState<ConnectorFormState>(EMPTY_FORM);
-  const [connectingId, setConnectingId] = useState<string | null>(null);
-  const [connectionMessage, setConnectionMessage] = useState<string | null>(null);
-  const [connectionFailed, setConnectionFailed] = useState(false);
-
-  const filteredConnectors = useMemo(
-    () => connectors.filter((connector) => matchesFilter(connector, filter)),
-    [connectors, filter],
-  );
-  const formReady =
-    form.name.trim().length > 0 &&
-    (form.method !== "mcp" ||
-      (form.transport === "stdio"
-        ? form.command.trim().length > 0
-        : /^https?:\/\//.test(form.url)));
-
-  const handleAddConnectorClick = () => {
-    setEditingConnector(null);
-    setForm(EMPTY_FORM);
-    setDialogOpen(true);
-  };
-
-  const handleManageConnector = (connector: Connector) => {
-    setEditingConnector(connector);
-    setForm(toFormState(connector));
-    setDialogOpen(true);
-  };
-
-  const handleFilterButtonClick = (nextFilter: ConnectorFilter) => () => setFilter(nextFilter);
-  const handleDialogOpenChange = (open: boolean) => setDialogOpen(open);
-  const handleDialogCancelClick = () => setDialogOpen(false);
-
-  const handleConnectConnector = async (connectorId: string) => {
-    setConnectingId(connectorId);
-    setConnectionMessage(null);
-    const dataProvider = getDataProvider();
-    const result = await ResultAsync.fromPromise(
-      dataProvider.custom!<Connector>({
-        method: "post",
-        payload: { id: connectorId },
-        url: "connectors/connect",
-      }),
-      toError,
-    );
-
-    if (result.isErr()) {
-      setConnectionFailed(true);
-      setConnectionMessage(result.error.message);
-    } else {
-      setConnectionFailed(false);
-      setConnectionMessage(t("connectors.testSuccess"));
-    }
-    await connectorsQuery.refetch();
-    setConnectingId(null);
-  };
-
-  const handleSaveConnectorClick = async () => {
-    const commonValues = {
-      name: form.name.trim(),
-      scopes: form.scopes.trim() || null,
-    };
-
-    if (editingConnector) {
-      const initialForm = toFormState(editingConnector);
-      const methodChanged = form.method !== editingConnector.method;
-      const configChanged =
-        methodChanged ||
-        form.transport !== initialForm.transport ||
-        form.command.trim() !== initialForm.command.trim() ||
-        form.args.trim() !== initialForm.args.trim() ||
-        form.url.trim() !== initialForm.url.trim();
-      const values = {
-        ...commonValues,
-        ...(methodChanged ? { method: form.method } : {}),
-        ...(configChanged ? { config: toConnectorConfig(form, editingConnector.config) } : {}),
-      };
-
-      await updateConnector({
-        resource: ResourceName.connectors,
-        id: editingConnector.id,
-        values,
-      });
-    } else {
-      await createConnector({
-        resource: ResourceName.connectors,
-        values: {
-          ...commonValues,
-          config: toConnectorConfig(form),
-          method: form.method,
-          status: "needs_setup" as const,
-        },
-      });
-    }
-
-    await connectorsQuery.refetch();
-    setDialogOpen(false);
-    setEditingConnector(null);
-    setForm(EMPTY_FORM);
-  };
-
-  const handleFieldChange =
-    (field: keyof ConnectorFormState) =>
-    (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      setForm((current) => ({ ...current, [field]: event.target.value }));
-    };
+  const connectorPage = useConnectors();
+  const {
+    t,
+    connectorsQuery,
+    connectors,
+    filter,
+    dialogOpen,
+    editingConnector,
+    form,
+    setForm,
+    connectingId,
+    connectionMessage,
+    connectionFailed,
+    filteredConnectors,
+    formReady,
+    handleAddConnectorClick,
+    handleManageConnector,
+    handleFilterButtonClick,
+    handleDialogOpenChange,
+    handleDialogCancelClick,
+    handleConnectConnector,
+    handleSaveConnectorClick,
+    handleFieldChange,
+  } = connectorPage;
 
   if (connectorsQuery.isLoading) {
     return (
@@ -228,6 +49,11 @@ export const ConnectorsPageContent = () => {
       </div>
     );
   }
+
+  const handleMethodChange = (method: ConnectorMethod) =>
+    setForm((current) => ({ ...current, method }));
+  const handleTransportChange = (transport: ConnectorTransport) =>
+    setForm((current) => ({ ...current, transport }));
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -315,28 +141,32 @@ export const ConnectorsPageContent = () => {
             </label>
             <label className="block text-xs font-medium">
               {t("connectors.method")}
-              <select
+              <ChoiceSelect
+                aria-label={t("connectors.method")}
                 className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2 text-sm"
+                options={[
+                  { value: "mcp", label: "MCP" },
+                  { value: "direct-api", label: "Direct API" },
+                  { value: "built-in", label: "Built-in" },
+                ]}
                 value={form.method}
-                onChange={handleFieldChange("method")}
-              >
-                <option value="mcp">MCP</option>
-                <option value="direct-api">Direct API</option>
-                <option value="built-in">Built-in</option>
-              </select>
+                onValueChange={handleMethodChange}
+              />
             </label>
             {form.method === "mcp" ? (
               <>
                 <label className="block text-xs font-medium">
                   {t("connectors.transport")}
-                  <select
+                  <ChoiceSelect
+                    aria-label={t("connectors.transport")}
                     className="mt-1 h-8 w-full rounded-lg border border-input bg-background px-2 text-sm"
+                    options={[
+                      { value: "stdio", label: "stdio" },
+                      { value: "http", label: "HTTP / SSE" },
+                    ]}
                     value={form.transport}
-                    onChange={handleFieldChange("transport")}
-                  >
-                    <option value="stdio">stdio</option>
-                    <option value="http">HTTP / SSE</option>
-                  </select>
+                    onValueChange={handleTransportChange}
+                  />
                 </label>
                 {form.transport === "stdio" ? (
                   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">

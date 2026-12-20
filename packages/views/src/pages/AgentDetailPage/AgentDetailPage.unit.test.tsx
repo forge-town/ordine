@@ -1,3 +1,4 @@
+import type * as RefineModule from "@refinedev/core";
 import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "../../test/test-wrapper";
@@ -11,7 +12,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("@refinedev/core", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@refinedev/core")>();
+  const original = await importOriginal<typeof RefineModule>();
 
   return {
     ...original,

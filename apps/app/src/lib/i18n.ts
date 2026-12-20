@@ -1,37 +1,19 @@
+import { executionText } from "@repo/views/locales/execution";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import { Result } from "neverthrow";
+import { browserStorage } from "@repo/ui/lib/browserStorage";
 
 import en from "../locales/en.json";
 import zh from "../locales/zh.json";
 
 const resources = {
-  en: { translation: en },
-  zh: { translation: zh },
+  en: { translation: { ...en, executionUi: executionText.en } },
+  zh: { translation: { ...zh, executionUi: executionText.zh } },
 };
 
-export const getSavedLanguage = (): string | undefined => {
-  if (typeof globalThis === "undefined") return undefined;
-
-  const ls = (
-    globalThis as unknown as {
-      localStorage?: { getItem?: (k: string) => string | null };
-    }
-  ).localStorage;
-
-  if (ls && typeof ls.getItem === "function") {
-    const safeGetItem = Result.fromThrowable(
-      (key: string) => ls.getItem!(key),
-      () => null,
-    );
-    const result = safeGetItem("i18nextLng");
-
-    return (result.isOk() ? result.value : null) ?? getCookie("i18next");
-  }
-
-  return getCookie("i18next");
-};
+export const getSavedLanguage = (): string | undefined =>
+  browserStorage.getItem("i18nextLng") ?? getCookie("i18next");
 
 const getCookie = (name: string): string | undefined => {
   if (typeof document === "undefined") return undefined;
