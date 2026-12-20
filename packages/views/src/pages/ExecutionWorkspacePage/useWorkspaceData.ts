@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useList, useOne } from "@refinedev/core";
 import { useStore } from "zustand";
 import type {
@@ -11,6 +12,7 @@ import { ResultAsync } from "neverthrow";
 import { useExecutionStore } from "./_store";
 
 export const useWorkspaceData = () => {
+  const { t } = useTranslation();
   const store = useExecutionStore();
   const state = useStore(store);
   const pipelines = useList<PipelineDefinition>({
@@ -58,7 +60,7 @@ export const useWorkspaceData = () => {
         ? error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("\n")
         : error instanceof Error
           ? error.message
-          : "操作失败，请重试",
+          : t("executionUi.workspaceActionFailed"),
     );
     store.getState().patch({ pendingAction: null });
     if (result.isErr()) store.getState().patch({ error: result.error });

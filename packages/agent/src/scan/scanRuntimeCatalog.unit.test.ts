@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { EventEmitter } from "node:events";
+import { ChildProcess } from "node:child_process";
+import { PassThrough } from "node:stream";
 
 const scanRuntimesMock = vi.fn();
 const spawnCommandMock = vi.fn();
@@ -147,9 +148,9 @@ describe("scanRuntimeCatalog", () => {
   it("runs the Codex authentication probe against its saved binary, never the PATH discovery", async () => {
     probeRuntimePathMock.mockResolvedValue({ path: "C:/native/Codex.exe", version: "codex 1.0" });
     spawnCommandMock.mockImplementation(() => {
-      const child = Object.assign(new EventEmitter(), {
-        stdout: new EventEmitter(),
-        stderr: new EventEmitter(),
+      const child = Object.assign(new ChildProcess(), {
+        stdout: new PassThrough(),
+        stderr: new PassThrough(),
         kill: vi.fn(),
       });
       queueMicrotask(() => child.emit("close", 0));

@@ -285,8 +285,8 @@ export const ComponentsPageContent = () => {
 
       {editingItem && editingAsset && (
         <ComponentEditor
-          open
           key={editingItem.id}
+          open
           asset={editingAsset}
           item={editingItem}
           onOpenChange={handleEditorOpenChange}

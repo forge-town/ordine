@@ -1,9 +1,10 @@
+import { browserStorage } from "@repo/ui/lib/browserStorage";
 import { Result } from "neverthrow";
 import { z } from "zod";
 import { AgentRuntimeCatalogEntrySchema, type AgentRuntimeCatalogEntry } from "@repo/schemas";
 
 const AGENT_RUNTIME_CATALOG_CACHE_KEY = "ordine.agent-runtime-catalog.v1";
-const AGENT_RUNTIME_CATALOG_CACHE_TTL_MS = 24 * 60 * 60 * 1_000;
+const AGENT_RUNTIME_CATALOG_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CachedAgentRuntimeCatalogSchema = z.object({
   savedAt: z.number().nonnegative(),
   catalog: z.array(AgentRuntimeCatalogEntrySchema),
@@ -11,11 +12,8 @@ const CachedAgentRuntimeCatalogSchema = z.object({
 
 type CatalogStorage = Pick<Storage, "getItem" | "setItem">;
 
-const browserStorage = (): CatalogStorage | null =>
-  typeof window === "undefined" ? null : window.localStorage;
-
 export const readAgentRuntimeCatalogCache = (
-  storage: CatalogStorage | null = browserStorage(),
+  storage: CatalogStorage | null = browserStorage,
   now = Date.now(),
 ): AgentRuntimeCatalogEntry[] => {
   if (!storage) return [];
@@ -40,7 +38,7 @@ export const readAgentRuntimeCatalogCache = (
 
 export const writeAgentRuntimeCatalogCache = (
   catalog: readonly AgentRuntimeCatalogEntry[],
-  storage: CatalogStorage | null = browserStorage(),
+  storage: CatalogStorage | null = browserStorage,
   now = Date.now(),
 ): void => {
   if (!storage) return;

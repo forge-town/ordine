@@ -38,26 +38,33 @@ export const AgentContextChips = ({ className }: { className?: string }) => {
 
   if (chips.length === 0 && removed.length === 0) return null;
 
+  const handleRestore = restore;
+
   return (
     <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)}>
-      {chips.map((chip) => (
-        <span
-          className="inline-flex max-w-56 items-center gap-1 rounded-full border border-border bg-muted/55 px-2 py-1 text-[11px] text-muted-foreground"
-          key={chip.key}
-        >
-          <span className="truncate">{chip.label}</span>
-          <button
-            aria-label={t("agentControl.context.remove", { label: chip.label })}
-            className="rounded-full p-0.5 transition-colors hover:bg-background hover:text-foreground"
-            type="button"
-            onClick={() => remove(chip.key)}
+      {chips.map((chip) => {
+        const handleRemoveChip = () => remove(chip.key);
+
+        return (
+          <span
+            key={chip.key}
+            className="inline-flex max-w-56 items-center gap-1 rounded-full border border-border bg-muted/55 px-2 py-1 text-[11px] text-muted-foreground"
           >
-            <X className="size-2.5" />
-          </button>
-        </span>
-      ))}
+            <span className="truncate">{chip.label}</span>
+            <Button
+              unstyled
+              aria-label={t("agentControl.context.remove", { label: chip.label })}
+              className="rounded-full p-0.5 transition-colors hover:bg-background hover:text-foreground"
+              type="button"
+              onClick={handleRemoveChip}
+            >
+              <X className="size-2.5" />
+            </Button>
+          </span>
+        );
+      })}
       {removed.length > 0 && (
-        <Button className="h-6 px-2 text-[11px]" size="xs" variant="ghost" onClick={restore}>
+        <Button className="h-6 px-2 text-[11px]" size="xs" variant="ghost" onClick={handleRestore}>
           {t("agentControl.context.restore")}
         </Button>
       )}

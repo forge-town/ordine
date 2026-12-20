@@ -107,7 +107,7 @@ export type AgentControlState = {
   error: string | null;
   canvasSurface: AgentControlCanvasSurface | null;
   isCanvasSurfaceOpen: boolean;
-  bootstrap: () => Promise<void>;
+  bootstrap: (refresh?: boolean) => Promise<void>;
   selectThread: (threadId: string) => Promise<void>;
   newThread: () => void;
   consumePipelinePrompt: () => void;
@@ -141,13 +141,33 @@ export type AgentControlState = {
 
 export type AgentControlStore = StoreApi<AgentControlState>;
 
+const runChangeSetOperation = async (
+  operation: Promise<ChangeSetOperation>,
+): Promise<{ snapshot: PipelineGraphSnapshot; newVersion: number }> => {
+  const result = await operation;
+  if (result.type !== "applied") {
+    const detail =
+      result.type === "version_conflict"
+        ? `Pipeline version conflict (actual ${result.actualVersion ?? "missing"})`
+        : result.type === "invalid_state"
+          ? `Change Set is ${result.status}`
+          : result.type === "history_diverged"
+            ? "Pipeline history diverged; automatic rebase is disabled"
+            : "Change Set was not found";
+    throw new Error(detail);
+  }
+  const snapshot = result.changeSet.draftSnapshot;
+  if (!snapshot) throw new Error("Server Change Set did not return its committed snapshot");
+
+  return { snapshot, newVersion: result.newVersion };
+};
+
 export const createAgentControlStore = (client: AgentControlClient): AgentControlStore => {
   const activitySubscriptions = new Map<string, () => void>();
   const integration = {
     invalidator: null as ResourceInvalidator | null,
     navigator: null as AgentNavigator | null,
   };
-  let store: AgentControlStore;
 
   const hydrateCanvas = () => {
     const state = store.getState();
@@ -324,8 +344,9 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       error: null,
     });
     await refreshThreadData(threadId);
+    if (store.getState().activeThreadId !== threadId) return;
     const latest = await client.getLatestRun(threadId);
-    if (!latest) return;
+    if (!latest || store.getState().activeThreadId !== threadId) return;
     const terminal = ["completed", "failed", "cancelled", "timed_out", "interrupted"].includes(
       latest.status,
     );
@@ -347,28 +368,7 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
     startEventStream(threadId, latest.id);
   };
 
-  const runChangeSetOperation = async (
-    operation: Promise<ChangeSetOperation>,
-  ): Promise<{ snapshot: PipelineGraphSnapshot; newVersion: number }> => {
-    const result = await operation;
-    if (result.type !== "applied") {
-      const detail =
-        result.type === "version_conflict"
-          ? `Pipeline version conflict (actual ${result.actualVersion ?? "missing"})`
-          : result.type === "invalid_state"
-            ? `Change Set is ${result.status}`
-            : result.type === "history_diverged"
-              ? "Pipeline history diverged; automatic rebase is disabled"
-              : "Change Set was not found";
-      throw new Error(detail);
-    }
-    const snapshot = result.changeSet.draftSnapshot;
-    if (!snapshot) throw new Error("Server Change Set did not return its committed snapshot");
-
-    return { snapshot, newVersion: result.newVersion };
-  };
-
-  store = createStore<AgentControlState>((set, get) => ({
+  const store: AgentControlStore = createStore<AgentControlState>((set, get) => ({
     capabilities: null,
     threads: [],
     activeThreadId: null,
@@ -392,38 +392,44 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
     canvasSurface: null,
     isCanvasSurfaceOpen: false,
 
-    bootstrap: async () => {
-      if (get().isBootstrapping || get().capabilities) return;
+    bootstrap: async (refresh = false) => {
+      const previous = get().capabilities;
+      if (get().isBootstrapping || (previous && !refresh)) return;
       set({ isBootstrapping: true, error: null });
-      await ResultAsync.fromPromise(client.getCapabilities(), toError).match(
-        async (capabilities) => {
-          if (!capabilities.enabled) {
-            set({ capabilities, isBootstrapping: false });
-
-            return;
-          }
+      const initialize = async () => {
+        const capabilities = await client.getCapabilities();
+        if (capabilities.enabled && !previous?.enabled) {
           const threads = await client.listThreads();
-          const activeThread = threads.find((thread) => thread.status === "active") ?? null;
-          const selectedRuntime = capabilities.runtimes.find((runtime) => runtime.supported);
-          const selectedRuntimeId = selectedRuntime?.runtimeConfigId ?? null;
-          const executionChoice = selectedRuntime
+          set({ threads });
+          const activeThread = threads.find((thread) => thread.status === "active");
+          if (activeThread && !get().isRunning) await loadThread(activeThread.id);
+        }
+        const choice = get().executionChoice;
+        const supported = capabilities.enabled
+          ? capabilities.runtimes.filter((runtime) => runtime.supported)
+          : [];
+        const first = supported[0];
+        const executionChoice = supported.some(
+          (runtime) => runtime.runtimeConfigId === choice?.runtimeConfigId,
+        )
+          ? choice
+          : first
             ? {
-                runtimeConfigId: selectedRuntime.runtimeConfigId,
-                ...(selectedRuntime.controlModel ? { model: selectedRuntime.controlModel } : {}),
-                ...(selectedRuntime.controlReasoningEffort
-                  ? { reasoningEffort: selectedRuntime.controlReasoningEffort }
+                runtimeConfigId: first.runtimeConfigId,
+                ...(first.controlModel ? { model: first.controlModel } : {}),
+                ...(first.controlReasoningEffort
+                  ? { reasoningEffort: first.controlReasoningEffort }
                   : {}),
               }
             : null;
-          set({
-            capabilities,
-            executionChoice,
-            threads,
-            selectedRuntimeId,
-          });
-          if (activeThread) await loadThread(activeThread.id);
-          set({ isBootstrapping: false });
-        },
+        set({
+          capabilities,
+          executionChoice,
+          selectedRuntimeId: executionChoice?.runtimeConfigId ?? null,
+        });
+      };
+      await ResultAsync.fromPromise(initialize(), toError).match(
+        () => set({ isBootstrapping: false }),
         (error) => set({ error: error.message, isBootstrapping: false }),
       );
     },
@@ -453,7 +459,7 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       const state = get();
       if (!state.canvasSurface || !state.capabilities || state.isBootstrapping || state.isRunning)
         return;
-      const pending = takePendingPipelinePrompt();
+      const pending = takePendingPipelinePrompt(state.canvasSurface.pipelineId);
       if (!pending) return;
       state.newThread();
       if (pending.runtimeId) {
@@ -537,6 +543,7 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
         return;
       }
       const context = filterContext(state.context, new Set(state.removedContextChips));
+      const optimisticId = `optimistic-${crypto.randomUUID()}`;
       set({ draft: "", error: null, streamingText: "", isRunning: true });
       await ResultAsync.fromPromise(
         (async () => {
@@ -555,7 +562,7 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
             messages: [
               ...current.messages,
               {
-                id: `optimistic-${crypto.randomUUID()}`,
+                id: optimisticId,
                 sessionId: activeThread.id,
                 role: "user",
                 kind: "text",
@@ -595,6 +602,8 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
         () => undefined,
         (error) =>
           set((current) => ({
+            draft: current.draft || message,
+            messages: current.messages.filter((entry) => entry.id !== optimisticId),
             error: error.message,
             isRunning: false,
             context: {

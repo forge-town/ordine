@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type ChangeEvent } from "react";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
@@ -7,6 +8,8 @@ import { useDesktopSession } from "../integrations/sidecar/DesktopSessionContext
 import { retryNativeServer } from "../integrations/sidecar/server";
 
 export const ServerConfiguration = () => {
+  const { t } = useTranslation();
+
   const { status } = useDesktopSession();
   const [databaseUrl, setDatabaseUrl] = useState("");
   const [schema, setSchema] = useState("");
@@ -46,13 +49,15 @@ export const ServerConfiguration = () => {
       <Card className="w-full max-w-xl space-y-5 p-5" variant="surface">
         <div className="space-y-2">
           <p className="text-sm font-medium text-muted-foreground">ORDINE · Execution v2</p>
-          <h1 className="text-xl font-semibold">连接专用执行数据库</h1>
+          <h1 className="text-xl font-semibold">
+            {t("executionUi.connectADedicatedExecutionDatabase")}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            使用新的 PostgreSQL 数据库或空 Schema。原有 Ordine 数据不会自动迁入。
+            {t("executionUi.useANewPostgresqlDatabaseOrAn")}
           </p>
         </div>
         <p className="rounded-lg bg-surface-2 p-3 text-sm text-destructive" role="alert">
-          {error ?? status.error ?? "执行服务尚未就绪。请检查配置后重试。"}
+          {error ?? status.error ?? t("executionUi.theExecutionServiceIsUnavailableCheckThe")}
         </p>
         <div className="space-y-2">
           <Label htmlFor="execution-database-url">PostgreSQL URL</Label>
@@ -61,8 +66,8 @@ export const ServerConfiguration = () => {
             id="execution-database-url"
             placeholder={
               status.databaseConfigured
-                ? "留空以重试当前配置"
-                : "postgres://用户@主机:端口/专用数据库"
+                ? t("executionUi.leaveBlankToRetryTheCurrentConfiguration")
+                : t("executionUi.postgresUserHostPortDatabase")
             }
             type="password"
             value={databaseUrl}
@@ -85,7 +90,8 @@ export const ServerConfiguration = () => {
             variant={initialize ? "default" : "outline"}
             onClick={handleInitializeToggle}
           >
-            仅初始化空 Schema：{initialize ? "开启" : "关闭"}
+            {t("executionUi.initializeOnlyAnEmptySchema")}
+            {initialize ? t("executionUi.on") : t("executionUi.off")}
           </Button>
           <Button
             aria-pressed={saveConfiguration}
@@ -93,18 +99,19 @@ export const ServerConfiguration = () => {
             variant={saveConfiguration ? "default" : "outline"}
             onClick={handleSaveToggle}
           >
-            保存供下次使用：{saveConfiguration ? "开启" : "关闭"}
+            {t("executionUi.saveForNextTime")}
+            {saveConfiguration ? t("executionUi.on") : t("executionUi.off")}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          默认仅本次使用。开启保存后，连接信息保存在独立 v2 目录中。
+          {t("executionUi.settingsApplyToThisSessionByDefault")}
         </p>
         <Button
           className="w-full"
           disabled={pending || (!databaseUrl && !status.databaseConfigured)}
           onClick={handleRetry}
         >
-          {pending ? "正在提交…" : "连接并重试"}
+          {pending ? t("executionUi.submitting") : t("executionUi.connectAndRetry")}
         </Button>
       </Card>
     </div>

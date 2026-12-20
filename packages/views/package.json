@@ -59,9 +59,11 @@
     "./store/notificationStore": "./src/store/notificationStore/index.ts",
     "./store/autonomyStore": "./src/store/autonomyStore/index.ts",
     "./execution": "./src/execution/index.ts",
-    "./ExecutionWorkspacePage": "./src/pages/ExecutionWorkspacePage/index.ts"
+    "./ExecutionWorkspacePage": "./src/pages/ExecutionWorkspacePage/index.ts",
+    "./locales/execution": "./src/locales/execution.ts"
   },
   "scripts": {
+    "lint": "oxlint --config ../oxlint-config/.oxlintrc.json --deny-warnings src/",
     "test": "vitest run",
     "check-types": "tsc --noEmit -p tsconfig.check.json"
   },

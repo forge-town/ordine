@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as RefineCore from "@refinedev/core";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarProvider } from "@repo/ui/sidebar";
 import { createSidebarStore, SidebarStoreContext } from "../store/sidebarStore";
 import { ProjectSwitcher } from "./ProjectSwitcher";
@@ -47,21 +47,6 @@ const renderSwitcher = () => {
 };
 
 describe("ProjectSwitcher", () => {
-  beforeAll(() => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn(() => ({
-        matches: false,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    );
-  });
-
-  afterAll(() => {
-    vi.unstubAllGlobals();
-  });
-
   beforeEach(() => {
     refetch.mockReset();
     createProject.mockReset();

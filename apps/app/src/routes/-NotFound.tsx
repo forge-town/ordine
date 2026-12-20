@@ -1,5 +1,10 @@
-export const NotFound = () => (
-  <div className="flex h-screen items-center justify-center text-muted-foreground">
-    <p>404 — 页面不存在</p>
-  </div>
-);
+import { useTranslation } from "react-i18next";
+export const NotFound = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex h-screen items-center justify-center text-muted-foreground">
+      <p>{t("executionUi.404PageNotFound")}</p>
+    </div>
+  );
+};

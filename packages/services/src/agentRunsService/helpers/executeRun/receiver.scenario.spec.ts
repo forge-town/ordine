@@ -27,14 +27,6 @@ vi.mock("@repo/models", () => ({
 }));
 import { createAgentRunsService } from "../..";
 
-const deferred = <T>() => {
-  const state = {} as { resolve: (value: T) => void };
-  const promise = new Promise<T>((resolve) => {
-    state.resolve = resolve;
-  });
-
-  return { promise, resolve: (value: T) => state.resolve(value) };
-};
 const runtime = {
   id: "runtime",
   type: "codex",

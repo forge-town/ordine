@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useCreate } from "@refinedev/core";
 import { ResultAsync } from "neverthrow";
@@ -6,6 +7,8 @@ import { Button } from "@repo/ui/button";
 import { usePlatform } from "../../platform";
 
 export const ExecutionArtifactButton = ({ artifact }: { artifact: ExecutionArtifact }) => {
+  const { t } = useTranslation();
+
   const platform = usePlatform();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +25,7 @@ export const ExecutionArtifactButton = ({ artifact }: { artifact: ExecutionArtif
         resource: "artifact-download",
         values: { id: artifact.artifactId },
       }),
-      (cause) => (cause instanceof Error ? cause.message : "文件读取失败"),
+      (cause) => (cause instanceof Error ? cause.message : t("executionUi.couldNotReadFile")),
     );
     setBusy(false);
     if (result.isErr()) setError(result.error);
@@ -34,7 +37,7 @@ export const ExecutionArtifactButton = ({ artifact }: { artifact: ExecutionArtif
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 break-all">{artifact.name}</span>
         <Button disabled={busy} size="sm" variant="outline" onClick={handleDownload}>
-          {busy ? "校验中…" : "下载"}
+          {busy ? t("executionUi.verifying") : t("executionUi.download")}
         </Button>
       </div>
       <p className="break-all text-[10px] text-muted-foreground">

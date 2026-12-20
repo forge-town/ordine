@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useCreate, useList, useOne } from "@refinedev/core";
+import { useTranslation } from "react-i18next";
 import { ResultAsync } from "neverthrow";
 import type { ExecutionEvent, ExecutionJob, ExecutionJobResult } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
@@ -16,6 +17,7 @@ export const ExecutionJobCard = ({
   onJob?: (job: ExecutionJob) => void;
   onEvents?: (events: ExecutionEvent[]) => void;
 }) => {
+  const { t } = useTranslation();
   const job = useOne<ExecutionJob>({
     dataProviderName: "execution",
     resource: "jobs",
@@ -52,25 +54,22 @@ export const ExecutionJobCard = ({
     },
   });
   useEffect(() => {
-    const page = events.result.data;
+    const page = events.result.data.filter((event) => event.jobId === jobId);
     if (page.length === 0) return;
-    onEvents?.(page.filter((event) => event.jobId === jobId));
+    onEvents?.(page);
     const cursor = Math.max(...page.map((event) => event.sequence));
     setProgress((current) =>
       cursor <= current.cursor
         ? current
         : {
             cursor,
-            nodes: advanceCheckpointProgress(
-              current.nodes,
-              page.filter((event) => event.jobId === jobId),
-            ),
+            nodes: advanceCheckpointProgress(current.nodes, page),
           },
     );
   }, [events.result?.data, jobId, onEvents]);
   useEffect(() => {
-    if (job.result) onJob?.(job.result);
-  }, [job.result, onJob]);
+    if (job.result?.id === jobId) onJob?.(job.result);
+  }, [job.result, jobId, onJob]);
   const refetchEvents = events.query.refetch;
   useEffect(() => {
     if (terminalStates.includes(job.result?.state ?? "")) void refetchEvents();
@@ -85,14 +84,14 @@ export const ExecutionJobCard = ({
         resource: "job-control",
         values: { jobId, action },
       }),
-      (cause) => (cause instanceof Error ? cause.message : "运行控制失败"),
+      (cause) => (cause instanceof Error ? cause.message : t("executionUi.runControlFailed")),
     );
     setBusy(false);
     controlLock.current = false;
     setError(response.isErr() ? response.error : null);
     void job.query.refetch();
   };
-  const state = job.result?.state;
+  const state = job.result?.id === jobId ? job.result.state : undefined;
   const handlePause = () => void handleControl("pause");
   const handleResume = () => void handleControl("resume");
   const handleCancel = () => void handleControl("cancel");
@@ -108,7 +107,7 @@ export const ExecutionJobCard = ({
         resource: "checkpoint-ack",
         values: { jobId, nodeId },
       }),
-      () => "确认结果暂时无法确定，请刷新当前运行。",
+      () => t("executionUi.couldNotConfirmTheResultRefreshThis"),
     );
     controlLock.current = false;
     setBusy(false);
@@ -130,8 +129,14 @@ export const ExecutionJobCard = ({
   const checkpoints = Object.entries(progress.nodes).filter(
     ([, node]) => node.state === "waiting_for_input" && !node.acknowledged,
   );
+  const currentResult =
+    result.result?.jobId === jobId && result.result.state === state && !result.query.error
+      ? result.result
+      : null;
   const artifacts =
-    result.result?.artifacts.filter((artifact) => artifact.state === "published") ?? [];
+    currentResult?.artifacts.filter(
+      (artifact) => artifact.jobId === jobId && artifact.state === "published",
+    ) ?? [];
 
   return (
     <article
@@ -139,7 +144,9 @@ export const ExecutionJobCard = ({
       data-testid="execution-job-card"
     >
       <p className="font-medium" role="status">
-        {state ? jobLabels[state] : "读取运行状态…"}
+        {state
+          ? t("executionUi.jobState." + state, { defaultValue: jobLabels[state] })
+          : t("executionUi.loadingRunStatus")}
       </p>
       {(job.query.error || result.query.error || error || job.result?.error) && (
         <p className="text-destructive" role="alert">
@@ -153,12 +160,12 @@ export const ExecutionJobCard = ({
         <div className="flex gap-2">
           {state === "running" && (
             <Button disabled={busy} size="sm" variant="outline" onClick={handlePause}>
-              暂停
+              {t("executionUi.pause")}
             </Button>
           )}
           {state === "paused" && (
             <Button disabled={busy} size="sm" variant="outline" onClick={handleResume}>
-              继续
+              {t("executionUi.continue")}
             </Button>
           )}
           <Button
@@ -167,11 +174,13 @@ export const ExecutionJobCard = ({
             variant="outline"
             onClick={handleCancel}
           >
-            {state === "cancelling" ? "正在停止…" : "停止"}
+            {state === "cancelling" ? t("executionUi.stopping") : t("executionUi.stop")}
           </Button>
         </div>
       )}
-      {events.query.error && <p role="alert">无法读取节点进度，请刷新当前运行。</p>}
+      {events.query.error && (
+        <p role="alert">{t("executionUi.couldNotLoadNodeProgressRefreshThis")}</p>
+      )}
       {state === "waiting_for_input" &&
         checkpoints.map(([nodeId]) => (
           <Button
@@ -182,12 +191,12 @@ export const ExecutionJobCard = ({
             variant="outline"
             onClick={handleCheckpoint}
           >
-            确认继续 · {nodeId}
+            {t("executionUi.confirmAndContinue")} {nodeId}
           </Button>
         ))}
       {Object.keys(progress.nodes).length > 0 && (
         <details>
-          <summary>节点进度</summary>
+          <summary>{t("executionUi.nodeProgress")}</summary>
           <ul className="mt-2 space-y-1">
             {Object.entries(progress.nodes).map(([nodeId, node]) => (
               <li key={nodeId} className="break-all">
@@ -200,19 +209,24 @@ export const ExecutionJobCard = ({
       {artifacts.map((artifact) => (
         <ExecutionArtifactButton key={artifact.artifactId} artifact={artifact} />
       ))}
-      {state === "succeeded" && artifacts.length === 0 && (
-        <p className="text-muted-foreground">运行成功，未发布文件。</p>
+      {state === "succeeded" && !currentResult && !result.query.error && (
+        <p role="status">{t("canvas.loadingResults")}</p>
       )}
-      {result.result?.outputs && (
+      {currentResult?.state === "succeeded" && artifacts.length === 0 && (
+        <p className="text-muted-foreground">
+          {t("executionUi.theRunSucceededWithoutPublishingFiles")}
+        </p>
+      )}
+      {currentResult?.outputs && (
         <details>
-          <summary className="cursor-pointer">查看输出内容</summary>
+          <summary className="cursor-pointer">{t("executionUi.viewOutput")}</summary>
           <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-words">
-            {JSON.stringify(result.result.outputs, null, 2)}
+            {JSON.stringify(currentResult.outputs, null, 2)}
           </pre>
         </details>
       )}
       <details>
-        <summary className="cursor-pointer text-muted-foreground">运行标识</summary>
+        <summary className="cursor-pointer text-muted-foreground">{t("executionUi.runId")}</summary>
         <p className="mt-1 break-all">{jobId}</p>
       </details>
     </article>

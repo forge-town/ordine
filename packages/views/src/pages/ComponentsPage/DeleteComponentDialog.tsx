@@ -33,18 +33,22 @@ export const DeleteComponentDialog = ({
       ? t("components.delete.assetDescription", { count: usageCount })
       : t("components.delete.description");
 
+  const handleOpenChange = onOpenChange;
+  const handleCancel = () => onOpenChange(false);
+  const handleConfirm = onConfirm;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("components.delete.title", { name: item.name })}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={handleCancel}>
             {t("common.cancel")}
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button variant="destructive" onClick={handleConfirm}>
             {t("common.delete")}
           </Button>
         </DialogFooter>

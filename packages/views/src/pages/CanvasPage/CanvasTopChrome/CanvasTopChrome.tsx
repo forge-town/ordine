@@ -1,3 +1,4 @@
+import { Input } from "@repo/ui/input";
 import {
   Bot,
   Loader2,
@@ -38,7 +39,7 @@ export const CanvasTopChrome = () => {
   const executionSubmission = useStore(store, (state) => state.executionSubmission);
   const executionJob = useStore(store, (state) => state.executionJob);
   const executionError = useStore(store, (state) => state.executionError);
-  const handleToggleConsole = useStore(store, (state) => state.toggleConsole);
+  const toggleConsole = useStore(store, (state) => state.toggleConsole);
   const [isCancelling, setIsCancelling] = useState(false);
   const handleToggleAgentPanel = useStore(store, (state) => state.toggleAgentPanel);
   const {
@@ -52,6 +53,11 @@ export const CanvasTopChrome = () => {
   const { handleSave: handleSaveCanvas, isPending: isSavePending } =
     useCanvasWorkspacePersistence();
 
+  const consoleLabel = t(
+    executionSubmission.request || executionError || isRunning
+      ? "canvas.runDetails"
+      : "canvas.runConsole.history",
+  );
   const requestPending =
     ["submitting", "uncertain", "awaiting_approval"].includes(executionSubmission.phase) ||
     (executionSubmission.phase === "accepted" && !executionJob);
@@ -64,14 +70,24 @@ export const CanvasTopChrome = () => {
   const runLabel = t("canvas.run", { defaultValue: "Run" });
   const runningLabel =
     executionSubmission.phase === "awaiting_approval"
-      ? "等待确认"
+      ? t("canvas.awaitingApproval")
       : executionSubmission.phase === "uncertain"
-        ? "确认提交结果…"
+        ? t("canvas.checkingSubmission")
         : t("canvas.running", { defaultValue: "Running" });
   const stopLabel = t("canvas.stopRun", { defaultValue: "Stop run" });
   const stoppingLabel = t("canvas.stoppingRun", { defaultValue: "Stopping" });
   const agentLabel = t("canvas.agent", { defaultValue: "Agent" });
+  const revealConsole = () => {
+    if (agentPanelIsOpen && globalThis.matchMedia?.("(max-width: 1180px)").matches) {
+      handleToggleAgentPanel();
+    }
+  };
+  const handleToggleConsole = () => {
+    revealConsole();
+    toggleConsole();
+  };
   const handleRunClick = () => {
+    revealConsole();
     if (!isTestRunning) {
       void handleRunTest(explicitOverrides);
 
@@ -83,7 +99,7 @@ export const CanvasTopChrome = () => {
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 min-[1181px]:pr-[calc(var(--canvas-agent-offset)+0.75rem)] max-[480px]:gap-1 max-[480px]:p-2 max-[480px]:pl-12"
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 max-[1180px]:z-50 flex items-start justify-between gap-2 p-3 min-[1181px]:pr-[calc(var(--canvas-agent-offset)+0.75rem)] max-[480px]:gap-1 max-[480px]:p-2 max-[480px]:pl-12"
       data-canvas-v2-top-pill="true"
       data-testid="canvas-top-chrome"
       style={
@@ -102,7 +118,8 @@ export const CanvasTopChrome = () => {
             data-testid="canvas-top-left-pill"
           >
             <Workflow className="size-3.5 shrink-0 text-muted-foreground" />
-            <input
+            <Input
+              unstyled
               aria-label={pipelineTitleLabel}
               className="min-w-0 flex-1 truncate bg-transparent px-1 py-0.5 text-xs font-semibold text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-border-strong max-[480px]:w-16"
               name="pipelineName"
@@ -111,38 +128,42 @@ export const CanvasTopChrome = () => {
               onChange={handlePipelineNameChange}
             />
             <div className="flex shrink-0 items-center gap-0.5">
-              <button
+              <Button
                 aria-label={saveLabel}
                 className="flex size-7 items-center justify-center rounded-full p-0 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-strong disabled:opacity-70"
                 data-testid="canvas-v2-save"
                 disabled={isSavePending}
+                size="icon-sm"
                 type="button"
+                variant="ghost"
                 onClick={handleSaveCanvas}
               >
                 <Save className="size-3.5" />
-              </button>
-              <button
+              </Button>
+              <Button
                 aria-label={settingsLabel}
                 className="flex size-7 items-center justify-center rounded-full p-0 text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-strong"
                 data-testid="canvas-v2-settings"
+                size="icon-sm"
                 type="button"
+                variant="ghost"
                 onClick={handleOpenCanvasSettings}
               >
                 <Settings2 className="size-3.5" />
-              </button>
+              </Button>
             </div>
           </div>
         </div>
       </div>
 
       <div className="pointer-events-auto flex shrink-0 items-center gap-2 max-[480px]:gap-1">
-        {(executionSubmission.request || executionError) && (
+        {(pipelineId || executionSubmission.request || executionError) && (
           <Button
-            aria-label="运行详情"
+            aria-label={consoleLabel}
             className="size-8 rounded-full bg-surface shadow-pill ring-1 ring-border"
             data-testid="canvas-execution-console-toggle"
             size="icon"
-            title="运行详情"
+            title={consoleLabel}
             variant="ghost"
             onClick={handleToggleConsole}
           >
@@ -161,7 +182,7 @@ export const CanvasTopChrome = () => {
             onRuntimeChange={handleSelectRuntime}
           />
         </div>
-        <button
+        <Button
           aria-label={
             isCancelling
               ? stoppingLabel
@@ -181,11 +202,12 @@ export const CanvasTopChrome = () => {
           )}
           data-testid="canvas-v2-run"
           disabled={isTestRunning ? !canStop : !canRun}
+          size="sm"
           type="button"
           onClick={handleRunClick}
         >
           {isCancelling || (isRunPending && !isTestRunning) ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
           ) : isTestRunning ? (
             <Square className="size-3.5 fill-current" />
           ) : (
@@ -200,19 +222,21 @@ export const CanvasTopChrome = () => {
                   ? runningLabel
                   : runLabel}
           </span>
-        </button>
-        {!agentPanelIsOpen ? (
-          <button
+        </Button>
+        {agentPanelIsOpen ? null : (
+          <Button
             aria-label={agentLabel}
             className="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs text-foreground shadow-pill ring-1 ring-border transition-colors hover:ring-border-strong max-[480px]:px-2"
             data-testid="canvas-v2-agent-reopen"
+            size="sm"
             type="button"
+            variant="ghost"
             onClick={handleToggleAgentPanel}
           >
             <Bot className="size-3.5" />
-            {agentLabel}
-          </button>
-        ) : null}
+            <span className="max-[480px]:sr-only">{agentLabel}</span>
+          </Button>
+        )}
       </div>
     </div>
   );

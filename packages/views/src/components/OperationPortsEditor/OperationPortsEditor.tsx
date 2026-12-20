@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useId } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { TemplateContentTypeSchema, type InputPort, type OutputItem } from "@repo/schemas";
@@ -19,8 +20,11 @@ type OperationPortsEditorProps =
   | { direction: "output"; ports: OutputItem[]; onChange: (ports: OutputItem[]) => void };
 
 export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
+  const { t } = useTranslation();
+
   const formId = useId();
-  const title = props.direction === "input" ? "输入端口" : "输出端口";
+  const title =
+    props.direction === "input" ? t("executionUi.inputPorts") : t("executionUi.outputPorts");
   const validation =
     props.direction === "input"
       ? EditableInputPortsSchema.safeParse(props.ports)
@@ -39,12 +43,13 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
         </h3>
         <Button size="sm" type="button" variant="outline" onClick={handleAdd}>
           <Plus className="size-3.5" />
-          添加
+          {t("executionUi.add")}
         </Button>
       </div>
       {props.ports.length === 0 && (
         <p className="rounded-md border border-dashed border-border px-3 py-4 text-xs text-muted-foreground">
-          尚未配置{title}
+          {t("executionUi.notConfigured")}
+          {title}
         </p>
       )}
       {props.ports.map((port, index) => {
@@ -120,10 +125,10 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
           <div key={index} className="space-y-3 rounded-md border border-border p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
-                {port.id || "需要补全稳定 ID"}
+                {port.id || t("executionUi.stableIdRequired")}
               </span>
               <Button
-                aria-label={`删除${title} ${index + 1}`}
+                aria-label={t("executionUi.remove", { title: title, index: index + 1 })}
                 size="icon"
                 type="button"
                 variant="ghost"
@@ -135,19 +140,19 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className="text-xs" htmlFor={`${prefix}-id`}>
-                  稳定 ID
+                  {t("executionUi.stableId")}
                 </Label>
                 <Input
                   className="h-8 bg-background font-mono text-xs"
                   id={`${prefix}-id`}
-                  placeholder="请输入稳定端口 ID"
+                  placeholder={t("executionUi.enterAStablePortId")}
                   value={port.id ?? ""}
                   onChange={handleIdChange}
                 />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs" htmlFor={`${prefix}-name`}>
-                  显示名称
+                  {t("executionUi.displayName")}
                 </Label>
                 <Input
                   className="h-8 bg-background text-xs"
@@ -159,17 +164,23 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
             </div>
             {!port.id && (
               <p className="text-xs text-destructive">
-                旧端口缺少 ID，请明确填写；已有连线不会自动重新绑定。
+                {t("executionUi.thisLegacyPortNeedsAnIdExisting")}
               </p>
             )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label className="text-xs" htmlFor={`${prefix}-type`}>
-                  类型
+                  {t("executionUi.type")}
                 </Label>
                 <Select value={typeValue} onValueChange={handleTypeChange}>
                   <SelectTrigger className="h-8 w-full bg-background text-xs" id={`${prefix}-type`}>
-                    <SelectValue placeholder={input ? `现有 ${input.kind} / MIME` : "请选择"} />
+                    <SelectValue
+                      placeholder={
+                        input
+                          ? t("executionUi.existingMime", { kind: input.kind })
+                          : t("executionUi.chooseAnOption")
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent>
                     {(input ? ["text", "json"] : TemplateContentTypeSchema.options).map((value) => (
@@ -182,7 +193,7 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs" htmlFor={`${prefix}-required`}>
-                  必需性
+                  {t("executionUi.requirement")}
                 </Label>
                 <Select
                   value={
@@ -194,7 +205,7 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
                     className="h-8 w-full bg-background text-xs"
                     id={`${prefix}-required`}
                   >
-                    <SelectValue placeholder="请选择" />
+                    <SelectValue placeholder={t("executionUi.chooseAnOption")} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="required">Required</SelectItem>
@@ -204,14 +215,14 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs" htmlFor={`${prefix}-cardinality`}>
-                  数量
+                  {t("executionUi.count")}
                 </Label>
                 <Select value={port.cardinality ?? null} onValueChange={handleCardinalityChange}>
                   <SelectTrigger
                     className="h-8 w-full bg-background text-xs"
                     id={`${prefix}-cardinality`}
                   >
-                    <SelectValue placeholder="请选择" />
+                    <SelectValue placeholder={t("executionUi.chooseAnOption")} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="one">One</SelectItem>
@@ -222,7 +233,7 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs" htmlFor={`${prefix}-mime`}>
-                MIME（逗号分隔）
+                {t("executionUi.mimeTypesCommaSeparated")}
               </Label>
               <Input
                 key={(input?.accepts ?? output?.produces ?? []).join(",")}
@@ -234,7 +245,7 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs" htmlFor={`${prefix}-description`}>
-                描述
+                {t("executionUi.description")}
               </Label>
               <Textarea
                 className="min-h-16 resize-y bg-background text-xs"
@@ -245,7 +256,8 @@ export const OperationPortsEditor = (props: OperationPortsEditorProps) => {
             </div>
             {output && output.templateIds.length > 0 && (
               <p className="break-all text-xs text-muted-foreground">
-                已保留模板引用：{output.templateIds.join(", ")}
+                {t("executionUi.preservedTemplateReference")}
+                {output.templateIds.join(", ")}
               </p>
             )}
           </div>

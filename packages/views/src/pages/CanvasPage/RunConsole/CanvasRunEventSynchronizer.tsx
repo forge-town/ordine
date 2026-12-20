@@ -17,7 +17,7 @@ import { ResourceName } from "../../../constants";
 import { useCanvasPageStore } from "../_store";
 import { parseCanvasRunTraceEvents } from "./canvasRunTraceEvents";
 
-const POLL_INTERVAL_MS = 1_500;
+const POLL_INTERVAL_MS = 1500;
 
 type RunTrace = { id: number; message: string };
 

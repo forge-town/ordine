@@ -1,3 +1,4 @@
+import { cn } from "@repo/ui/lib/utils";
 import { CircleDashed } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
@@ -78,7 +79,7 @@ export const CanvasStatusBar = () => {
                 {tone === "neutral" ? (
                   <span className="size-2 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--color-muted-foreground)]" />
                 ) : (
-                  <span className={`size-2 rounded-full ${TONE_CLASS[tone]}`} />
+                  <span className={cn("size-2 rounded-full", TONE_CLASS[tone])} />
                 )}
               </span>
               <span className="flex-1">{getStateLabel(status)}</span>

@@ -11,8 +11,11 @@ export const proxyExecutionApiRequest = (request: Request) => {
     target: env.ORDINE_EXECUTION_API_TARGET,
     transport: env.ORDINE_EXECUTION_AUTH_MODE,
     ownerUserId: env.ORDINE_EXECUTION_OWNER_USER_ID,
-    getSessionUserId: async (input) =>
-      (await auth.api.getSession({ headers: input.headers }))?.user.id ?? null,
+    getSessionUserId: async (input) => {
+      const session = await auth.api.getSession({ headers: input.headers });
+
+      return session?.user.id ?? null;
+    },
     readToken: async () => {
       if (!env.ORDINE_EXECUTION_APP_TOKEN_FILE) throw new Error("App credential is not configured");
 

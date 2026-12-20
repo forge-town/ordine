@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Refine } from "@refinedev/core";
 import { ResultAsync } from "neverthrow";
@@ -12,6 +13,8 @@ import { Label } from "@repo/ui/label";
 import { connectExecution, type ExecutionConnection } from "./connection";
 
 export const ExecutionWebApp = () => {
+  const { t } = useTranslation();
+
   const [connection, setConnection] = useState<ExecutionConnection | null>(null);
   const [baseUrl, setBaseUrl] = useState("http://127.0.0.1:19433");
   const [token, setToken] = useState("");
@@ -36,7 +39,7 @@ export const ExecutionWebApp = () => {
     setError(null);
     const result = await ResultAsync.fromPromise(
       connectExecution({ baseUrl, token, transport }),
-      (error) => (error instanceof Error ? error.message : "连接失败"),
+      (error) => (error instanceof Error ? error.message : t("executionUi.connectionFailed")),
     );
     setPending(false);
     if (result.isErr()) setError(result.error);
@@ -60,10 +63,10 @@ export const ExecutionWebApp = () => {
           </span>
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={handleTheme}>
-              {dark ? "浅色" : "深色"}
+              {dark ? t("executionUi.light") : t("executionUi.dark")}
             </Button>
             <Button size="sm" variant="ghost" onClick={handleDisconnect}>
-              断开连接
+              {t("executionUi.disconnect")}
             </Button>
           </div>
         </div>
@@ -92,18 +95,20 @@ export const ExecutionWebApp = () => {
       <Card className="w-full max-w-lg space-y-5 p-5" variant="surface">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold">连接执行工作台</h1>
+            <h1 className="text-xl font-semibold">
+              {t("executionUi.connectToTheExecutionWorkspace")}
+            </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              连接你的 ORDINE v2 服务，管理 Pipeline 并核对交付。
+              {t("executionUi.connectToYourOrdineV2ServiceTo")}
             </p>
           </div>
           <Button size="sm" variant="ghost" onClick={handleTheme}>
-            {dark ? "浅色" : "深色"}
+            {dark ? t("executionUi.light") : t("executionUi.dark")}
           </Button>
         </div>
         <form className="space-y-4" onSubmit={handleConnect}>
           <div className="space-y-2">
-            <Label htmlFor="execution-api-url">执行服务地址</Label>
+            <Label htmlFor="execution-api-url">{t("executionUi.executionServiceUrl")}</Label>
             <Input
               disabled={pending}
               id="execution-api-url"
@@ -140,7 +145,7 @@ export const ExecutionWebApp = () => {
               onChange={handleTokenChange}
             />
             <p className="text-xs text-muted-foreground">
-              使用独立的 App 凭据进行人工审批。Token 仅保留在当前会话内存中，断开后清除。
+              {t("executionUi.useASeparateAppCredentialForManual")}
             </p>
           </div>
           {error && (
@@ -153,7 +158,7 @@ export const ExecutionWebApp = () => {
             disabled={pending || !baseUrl.trim() || !token.trim()}
             type="submit"
           >
-            {pending ? "验证身份与 v2 就绪状态…" : "连接工作台"}
+            {pending ? t("executionUi.checkingIdentityAndV2Readiness") : t("executionUi.connect")}
           </Button>
         </form>
       </Card>

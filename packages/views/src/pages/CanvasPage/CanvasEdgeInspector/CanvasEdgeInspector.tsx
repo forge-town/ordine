@@ -137,8 +137,9 @@ export const CanvasEdgeInspector = () => {
             </div>
             <div className="space-y-1.5">
               {mappings.map((mapping, index) => (
-                <button
+                <Button
                   key={`${mapping.fromField}-${mapping.toInput}-${index}`}
+                  unstyled
                   className={cn(
                     "grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl px-2.5 py-2 text-left ring-1 transition-all",
                     mapping.enabled
@@ -182,7 +183,7 @@ export const CanvasEdgeInspector = () => {
                       ? mapping.toInput
                       : t("canvas.edgeInspector.dropped", { defaultValue: "dropped" })}
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-[10.5px] text-muted-foreground">

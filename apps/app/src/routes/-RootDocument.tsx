@@ -1,8 +1,10 @@
-import { Outlet, HeadContent, Scripts } from "@tanstack/react-router";
+import { GlobalAgentControlProvider } from "@repo/views/GlobalAgentControl";
+import { Outlet, HeadContent, Scripts, useRouteContext } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { themeInitializationScript } from "@/lib/themeInitialization";
 
 export const RootDocument = () => {
+  const { session } = useRouteContext({ from: "__root__" });
   const { i18n } = useTranslation();
 
   return (
@@ -12,7 +14,9 @@ export const RootDocument = () => {
         <HeadContent />
       </head>
       <body>
-        <Outlet />
+        <GlobalAgentControlProvider key={session?.user.id ?? "guest"} enabled={Boolean(session)}>
+          <Outlet />
+        </GlobalAgentControlProvider>
         <Scripts />
       </body>
     </html>

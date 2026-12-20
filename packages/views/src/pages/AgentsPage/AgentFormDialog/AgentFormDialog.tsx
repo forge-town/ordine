@@ -233,42 +233,46 @@ export const AgentFormDialog = () => {
               <FormField
                 control={form.control}
                 name="defaultModel"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs font-medium text-muted-foreground">
-                      {t("agents.form.defaultModel")}
-                    </FormLabel>
-                    <Select
-                      value={field.value || "__default__"}
-                      onValueChange={(value) =>
-                        field.onChange(value === "__default__" ? "" : value)
-                      }
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue
-                            placeholder={
-                              modelOptions.length > 0
-                                ? t("agents.form.defaultModelPlaceholder")
-                                : t("localAgents.modelsNotDetected")
-                            }
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="__default__">
-                          {t("agents.form.runtimeDefaultModel")}
-                        </SelectItem>
-                        {modelOptions.map((model) => (
-                          <SelectItem key={model.id} value={model.id}>
-                            {model.displayName}
+                render={({ field }) => {
+                  const handleModelChange: NonNullable<
+                    React.ComponentProps<typeof Select>["onValueChange"]
+                  > = (value) => field.onChange(value === "__default__" ? "" : value);
+
+                  return (
+                    <FormItem>
+                      <FormLabel className="text-xs font-medium text-muted-foreground">
+                        {t("agents.form.defaultModel")}
+                      </FormLabel>
+                      <Select
+                        value={field.value || "__default__"}
+                        onValueChange={handleModelChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue
+                              placeholder={
+                                modelOptions.length > 0
+                                  ? t("agents.form.defaultModelPlaceholder")
+                                  : t("localAgents.modelsNotDetected")
+                              }
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="__default__">
+                            {t("agents.form.runtimeDefaultModel")}
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                          {modelOptions.map((model) => (
+                            <SelectItem key={model.id} value={model.id}>
+                              {model.displayName}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
 
               <FormField

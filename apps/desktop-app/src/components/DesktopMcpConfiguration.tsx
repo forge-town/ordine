@@ -1,34 +1,37 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ResultAsync } from "neverthrow";
 import { Button } from "@repo/ui/button";
 import { readMcpConfiguration } from "../integrations/sidecar/server";
 
 export const DesktopMcpConfiguration = () => {
+  const { t } = useTranslation();
+
   const [notice, setNotice] = useState("");
   const handleCopyMcp = () => {
     void readMcpConfiguration()
       .andThen((configuration) =>
         ResultAsync.fromPromise(
           navigator.clipboard.writeText(JSON.stringify(configuration, null, 2)),
-          () => new Error("无法复制到剪贴板。"),
+          () => new Error(t("executionUi.couldNotCopyToTheClipboard")),
         ),
       )
       .match(
-        () => setNotice("MCP 配置已复制，使用独立 Agent 凭据。"),
+        () => setNotice(t("executionUi.mcpConfigurationCopiedItUsesASeparate")),
         (error) => setNotice(error.message),
       );
   };
 
   return (
     <section
-      aria-label="Native MCP 配置"
+      aria-label={t("executionUi.nativeMcpConfiguration")}
       className="flex flex-wrap items-center justify-end gap-3 border-b border-border px-5 py-3"
     >
       <span className="text-xs text-muted-foreground" role="status">
         {notice}
       </span>
       <Button size="sm" variant="outline" onClick={handleCopyMcp}>
-        复制 MCP 配置
+        {t("executionUi.copyMcpConfiguration")}
       </Button>
     </section>
   );

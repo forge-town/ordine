@@ -2,6 +2,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pluginRegistry } from "@repo/plugin";
 import { githubProjectsPlugin } from "./github-project-plugin";
 
+const createCtx = (data: Record<string, unknown>) => ({
+  nodeId: "node-1",
+  jobId: "job-1",
+  data,
+  input: { inputPath: "/tmp/input", content: "test-content" },
+  setOutput: vi.fn(),
+  trace: vi.fn(async () => {}),
+});
+
 describe("githubProjectsPlugin", () => {
   beforeEach(() => {
     pluginRegistry.clear();
@@ -39,15 +48,6 @@ describe("githubProjectsPlugin", () => {
 
   describe("nodeHandler", () => {
     const handler = githubProjectsPlugin.objectTypes![0]!.nodeHandler;
-
-    const createCtx = (data: Record<string, unknown>) => ({
-      nodeId: "node-1",
-      jobId: "job-1",
-      data,
-      input: { inputPath: "/tmp/input", content: "test-content" },
-      setOutput: vi.fn(),
-      trace: vi.fn(async () => {}),
-    });
 
     it("handles github source type", async () => {
       const ctx = createCtx({ owner: "octocat", repo: "hello-world", branch: "main" });

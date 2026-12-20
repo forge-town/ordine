@@ -32,7 +32,8 @@ describe("execution session proxy", () => {
     "rejects session %s before reading credentials or forwarding",
     async (userId, status) => {
       const { proxy, fetcher, readToken } = setup(userId);
-      expect((await proxy(new Request(`${origin}/api/v2/readiness`))).status).toBe(status);
+      const response = await proxy(new Request(`${origin}/api/v2/readiness`));
+      expect(response.status).toBe(status);
       expect(readToken).not.toHaveBeenCalled();
       expect(fetcher).not.toHaveBeenCalled();
     },

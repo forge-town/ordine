@@ -1,3 +1,4 @@
+import { Input } from "@repo/ui/input";
 import {
   Grid3X3,
   Map,
@@ -154,7 +155,8 @@ export const CanvasSettingsDrawer = () => {
                     {t(`canvas.settingsDrawer.${id}.description`)}
                   </p>
                 </div>
-                <input
+                <Input
+                  unstyled
                   aria-describedby={descriptionId}
                   checked={settings[id]}
                   className={cn(

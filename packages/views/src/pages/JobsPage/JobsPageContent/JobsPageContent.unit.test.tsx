@@ -220,7 +220,7 @@ describe("JobsPageContent", () => {
     const user = userEvent.setup();
     renderContent();
     expect(screen.getByRole("alert")).toHaveTextContent("execution permission denied");
-    await user.click(screen.getByRole("button", { name: "重新加载" }));
+    await user.click(screen.getByRole("button", { name: "Reload" }));
     expect(mockRefetchJobs).toHaveBeenCalledOnce();
   });
   it("renders current jobs and flags work waiting for review", () => {
@@ -270,6 +270,9 @@ describe("JobsPageContent", () => {
       screen.getByTestId(`jobs-calendar-block-ghost-routine-2-${secondOccurrenceAt.getTime()}`),
     );
 
-    expect(screen.getByTestId("schedule-routine-select")).toHaveValue("routine-2");
+    expect(screen.getByTestId("schedule-routine-select")).toHaveAttribute(
+      "data-value",
+      "routine-2",
+    );
   });
 });

@@ -123,8 +123,6 @@ import { createPipelineAgentSessionsService as createPipelineAgentSessionsServic
 const mockDb = {
   transaction: vi.fn(async (callback: (transaction: unknown) => Promise<unknown>) => callback({})),
 };
-const createPipelineAgentSessionsService = (_db: never) =>
-  createPipelineAgentSessionsServiceFactory(mockDb as never);
 
 describe("createPipelineAgentSessionsService", () => {
   beforeEach(() => {

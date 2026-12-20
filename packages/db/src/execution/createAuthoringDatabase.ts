@@ -38,9 +38,8 @@ export const initializeAuthoringDatabase = (options: {
         !isAbsolute(options.migrationsDirectory)
       )
         throw safeError();
-      const names = (await readdir(options.migrationsDirectory))
-        .filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/u.test(name))
-        .sort();
+      const directoryEntries = await readdir(options.migrationsDirectory);
+      const names = directoryEntries.filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/u.test(name)).sort();
       if (names.length !== 14 || !names[0]!.startsWith("0000_") || !names[13]!.startsWith("0013_"))
         throw safeError();
       const sources = await Promise.all(
@@ -102,7 +101,7 @@ export const initializeAuthoringDatabase = (options: {
             );
           const occupied =
             await sql`SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=${options.schema} LIMIT 1`;
-          if (occupied.length) throw safeError();
+          if (occupied.length > 0) throw safeError();
           await sql`CREATE SCHEMA IF NOT EXISTS ${sql(options.schema)}`;
           for (const source of sqlSources) {
             // These are trusted packaged DDL files. Public FK qualifiers are rebound only inside a fresh private schema.

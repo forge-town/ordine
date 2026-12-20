@@ -1,3 +1,6 @@
+import { deferred } from "../../../test/deferred";
+import type * as RouterModule from "@tanstack/react-router";
+import type * as RefineModule from "@refinedev/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -60,12 +63,12 @@ const secondMockAsset: PipelineAsset = {
 };
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@tanstack/react-router")>()),
+  ...(await importOriginal<typeof RouterModule>()),
   useNavigate: () => mocks.navigate,
 }));
 
 vi.mock("@refinedev/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@refinedev/core")>()),
+  ...(await importOriginal<typeof RefineModule>()),
   useDataProvider: () => () => ({ custom: mocks.custom }),
   useDelete: () => ({ mutateAsync: mocks.deleteResource }),
   useList: ({ resource }: { resource: string }) =>
@@ -172,14 +175,9 @@ describe("ComponentsPageContent", () => {
 
   it("ignores a stale usage count after selecting another asset", async () => {
     const user = userEvent.setup();
-    let resolveFirst!: (value: { data: { count: number } }) => void;
-    let resolveSecond!: (value: { data: { count: number } }) => void;
-    const firstResponse = new Promise<{ data: { count: number } }>((resolve) => {
-      resolveFirst = resolve;
-    });
-    const secondResponse = new Promise<{ data: { count: number } }>((resolve) => {
-      resolveSecond = resolve;
-    });
+    type Response = { data: { count: number } };
+    const { promise: firstResponse, resolve: resolveFirst } = deferred<Response>();
+    const { promise: secondResponse, resolve: resolveSecond } = deferred<Response>();
     mocks.custom.mockImplementation(({ payload }: { payload: { id: string } }) =>
       payload.id === mockAsset.id ? firstResponse : secondResponse,
     );

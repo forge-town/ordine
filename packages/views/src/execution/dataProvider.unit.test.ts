@@ -44,8 +44,10 @@ describe("execution v2 Refine provider", () => {
       getHeaders: () => ({}),
       fetcher,
     });
-    expect((await provider.getList({ resource: "job-summaries" })).data).toEqual([summary]);
-    expect((await provider.getOne({ resource: "job-summaries", id: "job" })).data).toEqual(summary);
+    const getListResult = await provider.getList({ resource: "job-summaries" });
+    expect(getListResult.data).toEqual([summary]);
+    const getOneResult = await provider.getOne({ resource: "job-summaries", id: "job" });
+    expect(getOneResult.data).toEqual(summary);
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
       "http://127.0.0.1:19433/api/v2/job-summaries",
       "http://127.0.0.1:19433/api/v2/job-summaries/job",

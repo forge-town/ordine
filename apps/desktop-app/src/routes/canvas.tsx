@@ -6,14 +6,7 @@ const CanvasPage = lazy(() =>
   import("@repo/views/CanvasPage").then((m) => ({ default: m.CanvasPage })),
 );
 
-export const Route = createFileRoute("/canvas")({
-  validateSearch: (search: Record<string, unknown>): { id?: string } => ({
-    id: search.id as string | undefined,
-  }),
-  component: RouteComponent,
-});
-
-function RouteComponent() {
+const RouteComponent = () => {
   const { id } = Route.useSearch();
   const navigate = useNavigate();
   const handleGeneratedPipeline = (pipelineId: string) =>
@@ -35,4 +28,11 @@ function RouteComponent() {
       />
     </Suspense>
   );
-}
+};
+
+export const Route = createFileRoute("/canvas")({
+  validateSearch: (search: Record<string, unknown>): { id?: string } => ({
+    id: search.id as string | undefined,
+  }),
+  component: RouteComponent,
+});

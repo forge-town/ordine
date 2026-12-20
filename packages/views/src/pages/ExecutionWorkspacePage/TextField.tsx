@@ -20,9 +20,10 @@ export const TextField = ({
   type?: string;
 }) => {
   const id = useId();
-  const handleChange1: NonNullable<React.ComponentProps<typeof Textarea>["onChange"]> = (event) =>
-    onChange(event.target.value);
-  const handleChange2: NonNullable<React.ComponentProps<typeof Input>["onChange"]> = (event) =>
+  const handleTextareaChange: NonNullable<React.ComponentProps<typeof Textarea>["onChange"]> = (
+    event,
+  ) => onChange(event.target.value);
+  const handleInputChange: NonNullable<React.ComponentProps<typeof Input>["onChange"]> = (event) =>
     onChange(event.target.value);
 
   return (
@@ -34,10 +35,10 @@ export const TextField = ({
           disabled={disabled}
           id={id}
           value={value}
-          onChange={handleChange1}
+          onChange={handleTextareaChange}
         />
       ) : (
-        <Input disabled={disabled} id={id} type={type} value={value} onChange={handleChange2} />
+        <Input disabled={disabled} id={id} type={type} value={value} onChange={handleInputChange} />
       )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>

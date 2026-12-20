@@ -1,3 +1,4 @@
+import { sessionStore } from "@repo/ui/lib/browserStorage";
 /**
  * 空画布 generate 会话的 sessionStorage 暂存。
  * generate 会话消息只存在于服务端 session 里(不写入 conversationMessages),
@@ -6,25 +7,13 @@
 const GENERATE_SESSION_ID_KEY = "ordine.canvasAgentGenerateSessionId";
 
 export const saveGenerateSessionId = (sessionId: string) => {
-  if (globalThis.sessionStorage === undefined) {
-    return;
-  }
-
-  globalThis.sessionStorage.setItem(GENERATE_SESSION_ID_KEY, sessionId);
+  sessionStore.setItem(GENERATE_SESSION_ID_KEY, sessionId);
 };
 
 export const loadGenerateSessionId = (): string | null => {
-  if (globalThis.sessionStorage === undefined) {
-    return null;
-  }
-
-  return globalThis.sessionStorage.getItem(GENERATE_SESSION_ID_KEY);
+  return sessionStore.getItem(GENERATE_SESSION_ID_KEY);
 };
 
 export const clearGenerateSessionId = () => {
-  if (globalThis.sessionStorage === undefined) {
-    return;
-  }
-
-  globalThis.sessionStorage.removeItem(GENERATE_SESSION_ID_KEY);
+  sessionStore.removeItem(GENERATE_SESSION_ID_KEY);
 };

@@ -122,8 +122,9 @@ export const OperationsPageContent = () => {
               <Plus className="h-4 w-4" />
               {t("operations.createNew")}
             </Button>
-            <input
+            <Input
               ref={importInputRef}
+              unstyled
               accept=".zip,application/zip"
               className="hidden"
               type="file"

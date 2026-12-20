@@ -4,7 +4,7 @@ import type { RuntimeEvent } from "@repo/schemas";
 import { ResultAsync } from "neverthrow";
 
 export const AGENT_ACTIVITY_DELTA_FLUSH_MS = 200;
-export const AGENT_ACTIVITY_DELTA_MAX_FLUSH_MS = 1_000;
+export const AGENT_ACTIVITY_DELTA_MAX_FLUSH_MS = 1000;
 export const AGENT_ACTIVITY_DELTA_MAX_BYTES = 32 * 1024;
 
 export type AgentRunEventEmitMeta = {
@@ -43,6 +43,12 @@ const splitUtf8 = (value: string, maxBytes: number): string[] => {
  * latest. Non-text events always flush first so tool/phase/terminal ordering
  * remains observable and deterministic.
  */
+const settle = (promise: Promise<void>): Promise<void> =>
+  ResultAsync.fromPromise(promise, (cause) => cause).match(
+    () => undefined,
+    () => undefined,
+  );
+
 export const createAgentRunEventCoalescer = (
   emit: AgentRunEventEmitter,
   options: {
@@ -60,12 +66,6 @@ export const createAgentRunEventCoalescer = (
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
   let maxFlushTimer: ReturnType<typeof setTimeout> | undefined;
   let delivery = Promise.resolve();
-
-  const settle = (promise: Promise<void>): Promise<void> =>
-    ResultAsync.fromPromise(promise, (cause) => cause).match(
-      () => undefined,
-      () => undefined,
-    );
 
   const queue = (event: RuntimeEvent, meta: AgentRunEventEmitMeta): Promise<void> => {
     const next = delivery.then(() => emit(event, meta));

@@ -22,7 +22,7 @@ describe.skipIf(!databaseUrl)("isolated authoring metadata", () => {
       schema,
       initialize: false,
       migrationsDirectory: fileURLToPath(
-        new URL("../../../../../apps/create/migrations", import.meta.url),
+        new URL("../../../../../../apps/create/migrations", import.meta.url),
       ),
     };
     const before =
@@ -43,7 +43,8 @@ describe.skipIf(!databaseUrl)("isolated authoring metadata", () => {
       await client`SELECT tablename FROM pg_catalog.pg_tables WHERE schemaname='public' ORDER BY tablename`;
     expect([...after]).toEqual([...before]);
     await client`ALTER TABLE ${client(schema)}.pipelines DROP COLUMN description`;
-    expect((await initializeAuthoringDatabase(options)).isErr()).toBe(true);
+    const initializeAuthoringDatabaseResult = await initializeAuthoringDatabase(options);
+    expect(initializeAuthoringDatabaseResult.isErr()).toBe(true);
     expect(schema).toMatch(/^ordine_authoring_[a-f0-9]{16}$/u);
   });
 });

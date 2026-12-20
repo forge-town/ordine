@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useDelete, useList } from "@refinedev/core";
-import { FlaskConical, Plus, Trash2, ExternalLink, FlaskRound } from "lucide-react";
+import { FlaskConical, Plus, Trash2, FlaskRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { buttonVariants, Button } from "@repo/ui/button";
 import { Badge } from "@repo/ui/badge";
@@ -111,19 +111,16 @@ export const DistillationsPageContent = () => {
                       />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-foreground">
+                      <Link
+                        className="block truncate text-sm font-semibold text-foreground hover:underline focus-visible:underline"
+                        params={{ distillationId: distillation.id }}
+                        to="/distillations/$distillationId"
+                      >
                         {distillation.title}
-                      </p>
+                      </Link>
                     </div>
                   </div>
-                  <div className="relative z-10 flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                    <Link
-                      className="rounded p-1 hover:bg-accent"
-                      params={{ distillationId: distillation.id }}
-                      to="/distillations/$distillationId"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                    </Link>
+                  <div className="relative z-10 flex shrink-0 items-center gap-1 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 sm:[@media(hover:hover)]:opacity-0">
                     <Button
                       aria-label={t("distillations.deleteNamed", {
                         title: distillation.title,

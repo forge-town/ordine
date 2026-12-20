@@ -185,8 +185,12 @@ describe("AgentExecutionPicker", () => {
       ["firstOutputTimeoutSeconds"],
     );
 
-    if (!screen.queryByTestId("agent-execution-picker-popover")) {
-      await user.click(screen.getByTestId("agent-execution-picker-trigger"));
+    const trigger = screen.getByTestId("agent-execution-picker-trigger");
+    if (trigger.getAttribute("aria-expanded") !== "true") {
+      await waitFor(() =>
+        expect(screen.queryByTestId("agent-execution-picker-popover")).not.toBeInTheDocument(),
+      );
+      await user.click(trigger);
     }
     const reopenedInput = screen.getByLabelText("First output timeout");
     await user.clear(reopenedInput);

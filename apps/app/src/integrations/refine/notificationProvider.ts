@@ -1,5 +1,5 @@
 import { type NotificationProvider } from "@refinedev/core";
-import { toastStore } from "@/store/toastStore";
+import { toastStore } from "@repo/views/store/toastStore";
 
 export const notificationProvider: NotificationProvider = {
   open: ({ message, description, type, key }) => {

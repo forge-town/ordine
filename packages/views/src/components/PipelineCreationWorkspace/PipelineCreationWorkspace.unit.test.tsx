@@ -378,6 +378,7 @@ describe("PipelineCreationWorkspace", () => {
       }),
     );
     expect(JSON.parse(globalThis.sessionStorage.getItem("ordine.pendingPipelinePrompt")!)).toEqual({
+      pipelineId: "draft-pipeline-1",
       prompt: "Scout hackathons for me",
       runtimeId: "runtime-codex",
     });

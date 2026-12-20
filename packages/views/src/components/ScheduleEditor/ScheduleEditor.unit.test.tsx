@@ -123,12 +123,14 @@ describe("ScheduleEditor", () => {
 
   it("preserves a disabled routine without a Cron expression", async () => {
     const user = userEvent.setup();
+    const handleClose = vi.fn();
+
     render(
       <ScheduleEditor
         pipelineId="pipeline-1"
         pipelineName="Repo changelog"
         routine={{ ...routine, cronExpression: null, enabled: false }}
-        onClose={vi.fn()}
+        onClose={handleClose}
       />,
     );
 
@@ -145,18 +147,21 @@ describe("ScheduleEditor", () => {
 
   it("makes every pipeline routine selectable and editable", async () => {
     const user = userEvent.setup();
+    const handleCancel = vi.fn();
+
     render(
       <ScheduleEditor
         pipelineId="pipeline-1"
         pipelineName="Repo changelog"
         routines={[routine, secondRoutine]}
-        onClose={vi.fn()}
+        onClose={handleCancel}
       />,
     );
 
     const select = screen.getByTestId("schedule-routine-select");
-    expect(screen.getAllByRole("option")).toHaveLength(3);
-    await user.selectOptions(select, "routine-2");
+    await user.click(select);
+    expect(await screen.findAllByRole("option")).toHaveLength(3);
+    await user.click(screen.getByRole("option", { name: /Weekday changelog/ }));
     await user.click(screen.getByTestId("schedule-save"));
 
     expect(updateRoutine).toHaveBeenCalledWith(
@@ -180,7 +185,10 @@ describe("ScheduleEditor", () => {
     rerender(<ScheduleEditor {...props} routines={[routine]} />);
 
     await waitFor(() =>
-      expect(screen.getByTestId("schedule-routine-select")).toHaveValue("routine-1"),
+      expect(screen.getByTestId("schedule-routine-select")).toHaveAttribute(
+        "data-value",
+        "routine-1",
+      ),
     );
     await user.click(screen.getByTestId("schedule-save"));
 

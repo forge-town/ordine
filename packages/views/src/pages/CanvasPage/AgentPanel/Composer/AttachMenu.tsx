@@ -1,3 +1,4 @@
+import { Input } from "@repo/ui/input";
 import { useRef, type ChangeEvent } from "react";
 import { FileUp, FolderUp, Plus, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -68,29 +69,35 @@ export const AttachMenu = ({ disabled = false, onAttach }: AttachMenuProps) => {
           <Plus className="h-4 w-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="top">
-          {entries.map((entry) => (
-            <DropdownMenuItem
-              key={entry.id}
-              data-testid={`agent-composer-attach-${entry.id}`}
-              onClick={entry.onSelect}
-            >
-              <entry.icon className="mr-2 h-3.5 w-3.5" />
-              {t(entry.labelKey)}
-            </DropdownMenuItem>
-          ))}
+          {entries.map((entry) => {
+            const handleAttach = entry.onSelect;
+
+            return (
+              <DropdownMenuItem
+                key={entry.id}
+                data-testid={`agent-composer-attach-${entry.id}`}
+                onClick={handleAttach}
+              >
+                <entry.icon className="mr-2 h-3.5 w-3.5" />
+                {t(entry.labelKey)}
+              </DropdownMenuItem>
+            );
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
-      <input
+      <Input
         ref={fileInputRef}
         multiple
+        unstyled
         className="hidden"
         data-testid="agent-composer-file-input"
         type="file"
         onChange={handleInputChange}
       />
-      <input
+      <Input
         ref={folderInputRef}
         multiple
+        unstyled
         className="hidden"
         data-testid="agent-composer-folder-input"
         type="file"

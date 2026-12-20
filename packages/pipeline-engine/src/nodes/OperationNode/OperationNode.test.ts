@@ -732,6 +732,11 @@ describe("executeOperationNode — GitHub remote mode", () => {
   });
 });
 
+const emittedArtifact = (): boolean =>
+  vi
+    .mocked(trace)
+    .mock.calls.some((c) => typeof c[1] === "string" && c[1].startsWith("@@NODE_ARTIFACT::op-1"));
+
 describe("processOperationNode · dir-artifact capture", () => {
   const dirs = { out: "" };
 
@@ -743,11 +748,6 @@ describe("processOperationNode · dir-artifact capture", () => {
   afterEach(async () => {
     await rm(dirs.out, { recursive: true, force: true });
   });
-
-  const emittedArtifact = (): boolean =>
-    vi
-      .mocked(trace)
-      .mock.calls.some((c) => typeof c[1] === "string" && c[1].startsWith("@@NODE_ARTIFACT::op-1"));
 
   it("emits a dir artifact for files the agent writes during the run", async () => {
     const deps = makeDeps({

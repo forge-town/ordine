@@ -1,9 +1,7 @@
-import { FormEvent, KeyboardEvent, useEffect, useMemo } from "react";
+import { ChoiceSelect } from "@repo/ui/select";
 import {
   AlertCircle,
-  CheckCircle2,
   CircleDot,
-  Clock3,
   LoaderCircle,
   MessageSquareText,
   Send,
@@ -11,129 +9,70 @@ import {
   Undo2,
 } from "lucide-react";
 import Markdown from "react-markdown";
-import { useTranslation } from "react-i18next";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import { ScrollArea } from "@repo/ui/scroll-area";
 import { Textarea } from "@repo/ui/textarea";
 import { cn } from "@repo/ui/lib/utils";
-import { usePlatform } from "../../platform";
-import { AgentExecutionPicker, useAgentExecutionChoice } from "../AgentExecutionPicker";
+import { AgentExecutionPicker } from "../AgentExecutionPicker";
 import { AgentActivitySurface } from "../AgentActivity";
 import { AgentApprovalCard } from "./AgentApprovalCard";
 import { AgentExecutionRequests } from "./AgentExecutionRequests";
 import { AgentContextChips } from "./AgentContextChips";
-import { useAgentControl } from "./GlobalAgentControlProvider";
+import { useAgentPanel } from "./useAgentPanel";
+import { AgentActivityLog } from "./AgentActivityLog";
 
-const isCanvasChangeSetVisible = (status: string) =>
-  status === "drafting" || status === "ready" || status === "conflicted";
-
-export const GlobalAgentPanel = ({ className }: { className?: string }) => {
-  const { t } = useTranslation();
-  const platform = usePlatform();
-  const capabilities = useAgentControl((state) => state.capabilities);
-  const storedExecutionChoice = useAgentControl((state) => state.executionChoice);
-  const threads = useAgentControl((state) => state.threads);
-  const activeThreadId = useAgentControl((state) => state.activeThreadId);
-  const currentRunId = useAgentControl((state) => state.currentRunId);
-  const messages = useAgentControl((state) => state.messages);
-  const events = useAgentControl((state) => state.events);
-  const actions = useAgentControl((state) => state.actions);
-  const approvals = useAgentControl((state) => state.approvals);
-  const changeSets = useAgentControl((state) => state.changeSets);
-  const draft = useAgentControl((state) => state.draft);
-  const streamingText = useAgentControl((state) => state.streamingText);
-  const isRunning = useAgentControl((state) => state.isRunning);
-  const isBootstrapping = useAgentControl((state) => state.isBootstrapping);
-  const error = useAgentControl((state) => state.error);
-  const setDraft = useAgentControl((state) => state.setDraft);
-  const setExecutionChoice = useAgentControl((state) => state.setExecutionChoice);
-  const selectThread = useAgentControl((state) => state.selectThread);
-  const newThread = useAgentControl((state) => state.newThread);
-  const submit = useAgentControl((state) => state.submit);
-  const stop = useAgentControl((state) => state.stop);
-  const applyChangeSet = useAgentControl((state) => state.applyChangeSet);
-  const rejectChangeSet = useAgentControl((state) => state.rejectChangeSet);
-  const supportedRuntimes = capabilities?.runtimes.filter((runtime) => runtime.supported) ?? [];
-  const preferredRuntimeId = supportedRuntimes[0]?.runtimeConfigId ?? null;
+export const GlobalAgentPanel = (props: { className?: string }) => {
+  const agentPanel = useAgentPanel();
+  const { className } = props;
   const {
-    catalog: executionCatalog,
-    choice: executionChoice,
-    isLoading: isExecutionChoiceLoading,
+    t,
+    platform,
+    capabilities,
+    threads,
+    activeThreadId,
+    currentRunId,
+    messages,
+    draft,
+    streamingText,
+    isRunning,
+    isBootstrapping,
+    error,
+    setDraft,
+    selectThread,
+    newThread,
+    stop,
+    applyChangeSet,
+    rejectChangeSet,
+    supportedRuntimes,
+    executionCatalog,
+    isExecutionChoiceLoading,
     persistChoice,
     selectRuntime,
-  } = useAgentExecutionChoice({ requestedRuntimeConfigId: preferredRuntimeId });
-  const runtimeDisabledReasons = useMemo(
-    () =>
-      Object.fromEntries(
-        executionCatalog.flatMap((entry) => {
-          if (!entry.runtimeConfigId) return [];
-          const capability = capabilities?.runtimes.find(
-            (runtime) => runtime.runtimeConfigId === entry.runtimeConfigId,
-          );
+    runtimeDisabledReasons,
+    selectableExecutionChoice,
+    pendingApprovals,
+    visibleChangeSets,
+    recentActions,
+    visibleRuntimeEvents,
+    disabled,
+    statusLabel,
+    handleSubmit,
+    handleKeyDown,
+  } = agentPanel;
 
-          return capability?.supported
-            ? []
-            : [
-                [
-                  entry.runtimeConfigId,
-                  capability?.reason ?? t("agentControl.runtimeUnavailable"),
-                ] as const,
-              ];
-        }),
-      ),
-    [capabilities?.runtimes, executionCatalog, t],
-  );
-  const selectableExecutionChoice =
-    executionChoice &&
-    capabilities?.runtimes.some(
-      (runtime) => runtime.runtimeConfigId === executionChoice.runtimeConfigId && runtime.supported,
-    )
-      ? executionChoice
-      : storedExecutionChoice;
-  const pendingApprovals = approvals.filter((approval) => approval.status === "pending");
-  const visibleChangeSets = changeSets.filter((changeSet) =>
-    isCanvasChangeSetVisible(changeSet.status),
-  );
-  const recentActions = useMemo(() => [...actions].slice(-12).reverse(), [actions]);
-  const recentRuntimeEvents = useMemo(
-    () =>
-      events
-        .filter(({ event }) => event.type === "diagnostic" || event.type === "terminal")
-        .slice(-6)
-        .reverse(),
-    [events],
-  );
-  const visibleRuntimeEvents = currentRunId ? [] : recentRuntimeEvents;
-  const latestTerminalStatus = useMemo(() => {
-    const latest = [...events].reverse().find(({ event }) => event.type === "terminal")?.event;
-
-    return latest?.type === "terminal" ? latest.status : null;
-  }, [events]);
-  const disabled = !capabilities?.enabled || supportedRuntimes.length === 0;
-  const statusLabel = error
-    ? t("agentControl.status.failed")
-    : isRunning
-      ? t("agentControl.status.working")
-      : latestTerminalStatus
-        ? t(`agentControl.status.${latestTerminalStatus}`)
-        : t("agentControl.status.ready");
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    void submit();
+  const handleChoiceChange = persistChoice;
+  const handleRuntimeChange = selectRuntime;
+  const handleThreadChange: NonNullable<
+    React.ComponentProps<typeof ChoiceSelect>["onValueChange"]
+  > = (id) => {
+    if (id) void selectThread(id);
+    else newThread();
   };
-  useEffect(() => {
-    if (selectableExecutionChoice && selectableExecutionChoice !== storedExecutionChoice) {
-      setExecutionChoice(selectableExecutionChoice);
-    }
-  }, [selectableExecutionChoice, setExecutionChoice, storedExecutionChoice]);
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      void submit();
-    }
-  };
+  const handleDraftChange: NonNullable<React.ComponentProps<typeof Textarea>["onChange"]> = (
+    event,
+  ) => setDraft(event.target.value);
+  const handleStop = () => void stop();
 
   return (
     <section
@@ -170,11 +109,11 @@ export const GlobalAgentPanel = ({ className }: { className?: string }) => {
             choice={selectableExecutionChoice}
             className="w-full justify-start border border-border bg-muted/35 px-2.5"
             disabled={isRunning}
-            isolationDescription={t("agentControl.runtimeIsolation")}
             isLoading={isExecutionChoiceLoading}
+            isolationDescription={t("agentControl.runtimeIsolation")}
             runtimeDisabledReasons={runtimeDisabledReasons}
-            onChange={persistChoice}
-            onRuntimeChange={selectRuntime}
+            onChange={handleChoiceChange}
+            onRuntimeChange={handleRuntimeChange}
           />
           <p className="px-1 text-[10px] leading-4 text-muted-foreground">
             {t("agentControl.runtimePicker")}
@@ -186,24 +125,23 @@ export const GlobalAgentPanel = ({ className }: { className?: string }) => {
             <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {t("agentControl.thread.label")}
             </span>
-            <select
+            <ChoiceSelect
               aria-label={t("agentControl.thread.label")}
               className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs outline-none focus:border-ring"
-              value={activeThreadId ?? ""}
               disabled={isRunning || isBootstrapping}
-              onChange={(event) => {
-                if (event.target.value) void selectThread(event.target.value);
-                else newThread();
-              }}
-            >
-              <option value="">{t("agentControl.thread.new")}</option>
-              {threads.map((thread) => (
-                <option key={thread.id} value={thread.id}>
-                  {thread.title}
-                  {thread.status === "archived" ? ` · ${t("agentControl.thread.archived")}` : ""}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: t("agentControl.thread.new") },
+                ...threads.map((thread) => ({
+                  value: thread.id,
+                  label:
+                    thread.status === "archived"
+                      ? thread.title + " · " + t("agentControl.thread.archived")
+                      : thread.title,
+                })),
+              ]}
+              value={activeThreadId ?? ""}
+              onValueChange={handleThreadChange}
+            />
           </label>
         ) : (
           <p className="text-[11px] text-muted-foreground">{t("agentControl.thread.empty")}</p>
@@ -246,13 +184,14 @@ export const GlobalAgentPanel = ({ className }: { className?: string }) => {
           )}
 
           {(messages.length > 0 || (streamingText && !currentRunId)) && (
-            <div className="space-y-2.5" aria-label={t("agentControl.conversation.title")}>
+            <div aria-label={t("agentControl.conversation.title")} className="space-y-2.5">
               <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <MessageSquareText className="size-3" />
                 {t("agentControl.conversation.title")}
               </div>
               {messages.map((message) => (
                 <article
+                  key={message.id}
                   className={cn(
                     "rounded-2xl px-3 py-2.5 text-sm",
                     message.role === "user" &&
@@ -262,7 +201,6 @@ export const GlobalAgentPanel = ({ className }: { className?: string }) => {
                     message.role === "system" &&
                       "w-full rounded-lg border border-warning/25 bg-warning/5 text-foreground",
                   )}
-                  key={message.id}
                 >
                   <p
                     className={cn(
@@ -295,125 +233,58 @@ export const GlobalAgentPanel = ({ className }: { className?: string }) => {
           )}
 
           {pendingApprovals.map((approval) => (
-            <AgentApprovalCard approval={approval} key={approval.id} />
+            <AgentApprovalCard key={approval.id} approval={approval} />
           ))}
           <AgentExecutionRequests />
 
-          {visibleChangeSets.map((changeSet) => (
-            <article
-              className="rounded-xl border border-primary/25 bg-primary/5 p-3"
-              data-status={changeSet.status}
-              data-testid="agent-change-set"
-              key={changeSet.id}
-            >
-              <div className="flex items-start gap-2">
-                <Undo2 className="mt-0.5 size-4 text-primary" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium">{t("agentControl.changeSet.title")}</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    {t("agentControl.changeSet.summary", {
-                      count: changeSet.revision,
-                      status: t(`agentControl.changeSet.status.${changeSet.status}`),
-                    })}
-                  </p>
-                  {changeSet.status === "ready" && (
-                    <div className="mt-3 flex gap-2">
-                      <Button
-                        data-testid="agent-change-set-apply"
-                        size="sm"
-                        onClick={() => void applyChangeSet(changeSet.id, changeSet.baseVersion)}
-                      >
-                        {t("agentControl.changeSet.apply")}
-                      </Button>
-                      <Button
-                        data-testid="agent-change-set-reject"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void rejectChangeSet(changeSet.id)}
-                      >
-                        {t("agentControl.changeSet.reject")}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+          {visibleChangeSets.map((changeSet) => {
+            const handleApplyChanges = () =>
+              void applyChangeSet(changeSet.id, changeSet.baseVersion);
+            const handleRejectChanges = () => void rejectChangeSet(changeSet.id);
 
-          {(visibleRuntimeEvents.length > 0 || recentActions.length > 0) && (
-            <div className="space-y-1.5 border-t border-border pt-3" data-testid="agent-activity">
-              <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                <Clock3 className="size-3" />
-                {t("agentControl.activity.title")}
-              </p>
-              {visibleRuntimeEvents.map((envelope) => {
-                const runtimeEvent = envelope.event;
-                if (runtimeEvent.type !== "diagnostic" && runtimeEvent.type !== "terminal") {
-                  return null;
-                }
-                const failed =
-                  runtimeEvent.type === "diagnostic"
-                    ? runtimeEvent.level === "error"
-                    : runtimeEvent.status !== "completed" && runtimeEvent.status !== "cancelled";
-
-                return (
-                  <div
-                    className="grid grid-cols-[1rem_minmax(0,1fr)] gap-2 rounded-lg bg-muted/35 px-2 py-2 text-xs"
-                    key={`${envelope.runId}:${envelope.sequence}`}
-                  >
-                    {failed ? (
-                      <AlertCircle className="mt-0.5 size-3.5 text-destructive" />
-                    ) : (
-                      <CheckCircle2 className="mt-0.5 size-3.5 text-success" />
+            return (
+              <article
+                key={changeSet.id}
+                className="rounded-xl border border-primary/25 bg-primary/5 p-3"
+                data-status={changeSet.status}
+                data-testid="agent-change-set"
+              >
+                <div className="flex items-start gap-2">
+                  <Undo2 className="mt-0.5 size-4 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium">{t("agentControl.changeSet.title")}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {t("agentControl.changeSet.summary", {
+                        count: changeSet.revision,
+                        status: t(`agentControl.changeSet.status.${changeSet.status}`),
+                      })}
+                    </p>
+                    {changeSet.status === "ready" && (
+                      <div className="mt-3 flex gap-2">
+                        <Button
+                          data-testid="agent-change-set-apply"
+                          size="sm"
+                          onClick={handleApplyChanges}
+                        >
+                          {t("agentControl.changeSet.apply")}
+                        </Button>
+                        <Button
+                          data-testid="agent-change-set-reject"
+                          size="sm"
+                          variant="outline"
+                          onClick={handleRejectChanges}
+                        >
+                          {t("agentControl.changeSet.reject")}
+                        </Button>
+                      </div>
                     )}
-                    <div className="min-w-0">
-                      <p className="truncate text-[11px] font-medium">
-                        {runtimeEvent.type === "diagnostic"
-                          ? runtimeEvent.code
-                          : t(`agentControl.status.${runtimeEvent.status}`)}
-                      </p>
-                      {runtimeEvent.type === "diagnostic" && (
-                        <p className="mt-0.5 break-words text-[10px] leading-4 text-muted-foreground">
-                          {runtimeEvent.message}
-                        </p>
-                      )}
-                    </div>
                   </div>
-                );
-              })}
-              {recentActions.map((action) => (
-                <div
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs"
-                  data-status={action.status}
-                  data-testid="agent-action"
-                  key={action.id}
-                >
-                  {action.status === "succeeded" || action.status === "replayed" ? (
-                    <CheckCircle2 className="size-3.5 text-success" />
-                  ) : action.status === "failed" ? (
-                    <AlertCircle className="size-3.5 text-destructive" />
-                  ) : (
-                    <LoaderCircle className="size-3.5 animate-spin text-primary motion-reduce:animate-none" />
-                  )}
-                  <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
-                    {action.toolName}
-                    {action.status === "failed" &&
-                      action.result?.retry != null &&
-                      typeof action.result.retry === "object" &&
-                      "message" in action.result.retry &&
-                      typeof action.result.retry.message === "string" && (
-                        <span className="block whitespace-normal break-words text-destructive">
-                          {action.result.retry.message}
-                        </span>
-                      )}
-                  </span>
-                  <span className="text-[10px] text-muted-foreground">
-                    {t(`agentControl.actionStatus.${action.status}`)}
-                  </span>
                 </div>
-              ))}
-            </div>
-          )}
+              </article>
+            );
+          })}
+
+          <AgentActivityLog agentPanel={agentPanel} />
           {messages.length === 0 &&
             recentActions.length === 0 &&
             visibleRuntimeEvents.length === 0 &&
@@ -440,7 +311,7 @@ export const GlobalAgentPanel = ({ className }: { className?: string }) => {
           disabled={disabled}
           placeholder={t("agentControl.composer.placeholder")}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={handleDraftChange}
           onKeyDown={handleKeyDown}
         />
         <div className="flex items-center gap-2">
@@ -448,7 +319,7 @@ export const GlobalAgentPanel = ({ className }: { className?: string }) => {
             {t("agentControl.composer.shortcut")}
           </span>
           {isRunning ? (
-            <Button type="button" variant="outline" onClick={() => void stop()}>
+            <Button type="button" variant="outline" onClick={handleStop}>
               <Square className="size-3.5 fill-current" />
               {t("agentControl.composer.stop")}
             </Button>

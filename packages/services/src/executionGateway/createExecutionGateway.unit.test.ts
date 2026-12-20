@@ -58,8 +58,10 @@ describe("execution gateway request recovery", () => {
       throw new Error("lost response");
     };
     const input = { requestId, pipelineId: "pipeline", expectedRevision: 2, inputs: {} };
-    expect((await fixture.gateway.submitPipeline(input)).isErr()).toBe(true);
-    expect((await fixture.gateway.submitPipeline(input)).isOk()).toBe(true);
+    const submitPipelineResult = await fixture.gateway.submitPipeline(input);
+    expect(submitPipelineResult.isErr()).toBe(true);
+    const retryResult = await fixture.gateway.submitPipeline(input);
+    expect(retryResult.isOk()).toBe(true);
     expect(fixture.calls.filter((call) => call.method === "POST")).toHaveLength(1);
   });
 
@@ -71,9 +73,11 @@ describe("execution gateway request recovery", () => {
       return undefined;
     };
     const input = { requestId, pipelineId: "pipeline", expectedRevision: 2, inputs: {} };
-    expect((await fixture.gateway.submitPipeline(input)).isErr()).toBe(true);
+    const submitPipelineResult = await fixture.gateway.submitPipeline(input);
+    expect(submitPipelineResult.isErr()).toBe(true);
     fixture.hooks.before = undefined;
-    expect((await fixture.gateway.submitPipeline(input)).isOk()).toBe(true);
+    const retryResult = await fixture.gateway.submitPipeline(input);
+    expect(retryResult.isOk()).toBe(true);
     const posts = fixture.calls.filter((call) => call.method === "POST");
     expect(posts).toHaveLength(2);
     expect(posts[1]!.body).toEqual(posts[0]!.body);

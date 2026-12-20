@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useWorkspaceData } from "./useWorkspaceData";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
@@ -5,46 +6,51 @@ import { PipelineWorkspace } from "./PipelineWorkspace";
 import { OperationEditor } from "./OperationEditor";
 import { RunPanel } from "./RunPanel";
 export const ExecutionWorkspacePageContent = () => {
+  const { t } = useTranslation();
+
   const { state, store, readiness, busy } = useWorkspaceData();
-  const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleRetry: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void readiness.query.refetch();
-  const handleClick3: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleDismissError: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     store.getState().patch({ error: null });
 
   return (
     <main className="flex h-full min-h-0 min-w-0 flex-col bg-background text-foreground">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-7">
         <div>
-          <h1 className="text-xl font-semibold">执行工作台</h1>
-          <p className="text-sm text-muted-foreground">定义流程，审阅运行，再核对真实交付。</p>
+          <h1 className="text-xl font-semibold">{t("executionUi.executionWorkspace")}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t("executionUi.defineAPipelineReviewARunAnd")}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">
             {readiness.query.isLoading
-              ? "连接服务…"
+              ? t("executionUi.connecting")
               : readiness.result?.status === "ready"
-                ? `v2 已就绪 · ${readiness.result.mode}`
-                : "服务未就绪"}
+                ? t("executionUi.v2Ready", { mode: readiness.result.mode })
+                : t("executionUi.serviceUnavailable")}
           </span>
-          <Button size="sm" variant="ghost" onClick={handleClick1}>
-            检查连接
+          <Button size="sm" variant="ghost" onClick={handleRetry}>
+            {t("executionUi.checkConnection")}
           </Button>
         </div>
-        <nav aria-label="执行工作台区域" className="flex w-full gap-2">
+        <nav aria-label={t("executionUi.executionWorkspaceSections")} className="flex w-full gap-2">
           {[
-            { id: "pipeline", label: "Pipeline 与 Canvas" },
+            { id: "pipeline", label: t("executionUi.pipelineAndCanvas") },
             { id: "operations", label: "Operations" },
-            { id: "run", label: "运行与交付" },
+            { id: "run", label: t("executionUi.runsAndDelivery") },
           ].map((tab) => {
-            const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
-              store.getState().patch({ tab: tab.id as typeof state.tab });
+            const handleTabChange: NonNullable<
+              React.ComponentProps<typeof Button>["onClick"]
+            > = () => store.getState().patch({ tab: tab.id as typeof state.tab });
 
             return (
               <Button
                 key={tab.id}
                 size="sm"
                 variant={state.tab === tab.id ? "secondary" : "ghost"}
-                onClick={handleClick2}
+                onClick={handleTabChange}
               >
                 {tab.label}
               </Button>
@@ -56,10 +62,11 @@ export const ExecutionWorkspacePageContent = () => {
         {readiness.query.error && (
           <Card className="p-4" variant="surface">
             <p className="text-sm text-destructive" role="alert">
-              无法连接执行服务：{readiness.query.error.message}
+              {t("executionUi.couldNotConnectToTheExecutionService")}
+              {readiness.query.error.message}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              请检查 App 凭据、服务地址和 API v2 就绪状态。不会回退旧执行 API。
+              {t("executionUi.checkTheAppCredentialServiceUrlAnd")}
             </p>
           </Card>
         )}
@@ -70,11 +77,11 @@ export const ExecutionWorkspacePageContent = () => {
             </p>
             {/revision|conflict|409|修订/i.test(state.error) && (
               <p className="mt-2 text-sm">
-                服务端修订已改变。请保留当前修改，重新加载比较后再保存；不会覆盖他人的修订。
+                {t("executionUi.theServerRevisionChangedKeepYourEdits")}
               </p>
             )}
-            <Button size="sm" variant="ghost" onClick={handleClick3}>
-              关闭提示
+            <Button size="sm" variant="ghost" onClick={handleDismissError}>
+              {t("executionUi.dismiss")}
             </Button>
           </Card>
         )}

@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@repo/ui/dialog";
-import { useSidebarStore } from "@/store/sidebarStore";
+import { useSidebarStore } from "@repo/views/store/sidebarStore";
 import {
   PipelineCreationWorkspace,
   type PipelineCreationWorkspaceProps,

@@ -1,24 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { PipelineDetailPage } from "./PipelineDetailPage";
 
-const meta: Meta = {
+const meta = {
   title: "Pages/PipelineDetailPage",
-  parameters: {
-    docs: {
-      description: {
-        component:
-          "This page reads pipelineId via props and uses Refine data hooks. View it in the running app at /pipelines/:pipelineId.",
-      },
-    },
-  },
-  render: () => (
-    <div className="p-8 text-sm text-muted-foreground">
-      This page component requires a live TanStack Router + Refine context to render. Please view it
-      in the running app.
-    </div>
-  ),
-};
+  component: PipelineDetailPage,
+  parameters: { layout: "fullscreen" },
+} satisfies Meta<typeof PipelineDetailPage>;
 
 export default meta;
-type Story = StoryObj;
-
-export const Default: Story = {};
+type Story = StoryObj<typeof meta>;
+export const Default: Story = { args: { pipelineId: "story-pipeline" } };

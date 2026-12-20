@@ -1,3 +1,4 @@
+import { ChoiceSelect } from "@repo/ui/select";
 import { ListChecks } from "lucide-react";
 import type { ChangeEvent, SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,10 +40,15 @@ export const DecisionNode = ({ id, data, selected }: DecisionNodeProps) => {
     data.selectMode === "multi"
       ? t("nodes.decision.modeMulti", { defaultValue: "Multiple choice" })
       : t("nodes.decision.modeSingle", { defaultValue: "Single choice" });
-  const handleModeChange = (event: ChangeEvent<HTMLSelectElement>) =>
-    updateNodeData(id, { selectMode: event.target.value as DecisionNodeData["selectMode"] });
+  const handleModeChange = (selectMode: DecisionNodeData["selectMode"]) =>
+    updateNodeData(id, { selectMode });
   const handleInstructionChange = (event: ChangeEvent<HTMLTextAreaElement>) =>
     updateNodeData(id, { instruction: event.target.value });
+
+  const handleLabelChange: NonNullable<React.ComponentProps<typeof NodeCard>["onLabelChange"]> = (
+    label,
+  ) => updateNodeData(id, { label });
+  const handleInteraction = stopCanvasInteraction;
 
   return (
     <NodeCard
@@ -51,11 +57,11 @@ export const DecisionNode = ({ id, data, selected }: DecisionNodeProps) => {
       actions={nodeCardActions}
       bodyClassName="space-y-2"
       compact={nodeCardMode === "compact"}
-      detail={modeLabel}
       description={
         data.description ??
         t("nodes.decision.description", { defaultValue: "Pause for a human decision" })
       }
+      detail={modeLabel}
       dimmed={dimmed}
       icon={ListChecks}
       label={data.label}
@@ -72,23 +78,26 @@ export const DecisionNode = ({ id, data, selected }: DecisionNodeProps) => {
       runStatus={runStatus}
       selected={selected}
       theme="amber"
-      onLabelChange={(label) => updateNodeData(id, { label })}
+      onLabelChange={handleLabelChange}
     >
-      <select
+      <ChoiceSelect
         aria-label={t("nodes.decision.modeLabel", { defaultValue: "Decision mode" })}
         className="nodrag nopan h-7 w-full rounded-md border border-border bg-surface-2 px-2 text-[10px] text-foreground outline-none focus:border-ring"
+        options={[
+          {
+            value: "single",
+            label: t("nodes.decision.modeSingle", { defaultValue: "Single choice" }),
+          },
+          {
+            value: "multi",
+            label: t("nodes.decision.modeMulti", { defaultValue: "Multiple choice" }),
+          },
+        ]}
         value={data.selectMode}
-        onChange={handleModeChange}
-        onClick={stopCanvasInteraction}
-        onPointerDown={stopCanvasInteraction}
-      >
-        <option value="single">
-          {t("nodes.decision.modeSingle", { defaultValue: "Single choice" })}
-        </option>
-        <option value="multi">
-          {t("nodes.decision.modeMulti", { defaultValue: "Multiple choice" })}
-        </option>
-      </select>
+        onClick={handleInteraction}
+        onPointerDown={handleInteraction}
+        onValueChange={handleModeChange}
+      />
       <Textarea
         className="nodrag nopan min-h-[52px] resize-none rounded-md border-none bg-surface-2 px-1.5 py-1 text-[10px] text-muted-foreground/85 shadow-none focus:outline-none focus:ring-1 focus:ring-border"
         placeholder={t("nodes.decision.instructionPlaceholder", {
@@ -97,9 +106,9 @@ export const DecisionNode = ({ id, data, selected }: DecisionNodeProps) => {
         rows={2}
         value={data.instruction ?? ""}
         onChange={handleInstructionChange}
-        onClick={stopCanvasInteraction}
-        onKeyDown={stopCanvasInteraction}
-        onPointerDown={stopCanvasInteraction}
+        onClick={handleInteraction}
+        onKeyDown={handleInteraction}
+        onPointerDown={handleInteraction}
       />
     </NodeCard>
   );

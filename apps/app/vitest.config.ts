@@ -1,23 +1,17 @@
 import { defineConfig } from "vitest/config";
 import viteReact from "@vitejs/plugin-react";
-import viteTsConfigPaths from "vite-tsconfig-paths";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [
-    viteTsConfigPaths({
-      projects: ["./tsconfig.json"],
-    }),
-    tailwindcss(),
-    viteReact(),
-  ],
+  resolve: { tsconfigPaths: true },
+  plugins: [tailwindcss(), viteReact()],
   test: {
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
       "../../packages/views/src/**/*.{test,spec}.{ts,tsx}",
     ],
     environment: "jsdom",
-    setupFiles: ["./src/test/setup.ts"],
+    setupFiles: ["../../packages/views/src/test/browserEnvironment.ts", "./src/test/setup.ts"],
     globals: true,
     exclude: [
       "node_modules/",

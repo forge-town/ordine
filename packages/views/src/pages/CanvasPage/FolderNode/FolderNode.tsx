@@ -85,8 +85,8 @@ export const FolderNode = ({ id, data, selected }: FolderNodeProps) => {
         actions={nodeCardActions}
         bodyClassName="space-y-2"
         compact={nodeCardMode === "compact"}
-        detail={data.disclosureMode ?? t("canvas.nodeTypes.folder.label")}
         description={t("canvas.nodeTypes.folder.label")}
+        detail={data.disclosureMode ?? t("canvas.nodeTypes.folder.label")}
         dimmed={dimmed}
         icon={Folder}
         label={data.label}

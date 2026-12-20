@@ -282,3 +282,23 @@ describe("execution authentication boundary", () => {
     expect((await response.json()).error.code).toBe("EXECUTION_AUTH_CONFIG_INVALID");
   });
 });
+
+describe("native desktop origin", () => {
+  const origin = "tauri://localhost";
+  it("accepts the exact native origin only with a desktop credential", async () => {
+    const app = createApp({ mode: "desktop", audience: "app", allowedOrigins: [origin] });
+    const version = { "X-Ordine-Api-Version": "2", Origin: origin };
+    const desktopHeaders = { ...version, "X-Desktop-Token": token };
+    const endpoint = "/api/v2/principal";
+    expect((await app.request(endpoint, { headers: desktopHeaders })).status).toBe(200);
+    expect((await app.request(endpoint, { headers: version })).status).toBe(401);
+    expect(
+      (await app.request(endpoint, { headers: { ...desktopHeaders, Origin: "tauri://other" } }))
+        .status,
+    ).toBe(403);
+  });
+  it("keeps native origins out of service mode and rejects other custom origins", () => {
+    expect(() => createApp({ allowedOrigins: [origin] })).toThrow();
+    expect(() => createApp({ mode: "desktop", allowedOrigins: ["tauri://other"] })).toThrow();
+  });
+});

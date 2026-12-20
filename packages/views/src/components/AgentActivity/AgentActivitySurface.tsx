@@ -17,8 +17,9 @@ import { useAgentActivity } from "./useAgentActivity";
 export type AgentActivityVariant = "bar" | "panel" | "inline" | "console";
 
 const formatElapsed = (milliseconds: number): string => {
-  const seconds = Math.floor(milliseconds / 1_000);
+  const seconds = Math.floor(milliseconds / 1000);
   const minutes = Math.floor(seconds / 60);
+
   return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
@@ -46,6 +47,8 @@ export const AgentActivitySurface = ({
     activity.status ?? "",
   );
 
+  const handleCancel = () => runPlatformAction(activity.cancel, () => undefined);
+
   return (
     <section
       className={cn(
@@ -56,8 +59,8 @@ export const AgentActivitySurface = ({
         variant === "console" && "rounded-md bg-black/80 p-3 font-mono text-[11px] text-white/80",
         className,
       )}
-      data-testid={`agent-activity-${variant}`}
       data-run-id={runId}
+      data-testid={`agent-activity-${variant}`}
     >
       <div className={cn("flex min-w-0 flex-1 items-center gap-2", variant === "panel" && "mb-2")}>
         {activity.connection === "streaming" || activity.connection === "polling" ? (
@@ -98,63 +101,62 @@ export const AgentActivitySurface = ({
           )}
           {activity.artifacts.length > 0 && (
             <div className="mt-2 space-y-1">
-              {activity.artifacts.map((artifact) => (
-                <div key={artifact.id} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{artifact.label}</span>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {artifact.openModes.includes("open") &&
-                    artifact.localPath &&
-                    platform.openPath ? (
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Open ${artifact.label}`}
-                        className="rounded px-1.5 py-0.5"
-                        title="Open artifact"
-                        onClick={() =>
-                          runPlatformAction(
-                            () => platform.openPath!(artifact.localPath!),
-                            () => recordAgentActivityArtifactOpenFailure(runId, platform),
-                          )
-                        }
-                      >
-                        <ExternalLink className="size-3" />
-                      </Button>
-                    ) : null}
-                    {artifact.openModes.includes("copy_path") &&
-                    (artifact.localPath || artifact.remotePath) ? (
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Copy ${artifact.label} path`}
-                        className="rounded px-1.5 py-0.5"
-                        title={artifact.remotePath ? "Remote artifact: copy path" : "Copy path"}
-                        onClick={() => {
-                          const path = artifact.localPath ?? artifact.remotePath;
-                          if (!path) return;
-                          runPlatformAction(
-                            () => platform.copyText(path),
-                            () => recordAgentActivityArtifactOpenFailure(runId, platform),
-                          );
-                        }}
-                      >
-                        <Copy className="size-3" />
-                      </Button>
-                    ) : null}
+              {activity.artifacts.map((artifact) => {
+                const handleOpenArtifact = () =>
+                  runPlatformAction(
+                    () => platform.openPath!(artifact.localPath!),
+                    () => recordAgentActivityArtifactOpenFailure(runId, platform),
+                  );
+                const handleCopyArtifactPath = () => {
+                  const path = artifact.localPath ?? artifact.remotePath;
+                  if (!path) return;
+                  runPlatformAction(
+                    () => platform.copyText(path),
+                    () => recordAgentActivityArtifactOpenFailure(runId, platform),
+                  );
+                };
+
+                return (
+                  <div key={artifact.id} className="flex items-center justify-between gap-2">
+                    <span className="truncate">{artifact.label}</span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      {artifact.openModes.includes("open") &&
+                      artifact.localPath &&
+                      platform.openPath ? (
+                        <Button
+                          aria-label={`Open ${artifact.label}`}
+                          className="rounded px-1.5 py-0.5"
+                          size="icon-xs"
+                          title="Open artifact"
+                          variant="ghost"
+                          onClick={handleOpenArtifact}
+                        >
+                          <ExternalLink className="size-3" />
+                        </Button>
+                      ) : null}
+                      {artifact.openModes.includes("copy_path") &&
+                      (artifact.localPath || artifact.remotePath) ? (
+                        <Button
+                          aria-label={`Copy ${artifact.label} path`}
+                          className="rounded px-1.5 py-0.5"
+                          size="icon-xs"
+                          title={artifact.remotePath ? "Remote artifact: copy path" : "Copy path"}
+                          variant="ghost"
+                          onClick={handleCopyArtifactPath}
+                        >
+                          <Copy className="size-3" />
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </>
       )}
       {!terminal && activity.canCancel && variant !== "inline" && (
-        <Button
-          variant="outline"
-          size="xs"
-          className="mt-2 text-[11px]"
-          onClick={() => runPlatformAction(activity.cancel, () => undefined)}
-        >
+        <Button className="mt-2 text-[11px]" size="xs" variant="outline" onClick={handleCancel}>
           <Square className="size-3" /> Cancel
         </Button>
       )}

@@ -1,3 +1,4 @@
+import { Input } from "@repo/ui/input";
 import { cn } from "@repo/ui/lib/utils";
 import type { NodeRunStatus } from "@repo/schemas";
 import { memo, useState } from "react";
@@ -58,13 +59,13 @@ export const NodeCardFrame = memo(
 
     return (
       <div
-        data-slot="card"
         className={cn(
           "relative overflow-hidden rounded-xl bg-surface shadow-soft ring-1 ring-border transition-all duration-150",
           selected && "shadow-float ring-2 ring-foreground/40",
           !selected && "hover:shadow-float hover:ring-border-strong",
           dimmed && "opacity-45",
         )}
+        data-slot="card"
         data-testid="canvas-v2-node-card"
       >
         <div
@@ -83,7 +84,8 @@ export const NodeCardFrame = memo(
                 >
                   {label || " "}
                 </span>
-                <input
+                <Input
+                  unstyled
                   aria-label={translate("canvas.nodeLabel")}
                   className={cn(
                     "nodrag nopan absolute inset-0 h-full w-full min-w-0 max-w-full truncate border-0 bg-transparent p-0 text-[12px] font-semibold leading-tight focus:outline-none",

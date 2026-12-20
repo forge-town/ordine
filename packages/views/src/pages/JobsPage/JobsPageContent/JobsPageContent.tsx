@@ -168,8 +168,9 @@ export const JobsPageContent = () => {
               ["calendar", CalendarDays],
             ] as const
           ).map(([candidate, IconComponent]) => (
-            <button
+            <Button
               key={candidate}
+              unstyled
               className={cn(
                 "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 view === candidate
@@ -182,7 +183,7 @@ export const JobsPageContent = () => {
             >
               <IconComponent className="size-3.5" />
               {t(`jobs.views.${candidate}`)}
-            </button>
+            </Button>
           ))}
         </div>
         {view === "list" ? (
@@ -197,7 +198,7 @@ export const JobsPageContent = () => {
                   onClick={() => handleStatusFilterButtonClick(filter)}
                 >
                   {filter === "Cancelled"
-                    ? t("jobs.filters.cancelled", "已取消")
+                    ? t("jobs.filters.cancelled", t("executionUi.cancelled"))
                     : t(FILTER_LABEL_KEYS[filter])}
                 </Chip>
               ))}
@@ -219,9 +220,9 @@ export const JobsPageContent = () => {
             className="space-y-3 rounded-lg border border-destructive/30 p-4 text-sm"
             role="alert"
           >
-            <p>{jobsQuery.error?.message ?? "无法读取执行任务"}</p>
+            <p>{jobsQuery.error?.message ?? t("executionUi.couldNotLoadJobs")}</p>
             <Button size="sm" variant="outline" onClick={handleJobsChanged}>
-              重新加载
+              {t("executionUi.reload")}
             </Button>
           </div>
         ) : view === "list" ? (

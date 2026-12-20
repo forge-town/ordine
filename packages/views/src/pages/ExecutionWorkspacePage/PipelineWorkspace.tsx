@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
 import { useWorkspaceData } from "./useWorkspaceData";
@@ -9,40 +10,43 @@ import { NodeInspector } from "./NodeInspector";
 import { BindingsEditor } from "./BindingsEditor";
 import { useSavePipeline } from "./useSavePipeline";
 export const PipelineWorkspace = () => {
+  const { t } = useTranslation();
+
   const { pipeline, pipelines, edit, store, state, act, busy } = useWorkspaceData();
   const save = useSavePipeline();
-  const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
+  const handleCreatePipeline: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
     if (state.dirty) {
-      store.getState().patch({ error: "当前有未保存修改，请先保存或放弃修改。" });
+      store.getState().patch({ error: t("executionUi.saveOrDiscardYourPendingEditsFirst") });
 
       return;
     }
     store.getState().edit(newPipeline());
   };
-  const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleRefresh: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void pipelines.query.refetch();
-  const handleClick4: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
+  const handleDiscard: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
     if (!pipeline) return;
 
     const saved = pipelines.result.data.find((entry) => entry.id === pipeline.id);
     if (saved) store.getState().choosePipeline(structuredClone(saved));
   };
-  const handleClick5: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
+  const handleSave: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
     if (!pipeline) return;
 
-    return void act("保存 Pipeline", () => save(pipeline));
+    return void act(t("executionUi.savePipeline"), () => save(pipeline));
   };
-  const handleClick6: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleConfigureRun: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     store.getState().patch({ tab: "run" });
-  const handleChange7: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (name) =>
-    edit((current) => ({ ...current, name }));
-  const handleChange8: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+  const handleNameChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+    name,
+  ) => edit((current) => ({ ...current, name }));
+  const handleDescriptionChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
     description,
   ) => edit((current) => ({ ...current, description }));
-  const handleChange9: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+  const handleContextChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
     sharedContext,
   ) => edit((current) => ({ ...current, sharedContext }));
-  const handleChange10: NonNullable<React.ComponentProps<typeof PortsEditor>["onChange"]> = (
+  const handleInputsChange: NonNullable<React.ComponentProps<typeof PortsEditor>["onChange"]> = (
     inputs,
   ) =>
     edit((current) => ({
@@ -62,33 +66,35 @@ export const PipelineWorkspace = () => {
       <Card className="p-4" variant="surface">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold">Pipelines</h2>
-          <Button size="sm" variant="ghost" onClick={handleClick2}>
-            刷新列表
+          <Button size="sm" variant="ghost" onClick={handleRefresh}>
+            {t("executionUi.refreshList")}
           </Button>
-          <Button disabled={busy} size="sm" onClick={handleClick1}>
-            新建 Pipeline
+          <Button disabled={busy} size="sm" onClick={handleCreatePipeline}>
+            {t("executionUi.newPipeline")}
           </Button>
         </div>
         {pipelines.query.isLoading && (
           <p className="mt-3 text-sm" role="status">
-            正在加载 Pipelines…
+            {t("executionUi.loadingPipelines")}
           </p>
         )}
         {pipelines.query.error && (
           <p className="mt-3 text-sm text-destructive" role="alert">
             {pipelines.query.error.message}
-            <Button variant="ghost" onClick={handleClick2}>
-              重新加载
+            <Button variant="ghost" onClick={handleRefresh}>
+              {t("executionUi.reload")}
             </Button>
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           {pipelines.result.data.map((entry) => {
-            const handleClick3: NonNullable<
+            const handleSelectPipeline: NonNullable<
               React.ComponentProps<typeof Button>["onClick"]
             > = () => {
               if (state.dirty) {
-                store.getState().patch({ error: "当前有未保存修改，请先保存或放弃修改。" });
+                store
+                  .getState()
+                  .patch({ error: t("executionUi.saveOrDiscardYourPendingEditsFirst") });
 
                 return;
               }
@@ -100,7 +106,7 @@ export const PipelineWorkspace = () => {
                 key={entry.id}
                 disabled={busy}
                 variant={pipeline?.id === entry.id ? "secondary" : "outline"}
-                onClick={handleClick3}
+                onClick={handleSelectPipeline}
               >
                 {entry.name} · r{entry.revision}
               </Button>
@@ -109,7 +115,7 @@ export const PipelineWorkspace = () => {
         </div>
         {pipelines.result.data.length === 0 && !pipelines.query.isLoading && (
           <p className="mt-3 text-sm text-muted-foreground">
-            尚无 Pipeline。创建后添加 Operation 节点和端口绑定。
+            {t("executionUi.noPipelinesYetCreateAPipelineThen")}
           </p>
         )}
       </Card>
@@ -118,38 +124,53 @@ export const PipelineWorkspace = () => {
           <Card className="space-y-4 p-5" variant="surface">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">{pipeline.name || "未命名 Pipeline"}</h2>
+                <h2 className="text-lg font-semibold">
+                  {pipeline.name || t("executionUi.untitledPipeline")}
+                </h2>
                 <p className="text-xs text-muted-foreground">
-                  {state.dirty ? "有未保存修改" : `已保存修订 r${pipeline.revision}`} · 执行协议 v2
+                  {state.dirty
+                    ? t("executionUi.unsavedChanges")
+                    : t("executionUi.savedRevisionR", { revision: pipeline.revision })}{" "}
+                  {t("executionUi.executionProtocolV2")}
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button disabled={busy || !state.dirty} variant="outline" onClick={handleClick4}>
-                  放弃修改
+                <Button disabled={busy || !state.dirty} variant="outline" onClick={handleDiscard}>
+                  {t("executionUi.discardEdits")}
                 </Button>
-                <Button disabled={busy || pipeline.graph.nodes.length === 0} onClick={handleClick5}>
-                  保存 Pipeline
+                <Button disabled={busy || pipeline.graph.nodes.length === 0} onClick={handleSave}>
+                  {t("executionUi.savePipeline")}
                 </Button>
                 <Button
                   disabled={busy || pipeline.graph.nodes.length === 0}
                   variant="outline"
-                  onClick={handleClick6}
+                  onClick={handleConfigureRun}
                 >
-                  配置运行
+                  {t("executionUi.configureRun")}
                 </Button>
               </div>
             </div>
             <fieldset className="space-y-3" disabled={busy}>
-              <TextField label="Pipeline 名称" value={pipeline.name} onChange={handleChange7} />
-              <TextField label="说明" value={pipeline.description} onChange={handleChange8} />
+              <TextField
+                label={t("executionUi.pipelineName")}
+                value={pipeline.name}
+                onChange={handleNameChange}
+              />
+              <TextField
+                label={t("executionUi.descriptionLabel")}
+                value={pipeline.description}
+                onChange={handleDescriptionChange}
+              />
               <details>
-                <summary className="cursor-pointer text-sm">共享上下文</summary>
+                <summary className="cursor-pointer text-sm">
+                  {t("executionUi.sharedContext")}
+                </summary>
                 <div className="pt-3">
                   <TextField
                     multiline
-                    label="传给各节点的共享上下文"
+                    label={t("executionUi.contextPassedToEveryNode")}
                     value={pipeline.sharedContext}
-                    onChange={handleChange9}
+                    onChange={handleContextChange}
                   />
                 </div>
               </details>
@@ -161,17 +182,17 @@ export const PipelineWorkspace = () => {
           </div>
           <Card className="p-5" variant="surface">
             <PortsEditor
-              label="Pipeline 输入端口"
+              label={t("executionUi.pipelineInputPorts")}
               ports={pipeline.graph.inputs}
-              onChange={handleChange10}
+              onChange={handleInputsChange}
             />
           </Card>
           <BindingsEditor />
           {pipeline.editor.groups.length > 0 && (
             <Card className="space-y-3 p-5" variant="surface">
-              <h2 className="font-semibold">视觉分组</h2>
+              <h2 className="font-semibold">{t("executionUi.visualGroups")}</h2>
               {pipeline.editor.groups.map((group) => {
-                const handleChange11: NonNullable<
+                const handleGroupLabelChange: NonNullable<
                   React.ComponentProps<typeof TextField>["onChange"]
                 > = (label) =>
                   edit((current) => ({
@@ -183,7 +204,7 @@ export const PipelineWorkspace = () => {
                       ),
                     },
                   }));
-                const handleClick12: NonNullable<
+                const handleDeleteGroup: NonNullable<
                   React.ComponentProps<typeof Button>["onClick"]
                 > = () =>
                   edit((current) => ({
@@ -197,10 +218,14 @@ export const PipelineWorkspace = () => {
                 return (
                   <div key={group.id} className="flex items-end gap-3">
                     <div className="min-w-0 flex-1">
-                      <TextField label="分组名称" value={group.label} onChange={handleChange11} />
+                      <TextField
+                        label={t("executionUi.groupName")}
+                        value={group.label}
+                        onChange={handleGroupLabelChange}
+                      />
                     </div>
-                    <Button variant="ghost" onClick={handleClick12}>
-                      删除分组
+                    <Button variant="ghost" onClick={handleDeleteGroup}>
+                      {t("executionUi.deleteGroup")}
                     </Button>
                   </div>
                 );

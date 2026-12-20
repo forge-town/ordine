@@ -67,7 +67,8 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
       className="group relative min-h-64 overflow-hidden p-4 focus-within:ring-2 focus-within:ring-ring"
       variant="surface"
     >
-      <button
+      <Button
+        unstyled
         aria-label={t("pipelines.openPipeline", { name: pipeline.name })}
         className="absolute inset-0 z-0 cursor-pointer"
         type="button"

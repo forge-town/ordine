@@ -119,6 +119,8 @@
     }
   },
   "schedule": {
+    "reviewInputs": "请在画布确认输入并审批运行，定时任务参数不会自动带入。",
+    "runInCanvas": "去画布运行",
     "title": "定时任务",
     "subtitle": "按计划自动运行流水线",
     "emptyTitle": "还没有定时任务",
@@ -790,6 +792,10 @@
     "runStartFailed": "Pipeline 启动失败",
     "runStopFailed": "停止 Pipeline 失败",
     "runStopped": "Pipeline 已停止",
+    "runDetails": "运行详情",
+    "awaitingApproval": "等待确认",
+    "checkingSubmission": "确认提交结果…",
+    "loadingResults": "正在读取交付结果…",
     "stopRun": "停止运行",
     "stoppingRun": "正在停止",
     "runSubmitted": "Pipeline 已提交",
@@ -839,6 +845,7 @@
       "expanded": "展开卡片"
     },
     "componentPanel": {
+      "hint": "点击将组件放在画布中央，也可以直接拖入。",
       "searchLabel": "搜索组件",
       "searchPlaceholder": "搜索组件...",
       "categoryAriaLabel": "{{label}} 分类",
@@ -1155,6 +1162,13 @@
       "empty": "暂无 LLM 输出内容"
     },
     "runConsole": {
+      "history": "历史记录",
+      "latest": "最近一次执行 · 已发布版本 {{revision}}",
+      "empty": "暂无运行记录",
+      "historyError": "无法读取运行记录，请稍后重试。",
+      "correct": "请修正定义后重新运行。",
+      "saving": "正在保存并检查 Pipeline…",
+      "submitting": "正在提交运行请求…",
       "title": "控制台",
       "logs": "{{count}} 条日志",
       "loading": "加载中...",
@@ -1401,6 +1415,7 @@
     "title": "设置",
     "subtitle": "配置工作区默认项、自主性、通知与本地开发环境。",
     "language": "语言",
+    "storageFailed": "设置未保存，请检查本地存储权限和剩余空间。",
     "selectLanguage": "选择语言",
     "timezone": "时区",
     "general": {
