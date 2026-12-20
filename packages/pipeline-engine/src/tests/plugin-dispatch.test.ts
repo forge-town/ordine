@@ -14,7 +14,7 @@ import { pluginRegistry, definePlugin } from "@repo/plugin";
 import { z } from "zod/v4";
 import { pipelineEngine } from "../engine";
 import type { PipelineEngineDeps } from "../deps";
-import type { PipelineNode, PipelineEdge } from "../schemas";
+import type { PipelineNode, PipelineEdge } from "@repo/schemas";
 import type { PipelineOptions } from "../pipeline";
 import type { OperationInfo } from "../nodes/types";
 
@@ -59,12 +59,18 @@ const makeOpts = (
   deps: PipelineEngineDeps,
   extra: Partial<PipelineOptions> = {},
 ): PipelineOptions => ({
-  pipeline: { id: "test-pl", name: "Plugin Test Pipeline", nodes, edges },
+  pipeline: {
+    id: "test-pl",
+    name: "Plugin Test Pipeline",
+    description: "Plugin test pipeline description",
+    nodes,
+    edges,
+  },
   jobId: "job-plugin-test",
   operations: new Map(),
   deps,
+  lookupAgent: vi.fn().mockResolvedValue(null),
   lookupSkill: vi.fn().mockResolvedValue(null),
-  lookupBestPractice: vi.fn().mockResolvedValue(null),
   ...extra,
 });
 

@@ -1,6 +1,6 @@
 {
   "name": "@repo/agent",
-  "version": "0.0.2-preview.0",
+  "version": "0.0.2-preview.10",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -14,20 +14,26 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "lint": "oxlint --config ./.oxlintrc.json src/",
-    "quality": "bun run check-types && bun run lint"
+    "quality": "bun run check-types && bun run lint && bun run test",
+    "test": "vitest run"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.71",
+    "@anthropic-ai/claude-agent-sdk": "0.3.231",
     "@mastra/core": "1.27.0",
     "@mastra/observability": "^1.10.0",
-    "@mastra/pg": "^1.9.2",
+    "@mastra/pg": "1.9.3",
     "@repo/logger": "workspace:*",
+    "@repo/schemas": "workspace:*",
+    "json5": "^2.2.3",
     "neverthrow": "^8.2.0",
-    "pino": "^10.3.1",
+    "smol-toml": "^1.6.1",
+    "yaml": "^2.9.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@types/node": "^22.15.3",
     "typescript": "5.9.2",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.4"

@@ -1,12 +1,56 @@
 import { type Page, test as base, expect } from "@playwright/test";
 
+const mockAgentControlDisabledByDefault = async (page: Page) => {
+  await page.route("**/api/agent-threads**", async (route) => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    const headers = { "content-type": "application/json" };
+    if (pathname === "/api/agent-threads/capabilities" && request.method() === "GET") {
+      await route.fulfill({
+        body: JSON.stringify({
+          enabled: false,
+          runtimes: [],
+          toolContractVersion: 1,
+          toolCount: 22,
+        }),
+        headers,
+        status: 200,
+      });
+
+      return;
+    }
+    if (pathname === "/api/agent-threads" && request.method() === "GET") {
+      await route.fulfill({ body: "[]", headers, status: 200 });
+
+      return;
+    }
+    await route.fallback();
+  });
+};
+
 /**
  * Shared fixture that captures JS errors on every page navigation.
  * Replaces the duplicated "no uncaught JS errors" pattern across all test files.
  */
-export const test = base.extend<{ pageErrors: string[] }>({
+export const test = base.extend<{ agentControlFallback: void; pageErrors: string[] }>({
+  agentControlFallback: [
+    async ({ page }, use) => {
+      // Most UI specs do not boot the API sidecar. Agent Control specs register
+      // their richer route handlers after this fallback and therefore take precedence.
+      await mockAgentControlDisabledByDefault(page);
+      await use();
+    },
+    { auto: true },
+  ],
   pageErrors: async ({ page }, use) => {
     const errors: string[] = [];
+    await page.addInitScript(() => {
+      globalThis.localStorage.setItem("i18nextLng", "en");
+      globalThis.localStorage.setItem(
+        "ordine.theme",
+        JSON.stringify({ state: { preference: "light" }, version: 0 }),
+      );
+    });
     page.on("pageerror", (err) => errors.push(err.message));
     await use(errors);
   },
@@ -20,11 +64,17 @@ export const expectNoJSErrors = (errors: string[]) => {
 };
 
 /**
- * Navigate to a page and wait for it to be ready (network idle).
+ * Navigate to a page and wait for the document to be ready.
+ *
+ * The application keeps background queries alive, so `networkidle` is not a
+ * reliable readiness signal. Individual tests should wait for the UI state
+ * they need after this helper returns.
  */
 export const navigateAndWait = async (page: Page, path: string) => {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  // CI 上 vite dev 冷启动首次按需编译可能超过默认 5s 断言超时(首个测试必挂、
+  // 后续测试全过的典型 flake),这里单独放宽到 30s。
+  await expect(page.locator("body")).toBeVisible({ timeout: 30_000 });
 };
 
 /**
@@ -33,6 +83,27 @@ export const navigateAndWait = async (page: Page, path: string) => {
 export const expectNoErrorOverlay = async (page: Page) => {
   const errorOverlay = page.locator("vite-error-overlay");
   await expect(errorOverlay).toHaveCount(0);
+};
+
+export const getCanvasTitleInput = (page: Page) =>
+  page.getByRole("textbox", { name: "Pipeline title" });
+
+export const expectCanvasTitle = async (page: Page, title: string) => {
+  await expect(getCanvasTitleInput(page)).toHaveValue(title);
+};
+
+export const saveCanvas = async (page: Page) => {
+  await page
+    .getByTestId("canvas-top-chrome")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
+  await expect(page.getByText("Pipeline saved", { exact: true })).toBeVisible();
+};
+
+export const renameCanvasPipeline = async (page: Page, title: string) => {
+  await getCanvasTitleInput(page).fill(title);
+  await saveCanvas(page);
+  await expectCanvasTitle(page, title);
 };
 
 /**

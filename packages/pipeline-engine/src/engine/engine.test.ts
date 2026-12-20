@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { okAsync } from "neverthrow";
 import { pipelineEngine } from "../engine";
 import type { PipelineEngineDeps } from "../deps";
-import type { PipelineNode, PipelineEdge } from "../schemas";
+import type { PipelineNode, PipelineEdge } from "@repo/schemas";
 import type { PipelineOptions } from "../pipeline";
 import type { OperationInfo } from "../nodes/types";
 
@@ -55,18 +55,26 @@ const makeOpts = (
   deps: PipelineEngineDeps,
   extra: Partial<PipelineOptions> = {},
 ): PipelineOptions => ({
-  pipeline: { id: "p1", name: "Test Pipeline", nodes, edges },
+  pipeline: {
+    id: "p1",
+    name: "Test Pipeline",
+    description: "Test pipeline description",
+    sharedContext: "Test pipeline shared context",
+    nodes,
+    edges,
+  },
   jobId: "job-12345678",
   operations: new Map(),
   deps,
+  lookupAgent: vi.fn().mockResolvedValue(null),
   lookupSkill: vi.fn().mockResolvedValue(null),
-  lookupBestPractice: vi.fn().mockResolvedValue(null),
   ...extra,
 });
 
 const makeOp = (id: string, name: string, config: OperationInfo["config"]): OperationInfo => ({
   id,
   name,
+  description: `${name} description`,
   config,
 });
 
@@ -86,6 +94,61 @@ describe("executePipeline", () => {
     const edges = [makeEdge("a", "b"), makeEdge("b", "a")];
     const result = await pipelineEngine.execute(makeOpts(nodes, edges, deps));
     expect(result.ok).toBe(false);
+  });
+
+  it("rejects an incompatible file handoff before starting an Operation", async () => {
+    const deps = makeDeps();
+    const sourceId = "write-markdown";
+    const targetId = "read-pdf";
+    const operations = new Map([
+      [
+        sourceId,
+        makeOp(sourceId, "Write Markdown", {
+          executor: { type: "agent", agentMode: "prompt", prompt: "Write a report" },
+          inputs: [],
+          outputs: [
+            {
+              id: "report",
+              name: "Report",
+              contentType: "markdown",
+              produces: ["text/markdown"],
+            },
+          ],
+        }),
+      ],
+      [
+        targetId,
+        makeOp(targetId, "Read PDF", {
+          executor: { type: "agent", agentMode: "prompt", prompt: "Read the document" },
+          inputs: [
+            {
+              id: "document",
+              name: "Document",
+              kind: "file",
+              required: true,
+              accepts: ["application/pdf"],
+            },
+          ],
+          outputs: [],
+        }),
+      ],
+    ]);
+    const nodes = [
+      makeNode("write", "operation", { operationId: sourceId, operationName: "Write Markdown" }),
+      makeNode("read", "operation", { operationId: targetId, operationName: "Read PDF" }),
+    ];
+    const edge: PipelineEdge = {
+      ...makeEdge("write", "read"),
+      data: {
+        label: "",
+        handoff: { kind: "handoff", sourcePortId: "report", targetPortId: "document" },
+      },
+    };
+
+    const result = await pipelineEngine.execute(makeOpts(nodes, [edge], deps, { operations }));
+
+    expect(result.ok).toBe(false);
+    expect(deps.runPrompt).not.toHaveBeenCalled();
   });
 
   describe("folder node", () => {
@@ -118,20 +181,20 @@ describe("executePipeline", () => {
     });
   });
 
-  describe("code-file node", () => {
+  describe("file node", () => {
     it("reads a code file and passes content forward", async () => {
       const filePath = join(testDir, "test-code.ts");
       await writeFile(filePath, "const x = 42;", "utf8");
 
       const deps = makeDeps();
-      const nodes = [makeNode("cf", "code-file", { filePath })];
+      const nodes = [makeNode("cf", "file", { filePath })];
       const result = await pipelineEngine.execute(makeOpts(nodes, [], deps));
       expect(result.ok).toBe(true);
     });
 
     it("handles non-existent code file", async () => {
       const deps = makeDeps();
-      const nodes = [makeNode("cf", "code-file", { filePath: "/no-file-12345.ts" })];
+      const nodes = [makeNode("cf", "file", { filePath: "/no-file-12345.ts" })];
       const result = await pipelineEngine.execute(makeOpts(nodes, [], deps));
       expect(result.ok).toBe(true);
     });
@@ -176,6 +239,52 @@ describe("executePipeline", () => {
       const result = await pipelineEngine.execute(makeOpts(nodes, [], deps, { operations }));
       expect(result.ok).toBe(true);
       expect(deps.runPrompt).toHaveBeenCalled();
+    });
+
+    it("injects pipeline-global runtime context into prompt operations", async () => {
+      const deps = makeDeps();
+      const opId = "op-prompt";
+      const operations = new Map([
+        [
+          opId,
+          makeOp(opId, "Prompt Op", {
+            executor: { type: "agent", agentMode: "prompt", prompt: "Analyze this code" },
+          }),
+        ],
+      ]);
+
+      const nodes = [makeNode("op", "operation", { operationId: opId, label: "Prompt Op" })];
+      const result = await pipelineEngine.execute(
+        makeOpts(nodes, [], deps, {
+          pipeline: {
+            id: "p1",
+            name: "Repository Review",
+            description: "Review the whole repository for quality",
+            sharedContext: "Follow repository review standards",
+            nodes,
+            edges: [],
+          },
+          operations,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(deps.runPrompt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          runtimeContext: {
+            pipeline: {
+              name: "Repository Review",
+              description: "Review the whole repository for quality",
+              sharedContext: "Follow repository review standards",
+            },
+            operation: {
+              name: "Prompt Op",
+              description: "Prompt Op description",
+              instruction: "Analyze this code",
+            },
+          },
+        }),
+      );
     });
 
     it("executes a skill operation", async () => {
@@ -276,11 +385,11 @@ describe("executePipeline", () => {
       expect(callArgs.agent).toBeUndefined();
     });
 
-    it("skips operation when operationId is not found", async () => {
+    it("fails when operationId is not found", async () => {
       const deps = makeDeps();
       const nodes = [makeNode("op", "operation", { operationId: "missing-op" })];
       const result = await pipelineEngine.execute(makeOpts(nodes, [], deps));
-      expect(result.ok).toBe(true);
+      expect(result.ok).toBe(false);
     });
 
     it("skips operation with empty prompt", async () => {
@@ -299,29 +408,6 @@ describe("executePipeline", () => {
       const result = await pipelineEngine.execute(makeOpts(nodes, [], deps, { operations }));
       expect(result.ok).toBe(true);
       expect(deps.runPrompt).not.toHaveBeenCalled();
-    });
-
-    it("loads best practice content when bestPracticeId is set", async () => {
-      const deps = makeDeps();
-      const opId = "op-bp";
-      const operations = new Map([
-        [
-          opId,
-          makeOp(opId, "BP Op", {
-            executor: { type: "agent", agentMode: "prompt", prompt: "Check standards" },
-          }),
-        ],
-      ]);
-      const lookupBestPractice = vi
-        .fn()
-        .mockResolvedValue({ title: "DAO Guide", content: "Use class-based DAOs" });
-
-      const nodes = [makeNode("op", "operation", { operationId: opId, bestPracticeId: "bp-1" })];
-      const result = await pipelineEngine.execute(
-        makeOpts(nodes, [], deps, { operations, lookupBestPractice }),
-      );
-      expect(result.ok).toBe(true);
-      expect(lookupBestPractice).toHaveBeenCalledWith("bp-1");
     });
   });
 
@@ -384,6 +470,39 @@ describe("executePipeline", () => {
   });
 
   describe("multi-node pipeline", () => {
+    it("keeps compound child nodes out of the root execution schedule", async () => {
+      const deps = makeDeps();
+      const childOpId = "compound-child-op";
+      const operations = new Map([
+        [
+          childOpId,
+          makeOp(childOpId, "Internal Generator", {
+            executor: { type: "agent", agentMode: "prompt", prompt: "Draft internally" },
+          }),
+        ],
+      ]);
+      const nodes = [
+        makeNode("verify", "compound", {
+          compoundKind: "verify",
+          childNodeIds: ["generator"],
+          childEdges: [],
+          verifyConfig: { criteria: "must pass", maxRounds: 3 },
+        }),
+        {
+          ...makeNode("generator", "operation", {
+            operationId: childOpId,
+          }),
+          parentId: "verify",
+          extent: "parent" as const,
+        },
+      ];
+
+      const result = await pipelineEngine.execute(makeOpts(nodes, [], deps, { operations }));
+
+      expect(result.ok).toBe(true);
+      expect(deps.runPrompt).not.toHaveBeenCalled();
+    });
+
     it("executes a linear pipeline: folder → operation → output-project-path", async () => {
       const deps = makeDeps();
       const opId = "op1";
@@ -436,6 +555,13 @@ describe("executePipeline", () => {
       const result = await pipelineEngine.execute(makeOpts(nodes, edges, deps, { operations }));
       expect(result.ok).toBe(true);
       expect(deps.runPrompt).toHaveBeenCalledTimes(2);
+      for (const call of (deps.runPrompt as ReturnType<typeof vi.fn>).mock.calls) {
+        expect(call[0].runtimeContext.pipeline).toMatchObject({
+          name: "Test Pipeline",
+          description: "Test pipeline description",
+          sharedContext: "Test pipeline shared context",
+        });
+      }
     });
 
     it("merges parent outputs for fan-in node", async () => {
@@ -544,11 +670,26 @@ describe("executePipeline", () => {
       await writeFile(inputFile, "initial content", "utf8");
 
       const deps = makeDeps();
-      const nodes = [makeNode("op", "operation", { operationId: "missing" })];
+      const opId = "op-input";
+      const operations = new Map([
+        [
+          opId,
+          makeOp(opId, "Read Initial Input", {
+            executor: { type: "agent", agentMode: "prompt", prompt: "Read input" },
+          }),
+        ],
+      ]);
+      const nodes = [makeNode("op", "operation", { operationId: opId })];
       const result = await pipelineEngine.execute(
-        makeOpts(nodes, [], deps, { inputPath: inputFile }),
+        makeOpts(nodes, [], deps, { inputPath: inputFile, operations }),
       );
       expect(result.ok).toBe(true);
+      expect(deps.runPrompt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          inputContent: "initial content",
+          inputPath: inputFile,
+        }),
+      );
     });
   });
 });

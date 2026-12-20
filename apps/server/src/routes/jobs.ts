@@ -1,5 +1,6 @@
+import { legacyExecutionDisabled } from "./legacyExecutionDisabled.js";
 import { Hono } from "hono";
-import type { JobStatus, JobType } from "@repo/db-schema";
+import type { JobStatus, JobType } from "@repo/schemas";
 import { jobsService } from "../services.js";
 
 export const jobsRoutes = new Hono();
@@ -19,12 +20,13 @@ jobsRoutes.get("/", async (c) => {
   return c.json(jobs);
 });
 
-jobsRoutes.post("/", async (c) => {
-  const body = await c.req.json();
-  const job = await jobsService.create(body);
+jobsRoutes.post("/", legacyExecutionDisabled);
 
-  return c.json(job, 201);
-});
+jobsRoutes.post("/:id/pause", legacyExecutionDisabled);
+
+jobsRoutes.post("/:id/resume", legacyExecutionDisabled);
+
+jobsRoutes.post("/:id/cancel", legacyExecutionDisabled);
 
 jobsRoutes.get("/:id", async (c) => {
   const id = c.req.param("id");
@@ -56,15 +58,7 @@ jobsRoutes.get("/:id/agent-runs/:runId/spans", async (c) => {
   return c.json(spans);
 });
 
-jobsRoutes.patch("/:id", async (c) => {
-  const id = c.req.param("id");
-  const body = await c.req.json();
-  const { status: jobStatus, ...extra } = body;
-  const job = await jobsService.updateStatus(id, jobStatus, extra);
-  if (!job) return c.json({ error: "Job not found" }, 404);
-
-  return c.json(job);
-});
+jobsRoutes.patch("/:id", legacyExecutionDisabled);
 
 jobsRoutes.delete("/:id", async (c) => {
   const id = c.req.param("id");

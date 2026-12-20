@@ -1,20 +1,110 @@
 import { z } from "zod/v4";
-import { publicProcedure, router } from "../init";
-import { agentRuntimesService } from "../services";
-import { AgentRuntimeConfigSchema, type AgentRuntime } from "@repo/schemas";
-import { scanRuntimes } from "@repo/agent";
+import { TRPCError } from "@trpc/server";
+import { authedProcedure, publicProcedure, router } from "../init";
+import { agentRuntimesService, capabilityHarvestService } from "../services";
+import {
+  AgentRuntimeConfigSchema,
+  getLocalAgentRuntimeId,
+  type AgentRuntime,
+  type AgentRuntimeCatalogEntry,
+  type AgentRuntimeConfig,
+} from "@repo/schemas";
+import {
+  createRuntimeCatalogCache,
+  projectRuntimeCatalogFromConfigs,
+  resolveRuntimeCatalogFromConfigs,
+  scanRuntimeCatalog,
+  scanRuntimes,
+} from "@repo/agent";
 import { getServerEnv } from "@/integrations/server-env";
+import { unwrapResult } from "./result";
 
 const UpdatePatchSchema = AgentRuntimeConfigSchema.omit({ id: true }).partial();
 
-const { RUNTIME_SCAN_MODE } = getServerEnv();
+const { ORDINE_LOCAL_MODE, RUNTIME_SCAN_MODE } = getServerEnv();
+const localRuntimeScanEnabled = RUNTIME_SCAN_MODE === "local" || ORDINE_LOCAL_MODE;
+const runtimeCatalogCache = createRuntimeCatalogCache({
+  load: scanRuntimeCatalog,
+  ttlMs: 60_000,
+});
+const getRuntimeCatalog = (seed: AgentRuntimeCatalogEntry[]) => runtimeCatalogCache.get(seed);
+const refreshRuntimeCatalog = () =>
+  process.env.NODE_ENV === "test" ? scanRuntimeCatalog() : runtimeCatalogCache.refresh();
+
+if (localRuntimeScanEnabled && process.env.NODE_ENV !== "test") {
+  runtimeCatalogCache.warm();
+}
+
+const harvestGlobalCapabilitiesOnce = async () =>
+  unwrapResult(await capabilityHarvestService.harvestOnce({}));
+
+const refreshGlobalCapabilities = async () =>
+  unwrapResult(await capabilityHarvestService.harvest({}));
+
+const toLocalRuntimeConfig = (runtime: Awaited<ReturnType<typeof scanRuntimes>>[number]) => ({
+  id: getLocalAgentRuntimeId(runtime.type as AgentRuntime),
+  name: runtime.type,
+  type: runtime.type as AgentRuntime,
+  connection: {
+    mode: "local" as const,
+    binaryName: runtime.binaryName,
+    path: runtime.path,
+    version: runtime.version,
+    ...(runtime.models === undefined ? {} : { models: runtime.models }),
+    ...(runtime.modelsSource === undefined ? {} : { modelsSource: runtime.modelsSource }),
+    detectedAt: new Date().toISOString(),
+  },
+});
+
+const toCatalogRuntimeConfig = (entry: AgentRuntimeCatalogEntry): AgentRuntimeConfig | null => {
+  if (!entry.path || entry.availability === "unavailable") return null;
+
+  return {
+    id: getLocalAgentRuntimeId(entry.runtime),
+    name: entry.displayName,
+    type: entry.runtime,
+    connection: {
+      mode: "local",
+      binaryName: entry.binaryName,
+      path: entry.path,
+      ...(entry.version ? { version: entry.version } : {}),
+      models: entry.models,
+      modelsSource: entry.modelsSource,
+      detectedAt: new Date().toISOString(),
+    },
+    compatibility: entry.compatibility,
+  };
+};
 
 export const agentRuntimesRouter = router({
-  getMany: publicProcedure.query(() => agentRuntimesService.getAll()),
+  getMany: publicProcedure.query(async () => {
+    const [runtimes] = await Promise.all([
+      agentRuntimesService.getAll(),
+      ...(localRuntimeScanEnabled ? [harvestGlobalCapabilitiesOnce()] : []),
+    ]);
+    if (runtimes.length > 0 || !localRuntimeScanEnabled) {
+      return runtimes;
+    }
+
+    const detected = await scanRuntimes();
+    if (detected.length === 0) {
+      return runtimes;
+    }
+
+    return agentRuntimesService.syncAll(detected.map(toLocalRuntimeConfig));
+  }),
 
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(({ input }) => agentRuntimesService.getById(input.id)),
+
+  getCatalog: publicProcedure.query(async () => {
+    if (!localRuntimeScanEnabled) return [];
+    const runtimes = await agentRuntimesService.getAll();
+    const catalog = await getRuntimeCatalog(projectRuntimeCatalogFromConfigs(runtimes));
+
+    return resolveRuntimeCatalogFromConfigs(catalog, runtimes);
+  }),
 
   create: publicProcedure
     .input(AgentRuntimeConfigSchema)
@@ -33,16 +123,38 @@ export const agentRuntimesRouter = router({
     .mutation(({ input }) => agentRuntimesService.syncAll(input.runtimes)),
 
   scanAndSync: publicProcedure.mutation(async () => {
-    if (RUNTIME_SCAN_MODE !== "local") return [];
-    const detected = await scanRuntimes();
-    const runtimes = detected.map((r) => ({
-      id: `local-${r.type}`,
-      name: r.type,
-      type: r.type as AgentRuntime,
-      connection: { mode: "local" as const },
-    }));
+    if (!localRuntimeScanEnabled) return [];
+    const [detected] = await Promise.all([scanRuntimes(), refreshGlobalCapabilities()]);
+    const runtimes = detected.map(toLocalRuntimeConfig);
+
     return agentRuntimesService.syncAll(runtimes);
   }),
 
-  scanRuntimes: publicProcedure.query(() => (RUNTIME_SCAN_MODE === "local" ? scanRuntimes() : [])),
+  rescanCatalog: publicProcedure.mutation(async () => {
+    if (!localRuntimeScanEnabled) return [];
+    const [catalog] = await Promise.all([refreshRuntimeCatalog(), refreshGlobalCapabilities()]);
+    const detected = catalog.flatMap((entry) => {
+      const runtime = toCatalogRuntimeConfig(entry);
+
+      return runtime ? [runtime] : [];
+    });
+    const runtimes = await agentRuntimesService.syncAll(detected);
+
+    return resolveRuntimeCatalogFromConfigs(catalog, runtimes);
+  }),
+
+  scanRuntimes: publicProcedure.query(() => (localRuntimeScanEnabled ? scanRuntimes() : [])),
+
+  harvestCapabilities: authedProcedure
+    .input(z.object({ workspacePath: z.string().min(1).optional() }))
+    .mutation(async ({ input }) => {
+      if (!localRuntimeScanEnabled) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Capability harvesting is only available in local runtime scan mode",
+        });
+      }
+
+      return unwrapResult(await capabilityHarvestService.harvest(input));
+    }),
 });

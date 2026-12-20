@@ -6,7 +6,7 @@ import { okAsync } from "neverthrow";
 import { processFolderNode } from "./FolderNode";
 import { listDirTree, readProjectFiles } from "@repo/utils";
 import type { PipelineEngineDeps } from "../../deps";
-import type { PipelineNode } from "../../schemas";
+import type { PipelineNode } from "@repo/schemas";
 import type { NodeContext } from "../types";
 
 vi.mock("@repo/obs", () => ({
@@ -68,7 +68,7 @@ describe("processFolderNode", () => {
 
     const result = await processFolderNode(ctx);
 
-    expect(result.ok).toBe(true);
+    expect(result.outcome).toBe("completed");
     const output = ctx.nodeOutputs.get("folder-1");
     expect(output).toBeDefined();
     expect(output!.inputPath).toBe(testDir);
@@ -84,7 +84,7 @@ describe("processFolderNode", () => {
 
     const result = await processFolderNode(ctx);
 
-    expect(result.ok).toBe(true);
+    expect(result.outcome).toBe("completed");
     const output = ctx.nodeOutputs.get("folder-1")!;
     expect(output.content).toContain("File tree:");
     expect(output.content).toContain("File contents:");
@@ -98,7 +98,7 @@ describe("processFolderNode", () => {
 
     const result = await processFolderNode(ctx);
 
-    expect(result.ok).toBe(true);
+    expect(result.outcome).toBe("completed");
     const output = ctx.nodeOutputs.get("folder-1")!;
     expect(output.content).toContain("File contents:");
     expect(output.content).not.toContain("File tree:");
@@ -130,7 +130,7 @@ describe("processFolderNode", () => {
 
     const result = await processFolderNode(ctx);
 
-    expect(result.ok).toBe(true);
+    expect(result.outcome).toBe("completed");
     const output = ctx.nodeOutputs.get("folder-1")!;
     expect(output.content).toBe("");
   });
