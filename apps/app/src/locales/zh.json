@@ -34,31 +34,230 @@
     "noResults": "没有匹配的结果",
     "metadata": "元数据",
     "createdAt": "创建时间",
-    "updatedAt": "更新时间"
+    "updatedAt": "更新时间",
+    "generating": "生成中...",
+    "clearSearch": "清除搜索",
+    "retry": "重试",
+    "loadFailed": "页面加载失败",
+    "loadFailedDescription": "请检查网络连接后重试。"
+  },
+  "auth": {
+    "workspace": "可组合的 AI 工作区",
+    "secureWorkspace": "用于流水线、智能体与复用能力的私有工作区。",
+    "signIn": "登录",
+    "signInDescription": "继续进入你的 Ordine 工作区",
+    "signUp": "注册",
+    "signUpDescription": "创建你的 Ordine 工作区账户",
+    "createAccount": "创建账户",
+    "signingIn": "正在登录...",
+    "creatingAccount": "正在创建账户...",
+    "continueWith": "或使用以下方式继续",
+    "email": "邮箱",
+    "password": "密码",
+    "name": "姓名",
+    "namePlaceholder": "你的姓名",
+    "passwordPlaceholder": "至少 8 个字符",
+    "noAccount": "还没有账户？",
+    "hasAccount": "已有账户？",
+    "invalidEmail": "请输入有效的邮箱地址",
+    "passwordRequired": "请输入密码",
+    "nameRequired": "请输入姓名",
+    "passwordMin": "密码至少需要 8 个字符"
   },
   "nav": {
     "dashboard": "仪表盘",
     "canvas": "画布",
     "pipelines": "流水线",
+    "components": "组件",
     "jobs": "任务",
     "distillations": "蒸馏",
-    "projects": "GitHub 项目",
+    "projects": "项目",
+    "allProjects": "所有项目",
+    "selectProject": "选择项目",
+    "newProject": "新建项目",
+    "newProjectDescription": "创建项目以组织流水线。",
+    "projectName": "项目名称",
+    "projectNameRequired": "请输入项目名称",
+    "createProjectFailed": "无法创建项目",
     "objects": "对象",
     "operations": "操作集",
     "skills": "技能",
     "rules": "规则",
     "bestPractices": "最佳实践",
-    "recipes": "配方",
     "runtimes": "运行时",
     "settings": "设置",
     "back": "返回",
     "workspace": "工作区",
     "library": "库",
     "knowledge": "知识",
-    "logout": "退出登录"
+    "search": "搜索...",
+    "sidebarFilterPlaceholder": "筛选导航...",
+    "searchPipelinesHint": "搜索你的流水线工作区。",
+    "newPipeline": "新建流水线",
+    "preview": "预览",
+    "plugins": "插件",
+    "agents": "智能体",
+    "schedule": "定时任务",
+    "conversations": "对话",
+    "logout": "退出登录",
+    "groups": {
+      "assembly": "装配",
+      "capabilities": "能力",
+      "monitor": "监控",
+      "main": "主导航"
+    },
+    "items": {
+      "agents": "智能体",
+      "components": "组件",
+      "connectors": "连接器",
+      "jobs": "工单",
+      "localAgents": "本地智能体",
+      "nodes": "节点",
+      "pipelines": "流水线",
+      "skills": "技能",
+      "usage": "用量"
+    }
+  },
+  "schedule": {
+    "title": "定时任务",
+    "subtitle": "按计划自动运行流水线",
+    "emptyTitle": "还没有定时任务",
+    "emptyDescription": "点击右上角「新建 Routine」,选择一条 Pipeline 并设置执行周期。",
+    "runNow": "立即运行",
+    "enabled": "已启用",
+    "disabled": "已停用"
+  },
+  "conversations": {
+    "title": "对话",
+    "subtitle": "与智能体的历史对话",
+    "emptyTitle": "还没有对话",
+    "emptyDescription": "在画布或首页与智能体对话后,记录会出现在这里。",
+    "clearAll": "清空全部",
+    "clearAllConfirm": "再点一次确认清空",
+    "messageCount": "{{count}} 条消息"
+  },
+  "connectors": {
+    "title": "连接器",
+    "subtitle": "供 Agent 使用的外部工具、API、代码仓库和数据源。",
+    "add": "添加连接器",
+    "manage": "管理",
+    "test": "测试",
+    "testSuccess": "连接测试成功。",
+    "method": "接入方式",
+    "transport": "传输方式",
+    "command": "命令",
+    "args": "参数",
+    "scopes": "权限范围",
+    "noScopes": "未请求权限范围",
+    "viaMcp": "通过 MCP 服务握手",
+    "noHandshake": "由工作区直接管理",
+    "empty": "没有找到连接器",
+    "emptyHint": "添加连接器，让本地 Agent 可以访问外部工具和系统。",
+    "filters": { "all": "全部", "connected": "已连接", "needs_setup": "待配置", "mcp": "通过 MCP" },
+    "status": { "connected": "已连接", "needs_setup": "待配置", "error": "错误" }
+  },
+  "localAgents": {
+    "title": "本地 Agent",
+    "subtitle": "此设备上已检测到的工作单元，可由 Agent Bar 按操作组装为执行器。",
+    "rescan": "重新扫描",
+    "scanning": "扫描中...",
+    "configure": "配置",
+    "assembled": "按操作组装",
+    "howItWorks": "本地 Agent 不需要常驻连接：Ordine 会在运行时直接调用这台电脑上的 CLI。",
+    "stepScan": "1. 先在终端登录各 Agent CLI，再扫描本机安装项。",
+    "stepSync": "2. 重新扫描只会安全新增或刷新检测结果；单次漏检不会删除已有配置。",
+    "stepRun": "3. 在首页或 Canvas Agent Bar 选择 CLI、模型、推理强度和速度。",
+    "detectedStatus": "已检测",
+    "configuredStatus": "仅已配置",
+    "launchableStatus": "可启动",
+    "detectedOnlyStatus": "仅检测到",
+    "notDetectedStatus": "未检测到",
+    "connectionTest": "连接测试",
+    "nativeSandbox": "原生沙箱",
+    "bestEffortPolicy": "CLI 策略 / 尽力隔离",
+    "executable": "本地可执行文件",
+    "models": "模型",
+    "modelsNotDetected": "尚未检测，请重新扫描",
+    "notDetectedPath": "尚未记录路径，请重新扫描",
+    "scanFailed": "扫描失败。请确认应用以本地模式运行，并重试。",
+    "empty": "未检测到本地 Agent",
+    "emptyHint": "重新扫描此设备，以同步可用的 Agent 运行时。",
+    "detected": "已同步 {{count}} / {{total}} 个受支持的本地 Agent。"
+  },
+  "agentExecutionPicker": {
+    "label": "选择本地 Agent 与模型",
+    "loading": "正在加载本地 Agent",
+    "configure": "配置本地 Agent",
+    "localCli": "本地 CLI",
+    "model": "模型",
+    "modelSearchLabel": "搜索或输入模型",
+    "modelSearchCustom": "搜索或输入模型 ID",
+    "modelSearch": "搜索模型",
+    "useCustomModel": "使用“{{model}}”",
+    "noModelsFound": "未找到模型",
+    "reasoning": "推理强度",
+    "speed": "速度",
+    "firstOutputTimeout": "首输出超时",
+    "firstOutputTimeoutHint": "慢模型可调大；设为 0 表示不限制首输出等待时间。",
+    "seconds": "秒",
+    "detected": "已检测",
+    "notLaunchable": "无法启动",
+    "experimental": "实验性",
+    "controlModeUnsupported": "控制模式未通过验收",
+    "nativeSandbox": "Codex 使用原生沙箱；工作区写入与网络访问由 CLI 强制执行。",
+    "bestEffortPolicy": "工作区与网络限制由 CLI 策略执行，属于尽力隔离。",
+    "openSettings": "打开运行时设置"
+  },
+  "agentActivity": {
+    "title": "CLI 活动记录"
+  },
+  "usage": {
+    "title": "用量",
+    "subtitle": "查看项目 Token 用量，并按运行、Pipeline 和本地 Agent 拆分。",
+    "totalTokens": "Token 总量",
+    "runs": "运行次数",
+    "avgTokens": "平均每次",
+    "activeAgents": "活跃 Agent",
+    "completedRuns": "按已记录运行归一化",
+    "runtimeExports": "来自运行时导出",
+    "tokenTrend": "Token 趋势",
+    "tokens": "Token",
+    "peak": "峰值 {{value}}",
+    "byPipeline": "按 Pipeline",
+    "byAgent": "按本地 Agent",
+    "unassigned": "未分配",
+    "empty": "所选时间范围内暂无用量数据。",
+    "agentHint": "Agent 行按运行时导出记录汇总。本地能力仅统计 Token，不虚构费用。",
+    "runsValue": "{{count}} 次运行",
+    "runsShort": "{{count}} 次",
+    "pipelinesValue": "{{count}} 个 Pipeline",
+    "ranges": {
+      "today": "今天",
+      "week": "本周",
+      "month": "本月",
+      "quarter": "本季度",
+      "all": "全部时间"
+    }
+  },
+  "plugins": {
+    "title": "插件",
+    "subtitle": "已安装的插件及其贡献的对象类型。",
+    "version": "版本",
+    "objectTypes": "对象类型",
+    "noPlugins": "暂无已安装的插件"
+  },
+  "objects": {
+    "title": "对象",
+    "subtitle": "由已安装插件贡献的对象类型。",
+    "noObjects": "暂无已注册的对象类型",
+    "files": "文件",
+    "folders": "文件夹",
+    "noItems": "暂无对象",
+    "notFound": "未找到对象类型 {{id}}"
   },
   "sidebar": {
-    "user": "Ordine 用户"
+    "user": "Ordine 用户",
+    "reopen": "展开侧栏"
   },
   "dashboard": {
     "title": "仪表盘",
@@ -90,8 +289,34 @@
     "quickActionBestPractices": "最佳实践",
     "quickActionBestPracticesSub": "查看编码规范"
   },
+  "home": {
+    "heading": "今天想让 Ordine 自动化什么？",
+    "description": "描述目标、输入和期望产物。本地 Agent 会先与你确认方案，再直接生成可运行的 Pipeline。",
+    "agentReady": "本地 Agent 已就绪",
+    "agentConfigured": "本地 Agent 已配置",
+    "selectLocalAgent": "选择本地 Agent",
+    "agentQueryFailed": "Agent 状态不可用",
+    "runtimeLoadFailed": "无法加载已配置的本地 Agent。",
+    "connectLocalAgent": "连接本地 Agent",
+    "checkingAgent": "正在检查本地 Agent…",
+    "localAgentCount": "{{name}} +{{count}}",
+    "proposalHint": "确认这份方案后，Agent 会创建 Pipeline 并接入现有 Canvas。",
+    "proposalSchedule": "定时：{{cronExpression}}",
+    "suggestions": {
+      "build": "创建一个 Pipeline",
+      "buildDescription": "从目标和输入开始搭建完整流程",
+      "buildPrompt": "帮我创建一个 Pipeline：",
+      "organize": "整理重复工作",
+      "organizeDescription": "把一组手动步骤变成可复用流程",
+      "organizePrompt": "把下面这组重复工作整理成 Pipeline：",
+      "distill": "沉淀现有流程",
+      "distillDescription": "从已有过程提炼可复用能力",
+      "distillPrompt": "分析下面的流程，并生成一个可复用的 Pipeline："
+    }
+  },
   "jobs": {
-    "title": "Jobs 监控",
+    "eyebrow": "监控",
+    "title": "工单",
     "running": "运行中",
     "queued": "排队中",
     "done": "已完成",
@@ -106,6 +331,7 @@
     "filterFailed": "失败",
     "filterCancelled": "已取消",
     "filterExpired": "已过期",
+    "filterSkipped": "已跳过",
     "noJobs": "当前没有 Job",
     "deleteConfirm": "确认删除此 Job？",
     "duration": "耗时",
@@ -118,10 +344,12 @@
     "status": "状态",
     "statusQueued": "排队中",
     "statusRunning": "运行中",
+    "statusPaused": "已暂停",
     "statusDone": "完成",
     "statusFailed": "失败",
     "statusCancelled": "已取消",
     "statusExpired": "已过期",
+    "statusSkipped": "已跳过",
     "id": "ID",
     "basicInfo": "基本信息",
     "viewProject": "查看项目",
@@ -135,7 +363,140 @@
     "typeCustom": "自定义",
     "typePipeline": "Pipeline",
     "inProgress": "进行中",
-    "result": "执行结果"
+    "result": "执行结果",
+    "agentRuns": {
+      "collapse": "收起",
+      "showAll": "展开全部（{{count}} 字符）",
+      "hideRaw": "收起原始 JSON",
+      "viewRaw": "查看原始 JSON",
+      "title": "智能体运行",
+      "loading": "正在加载智能体运行...",
+      "empty": "暂无智能体运行记录"
+    },
+    "calendar": {
+      "condensed": "高频排程按每小时一个区块聚合显示。",
+      "live": "实时",
+      "nextWeek": "下一周",
+      "noEventRoutines": "暂无事件触发的 Routine",
+      "onEvent": "{{event}} 触发",
+      "previousWeek": "上一周",
+      "ranLegend": "已运行",
+      "schedule": "排程",
+      "scheduledLegend": "已排期",
+      "thisWeek": "本周",
+      "today": "今天"
+    },
+    "drawer": {
+      "close": "关闭",
+      "noSteps": "该工单没有 Pipeline 快照。",
+      "noTrace": "暂无日志。",
+      "openCanvas": "在画布中打开 Pipeline",
+      "runtime_one": "运行时 · {{count}} 步",
+      "runtime_other": "运行时 · {{count}} 步",
+      "title": "工单详情",
+      "trace": "日志"
+    },
+    "emptyBody": "发起一次运行，或调整当前筛选。",
+    "emptyTitle": "还没有工单",
+    "hasRoutine": "已有 Routine",
+    "closePipelinePicker": "关闭 Pipeline 选择器",
+    "filters": {
+      "all": "全部",
+      "completed": "已完成",
+      "failed": "失败",
+      "running": "运行中",
+      "waiting": "等待处理"
+    },
+    "newRoutine": "新建 Routine",
+    "newRun": "新建运行",
+    "noMatchTitle": "没有匹配的工单",
+    "noPipelines": "还没有 Pipeline",
+    "pickPipeline": "为哪条 Pipeline 排程？",
+    "scheduleEditor": {
+      "cancel": "取消",
+      "close": "关闭",
+      "cronExpression": "Cron 表达式",
+      "cronParts": {
+        "day": "日",
+        "hour": "时",
+        "minute": "分",
+        "month": "月",
+        "weekday": "周"
+      },
+      "delete": "移除 Routine",
+      "deleteFailed": "无法移除 Routine",
+      "enabledToggle": "启用",
+      "event": "事件",
+      "invalidCron": "请输入有效的五段 Cron 表达式",
+      "newRoutine": "新建排程",
+      "noCron": "未设置 Cron",
+      "presets": {
+        "daily": "每天 06:00",
+        "dailyHuman": "每天 06:00 运行",
+        "hourly": "每小时",
+        "hourlyHuman": "每小时的第 0 分钟运行",
+        "weekdays": "工作日 09:00",
+        "weekdaysHuman": "周一至周五 09:00 运行",
+        "weekly": "每周一",
+        "weeklyHuman": "每周一 09:00 运行"
+      },
+      "presetsLabel": "预设",
+      "routineLabel": "Pipeline 排程",
+      "save": "保存排程",
+      "saveFailed": "无法保存排程",
+      "saving": "保存中…",
+      "summary": {
+        "cron": "按 cron {{cron}} 运行",
+        "event": "每次 {{event}} 时运行",
+        "manual": "仅在你点击 Run 时运行"
+      },
+      "title": "排程",
+      "trigger": "触发方式",
+      "triggers": {
+        "cron": "定时",
+        "event": "事件触发",
+        "manual": "手动"
+      }
+    },
+    "searchPlaceholder": "搜索工单…",
+    "statusPaused": "已暂停",
+    "subtitle": "并发工单控制台。指挥机群 — 暂停、重跑、随时介入。执行细节在画布上看。",
+    "summary": "{{running}} 运行中 · {{queued}} 排队 · {{waiting}} 等待你 · {{failed}} 失败",
+    "table": {
+      "actionFailed": "操作失败",
+      "actions": {
+        "cancel": "停止",
+        "cancelDone": "已停止 {{jobId}}",
+        "pause": "暂停",
+        "pauseDone": "已暂停 {{jobId}}",
+        "rerun": "重新运行",
+        "rerunDone": "已发起重跑",
+        "resume": "继续",
+        "resumeDone": "已继续 {{jobId}}",
+        "review": "去处理"
+      },
+      "byRoutine": "routine",
+      "nextPage": "下一页",
+      "page": "第 {{current}} / {{total}} 页",
+      "previousPage": "上一页",
+      "sortBy": "按{{column}}排序",
+      "headers": {
+        "actions": "操作",
+        "cost": "花费",
+        "duration": "耗时",
+        "job": "工单",
+        "started": "开始",
+        "status": "状态",
+        "tokens": "Tokens"
+      }
+    },
+    "views": {
+      "calendar": "日历",
+      "list": "列表"
+    },
+    "typeDistillation": "蒸馏",
+    "typeOperation": "Operation",
+    "typeRefinement": "精炼"
   },
   "distillations": {
     "title": "蒸馏",
@@ -168,6 +529,7 @@
     "duplicate": "基于此复制",
     "viewResult": "查看结果",
     "openInStudio": "在蒸馏室打开",
+    "deleteNamed": "删除 {{title}}",
     "optimizePipeline": "优化Pipeline",
     "optimizing": "优化中…",
     "agentLabel": "Agent Runtime",
@@ -201,6 +563,7 @@
   },
   "operations": {
     "title": "操作集",
+    "subtitle": "供 Pipeline 与 Agent 复用的可执行能力。",
     "createNew": "新建 Operation",
     "noOperations": "还没有任何 Operation",
     "searchPlaceholder": "搜索 Operations...",
@@ -209,6 +572,11 @@
     "categoryLabel": "分类",
     "acceptedObjectTypes": "可应用的对象类型",
     "executorType": "执行方式",
+    "executorAgent": "智能体",
+    "executorScript": "脚本",
+    "agentModeSkill": "技能",
+    "agentModePrompt": "提示词",
+    "skillId": "技能 ID",
     "executorAgentDesc": "由 LLM 代理执行",
     "executorScriptDesc": "执行脚本命令",
     "agentMode": "代理模式",
@@ -220,17 +588,47 @@
     "scriptCommand": "脚本命令",
     "scriptLanguage": "语言",
     "basicInfo": "基本信息",
+    "identityAndScope": "身份与范围",
+    "identityAndScopeDescription": "定义 Operation 名称，以及 Agent 可以把它应用到哪些对象上。",
+    "executionContract": "执行契约",
+    "executionContractDescription": "选择这个 Operation 被调用时实际运行的执行器。",
+    "dataContract": "数据契约",
+    "dataContractDescription": "这里展示已有输入和输出，保存时会保留这些定义。",
+    "operationSummary": "Operation 摘要",
+    "operationId": "Operation ID",
+    "currentExecutor": "当前执行器",
+    "selectedObjects": "已选对象",
+    "configuredInputs": "输入",
+    "configuredOutputs": "输出",
+    "noConfiguredInputs": "暂无已配置输入",
+    "noConfiguredOutputs": "暂无已配置输出",
+    "templates": "模板",
+    "addOutputItem": "添加输出",
+    "removeOutputItem": "删除输出",
+    "unnamedOutputItem": "未命名输出",
+    "outputName": "名称",
+    "outputContentType": "文件格式",
+    "outputDescription": "描述",
+    "outputNamePlaceholder": "例如 report",
+    "outputDescriptionPlaceholder": "描述这个输出包含什么",
+    "preservedOnSave": "保存时会保留已有输入定义，并写入输出项修改。",
+    "unsavedChanges": "有未保存修改",
+    "noUnsavedChanges": "没有未保存修改",
     "visibilityLabel": "可见性",
     "public": "公开",
     "team": "团队",
     "private": "私有",
     "inputPorts": "输入端口",
-    "outputPorts": "输出端口",
+    "outputItems": "输出项",
     "noInputPorts": "无输入端口",
-    "noOutputPorts": "无输出端口",
+    "noOutputItems": "无输出项",
+    "definition": "定义",
+    "noTemplates": "未绑定模板",
+    "inputs": "输入",
     "objectTypeFile": "文件",
     "objectTypeFolder": "文件夹",
     "objectTypeProject": "整个项目",
+    "objectTypePrompt": "Prompt",
     "backToOperations": "返回 Operations",
     "editOperation": "编辑 Operation",
     "operationNotFound": "Operation 不存在",
@@ -242,10 +640,26 @@
     "sortCategoryAsc": "分类 A → Z",
     "count": "个",
     "descriptionPlaceholder": "简单描述这个操作做什么",
-    "promptPlaceholder": "你是一个代码审查专家，请分析以下代码..."
+    "promptPlaceholder": "你是一个代码审查专家，请分析以下代码...",
+    "applicableObjects": "适用对象",
+    "systemPrompt": "系统提示词",
+    "editTitle": "编辑 Operation",
+    "executorLabel": "执行方式",
+    "run": {
+      "inputContent": "内容",
+      "inputContentPlaceholder": "或直接粘贴内容...",
+      "inputPath": "文件路径",
+      "inputPathPlaceholder": "/path/to/file-or-folder",
+      "run": "运行",
+      "running": "运行中...",
+      "console": "控制台",
+      "starting": "正在启动...",
+      "title": "运行 Operation"
+    }
   },
   "pipelines": {
     "title": "流水线",
+    "subtitle": "可复用的生产流水线，把稳定运行沉淀为可重复执行的 Pipeline Skill。",
     "createNew": "新建 Pipeline",
     "noPipelines": "还没有任何 Pipeline",
     "noNodes": "暂无节点",
@@ -269,9 +683,37 @@
     "doneStatus": "执行完成",
     "failedStatus": "执行失败",
     "nodeList": "节点列表",
+    "noDescription": "暂无描述",
+    "openPipeline": "在 Canvas 中打开 {{name}}",
+    "deletePipeline": "删除 {{name}}",
+    "schedulePipeline": "为 {{name}} 设置排程",
+    "viewDetails": "查看 {{name}} 详情",
+    "nodes": "{{count}} 个节点",
+    "savedSkill": "已保存技能",
+    "scheduled": "已调度",
+    "filters": {
+      "label": "流水线筛选",
+      "all": "全部",
+      "savedSkills": "已保存技能",
+      "drafts": "草稿",
+      "scheduled": "已调度"
+    },
+    "stats": {
+      "runs": "运行",
+      "success": "成功率",
+      "avgDuration": "平均耗时"
+    },
+    "status": {
+      "draft": "草稿",
+      "ready": "就绪",
+      "running": "运行中",
+      "completed": "已完成",
+      "failed": "失败",
+      "archived": "已归档"
+    },
     "nodeTypes": {
       "operation": "操作",
-      "code-file": "代码文件",
+      "file": "文件",
       "folder": "文件夹",
       "github-project": "GitHub",
       "output-local-path": "本地输出",
@@ -279,10 +721,64 @@
       "condition": "条件"
     }
   },
+  "pipelineAgentErrors": {
+    "agentFailed": "所选本地 Agent 未能完成请求，请检查其登录、额度或模型配置后重试。",
+    "attachmentTooLarge": "附件过大，请选择 10 MB 以内的文件。",
+    "invalidAttachment": "附件上传失败，请更换文件后重试。",
+    "invalidRequest": "请求内容不完整，请检查后重试。",
+    "attachmentNotFound": "该附件已不存在。",
+    "attachmentConflict": "附件只能在规划开始前移除。",
+    "attachmentUploadFailed": "附件上传失败，请检查存储访问后重试。",
+    "cancelled": "请求已取消。",
+    "invalidStructure": "Agent 未能生成有效的 Pipeline，请修改方案后重试。",
+    "runtimeNotFound": "请先连接并选择本地 Agent，再规划或运行这个 Pipeline。",
+    "proposalConflict": "方案状态已变化，请刷新对话后重试。",
+    "sessionNotFound": "该对话已不存在，请开始新对话。",
+    "stateConflict": "对话状态已变化，请刷新后重试。",
+    "network": "无法连接 Pipeline Agent，请检查网络后重试。",
+    "generic": "Pipeline Agent 未能完成请求，请重试。"
+  },
+  "newPipelineDialog": {
+    "descriptionPlaceholder": "描述这个流水线要做什么...",
+    "messagePlaceholder": "描述你的目标，并补充任何有帮助的上下文...",
+    "pipelineReady": "Pipeline 已就绪",
+    "pipelineCreatedDescription": "您的 Pipeline 已成功创建",
+    "openInCanvas": "在画布中打开",
+    "runNow": "立即运行",
+    "createAnother": "继续创建",
+    "analyzing": "正在分析意图...",
+    "welcome": "你好！告诉我你想创建什么样的 Pipeline，我会先帮你规划，再进行生成。",
+    "send": "发送",
+    "upload": "上传上下文",
+    "attachmentReady": "已就绪",
+    "attachmentFailed": "读取失败",
+    "removeAttachment": "移除 {{name}}",
+    "approve": "同意方案",
+    "cancel": "取消",
+    "restoring": "正在恢复对话...",
+    "revise": "继续修改",
+    "reject": "拒绝",
+    "rejected": "已拒绝当前方案，你可以继续补充和修改需求。",
+    "analysisTitle": "意图分析",
+    "analysisDescription": "已将您的描述与可用操作进行匹配",
+    "matchedOperations": "匹配的操作",
+    "unmatchedSteps": "需要新建的操作",
+    "unmatchedStepsHint": "这些步骤将在生成流水线时创建新的操作",
+    "noMatchesFound": "未找到匹配的操作，将从头生成新的流水线。",
+    "proceedWithGeneration": "生成 Pipeline",
+    "backToEdit": "返回"
+  },
   "canvas": {
     "title": "画布",
+    "pipelineLoadFailed": "Pipeline 加载失败",
+    "pipelineLoadFailedDescription": "Pipeline 请求失败，请检查网络后重试。",
+    "pipelineNotFound": "未找到 Pipeline",
+    "pipelineNotFoundDescription": "该 Pipeline 可能已删除，或当前链接无效。",
+    "menu": "菜单",
+    "backToWorkspace": "回到工作区",
     "pipelineTitle": "Pipeline 标题",
     "pipelineTitlePlaceholder": "无标题 Pipeline",
+    "nodeLabel": "节点标签",
     "unsavedPipeline": "未保存的 Pipeline",
     "saveSuccess": "Pipeline 已保存",
     "saveFailed": "保存失败",
@@ -291,8 +787,128 @@
     "noPipelineId": "Pipeline 尚未保存",
     "runFailed": "Pipeline 验证失败，请重试",
     "runSaveFailed": "Pipeline 验证结果保存失败",
+    "runStartFailed": "Pipeline 启动失败",
+    "runStopFailed": "停止 Pipeline 失败",
+    "runStopped": "Pipeline 已停止",
+    "stopRun": "停止运行",
+    "stoppingRun": "正在停止",
+    "runSubmitted": "Pipeline 已提交",
+    "runSubmittedDescription": "Job {{jobId}} 已创建，可在运行面板查看进度和结果",
     "runCompleted": "Pipeline 运行完成提醒",
+    "runSuccessDescription": "Job {{jobId}} 已完成 Pipeline 验证",
     "runTest": "运行测试",
+    "importFailed": "导入失败",
+    "importInvalidJson": "所选文件不是有效 JSON。",
+    "importInvalidPipelineJson": "所选 JSON 不是有效的 Pipeline 导出文件。",
+    "importFileTooLarge": "所选 JSON 文件过大。",
+    "settingsDrawer": {
+      "menuLabel": "设置",
+      "title": "Canvas 设置",
+      "close": "关闭 Canvas 设置",
+      "globalSettings": "打开全局设置",
+      "pipelineSharedContext": {
+        "label": "Pipeline 共享上下文",
+        "description": "注入到此 Pipeline 每次 Operation 运行中的上下文。",
+        "placeholder": "添加 Pipeline 级指令、约束或上下文..."
+      },
+      "showMiniMap": {
+        "label": "显示 MiniMap",
+        "description": "画布中有多个节点时显示缩略地图。"
+      },
+      "showControls": {
+        "label": "显示视图控制",
+        "description": "保留缩放、适配视图和交互状态控制。"
+      },
+      "showBackground": {
+        "label": "显示网格背景",
+        "description": "使用点状网格辅助节点对齐。"
+      },
+      "snapToGrid": {
+        "label": "节点吸附到网格",
+        "description": "拖动节点时对齐到画布网格。"
+      },
+      "nodeCardMode.label": "节点卡片模式",
+      "nodeCardMode.compact": "紧凑",
+      "nodeCardMode.expanded": "展开"
+    },
+    "workspaceSidebar": {
+      "title": "工作区"
+    },
+    "nodeCardMode": {
+      "compact": "紧凑卡片",
+      "expanded": "展开卡片"
+    },
+    "componentPanel": {
+      "searchLabel": "搜索组件",
+      "searchPlaceholder": "搜索组件...",
+      "categoryAriaLabel": "{{label}} 分类",
+      "skillFallbackLabel": "技能",
+      "newCustomOperation": "新建自定义 Operation",
+      "categories": {
+        "input": "输入对象",
+        "operations": "工序",
+        "compound": "复合节点",
+        "skills": "技能",
+        "output": "输出"
+      }
+    },
+    "propertiesPanel": {
+      "empty": "选择一个画布节点来配置它。",
+      "backToComponents": "返回组件列表",
+      "fields": {
+        "label": "标题",
+        "filePath": "文件路径",
+        "language": "语言",
+        "description": "描述",
+        "folderPath": "文件夹路径",
+        "owner": "所有者",
+        "repository": "仓库",
+        "branch": "分支",
+        "localPath": "本地路径",
+        "prompt": "提示词",
+        "operationName": "Operation 名称",
+        "agentId": "Agent ID",
+        "maxLoopCount": "最大循环次数",
+        "loopCondition": "循环条件",
+        "projectId": "Project ID",
+        "outputPath": "输出路径",
+        "outputFileName": "输出文件名",
+        "writeMode": "写入模式",
+        "disclosureMode": "披露模式",
+        "excludedPaths": "排除路径",
+        "includedExtensions": "包含扩展名",
+        "sourceType": "来源类型"
+      },
+      "placeholders": {
+        "filePath": "src/file.tsx",
+        "language": "typescript",
+        "folderPath": "src/components"
+      },
+      "outputMode": {
+        "overwrite": "覆盖",
+        "errorIfExists": "存在时报错",
+        "autoRename": "自动重命名"
+      },
+      "operationDefinition": "Operation 定义"
+    },
+    "edgeInspector": {
+      "clear": "清空",
+      "close": "关闭",
+      "condition": "条件",
+      "dropped": "不传递",
+      "flow": "流向",
+      "maxRetries": "最大重试",
+      "noMappings": "新连接 · 字段将在运行时推断。",
+      "noTransform": "暂无转换步骤。",
+      "onFail": "失败时",
+      "qualityGate": "质量门",
+      "qualityPlaceholder": "非空或必须包含的文本",
+      "sourceField": "源字段",
+      "targetInput": "目标输入",
+      "title": "数据契约",
+      "toggleHint": "点击字段切换是否向下游传递 · {{enabled}}/{{total}} 开启",
+      "transform": "转换"
+    },
     "collapseSidebar": "收起侧栏",
     "expandSidebar": "展开侧栏",
     "nodeLibrary": "节点库",
@@ -300,7 +916,6 @@
     "objectTypes": "处理对象 (Object)",
     "operationNodes": "操作节点 (Operation)",
     "outputEndpoint": "输出终点 (Output)",
-    "recipeNodes": "快捷配方 (Recipe)",
     "connectNodesHint": "连接节点端口以定义数据流向",
     "addNode": "添加节点",
     "addNodeTypes": {
@@ -317,14 +932,128 @@
     "zoomIn": "放大",
     "zoomOut": "缩小",
     "fitView": "适配视图",
+    "selectTool": "选择",
+    "handTool": "平移画布",
+    "interactivity": "画布交互",
+    "enableInteractivity": "开启画布交互",
+    "disableInteractivity": "锁定画布交互",
     "formatLayout": "格式化排版",
     "undo": "撤销",
     "redo": "重做",
     "run": "运行",
     "aiMode": "AI 模式",
+    "agentPanel": {
+      "toggle": "AI 助手",
+      "title": "Agent",
+      "welcome": "你好！我是你的 AI 助手。告诉我你想对 Pipeline 做什么，我会帮你生成操作建议。",
+      "empty": {
+        "intro": "新画布 — 告诉我要做什么，或拖入一个成品样本，我会逆向推导出生成它的 Pipeline。",
+        "suggestChangelog": "把 GitHub 仓库总结成 changelog",
+        "suggestQuiz": "把我的教材 PDF 变成 Notion 测验",
+        "suggestReverse": "上传成品样本 → 逆向工程"
+      },
+      "thinking": "思考中...",
+      "generatingPipeline": "正在创建 Pipeline，通常需要约 1 分钟…",
+      "finalizingProposal": "正在整理可应用的画布操作…",
+      "proposal": "操作建议",
+      "proposalReceived": "已收到操作建议，请查看并决定是否应用。",
+      "noProposal": "已处理你的请求，但没有生成操作建议。",
+      "apply": "应用",
+      "discard": "丢弃",
+      "applied": "已应用操作建议。",
+      "discarded": "已丢弃操作建议。",
+      "diagnostics": "诊断信息",
+      "requestFailed": "请求失败，请稍后重试。",
+      "runStopped": "已停止本次 Agent 运行。",
+      "errorTitle": "AI 助手错误",
+      "close": "关闭 AI 助手",
+      "resize": "调整 AI 助手宽度",
+      "reopen": "打开 AI 助手",
+      "send": "发送请求",
+      "upload": "上传上下文",
+      "revise": "修改方案",
+      "runtimeLabel": "运行时",
+      "runtimePlaceholder": "选择已配置的运行时",
+      "runtimeLoading": "正在加载运行时...",
+      "inputPlaceholder": "输入你的需求...",
+      "runtimeNotConfigured": "暂未配置运行时 AI。",
+      "goToRuntimeSettings": "前往配置",
+      "messageActions": {
+        "copy": "复制消息",
+        "copied": "已复制",
+        "edit": "编辑消息",
+        "retry": "重试消息"
+      },
+      "proposalDetails": {
+        "review": "查看拟议操作",
+        "needsAnswer": "应用前还需要补充信息",
+        "openQuestion": "待确认问题",
+        "askFix": "修复诊断问题",
+        "fixDiagnostics": "请先修复方案中的阻塞诊断问题。",
+        "revisePrompt": "请修改这个方案。",
+        "newOperationBadge": "新操作",
+        "loopBadge": "循环 x{{count}}",
+        "actionTitles": {
+          "addNode": "添加节点: {{nodeType}}",
+          "removeNode": "删除节点",
+          "addEdge": "添加连线",
+          "removeEdge": "删除连线",
+          "reconnectEdge": "重连连线",
+          "replaceNodeData": "替换节点数据",
+          "updateOperation": "更新 Operation 执行器"
+        }
+      },
+      "checkpoint": {
+        "waiting": "等待在 {{node}} 处审核",
+        "nextNode": "下一个节点",
+        "controls": "运行检查点控制",
+        "pause": "暂停",
+        "resume": "继续",
+        "review": "审核"
+      },
+      "error": {
+        "title": "请求失败",
+        "tryPrefix": "尝试："
+      },
+      "errorActions": {
+        "openSettings": "打开运行时配置",
+        "retry": "重试请求"
+      },
+      "userAction": {
+        "title": "需要操作 ({{count}})",
+        "openConfig": "打开配置",
+        "askAgent": "询问助手"
+      },
+      "reversing": {
+        "steps": {
+          "structure": "读取结构",
+          "structureDetail": "了解当前图结构",
+          "steps": "梳理步骤",
+          "stepsDetail": "识别请求中的操作",
+          "matched": "匹配节点",
+          "matchedDetail": "将操作匹配到当前图",
+          "draft": "生成方案",
+          "draftDetail": "准备安全变更"
+        }
+      },
+      "action": {
+        "addNode": "添加节点: {{type}}",
+        "removeNode": "删除节点: {{nodeId}}",
+        "addEdge": "添加连线: {{source}} → {{target}}",
+        "removeEdge": "删除连线: {{edgeId}}",
+        "reconnectEdge": "重连连线: {{edgeId}}",
+        "replaceNodeData": "替换节点数据: {{nodeId}}"
+      },
+      "contextReset": "画布已变更，已清除附加的上下文。"
+    },
+    "operationsPanel": {
+      "collapse": "收起操作面板",
+      "expand": "展开操作面板",
+      "resize": "调整操作面板宽度"
+    },
     "emptyState": {
       "title": "从一个节点开始",
-      "description": "添加输入对象、Operation 或 Recipe，搭出第一条流水线。",
+      "description": "先放一个节点，再把输入、Operation 和输出连接成可运行的 Pipeline。",
       "quickAdd": "快速新建节点",
       "contextHint": "也可以在画布空白处右键创建节点。"
     },
@@ -332,10 +1061,9 @@
       "title": "快速新建节点",
       "open": "快速新建节点",
       "close": "关闭快速新建",
-      "searchPlaceholder": "搜索节点、Operation 或 Recipe...",
+      "searchPlaceholder": "搜索节点或 Operation...",
       "objects": "对象节点",
       "operations": "Operation",
-      "recipes": "Recipe",
       "noResults": "没有匹配的节点"
     },
     "status": {
@@ -346,22 +1074,127 @@
       "noSelection": "未选中节点"
     },
     "contextMenu": {
+      "actions": "操作",
       "addCodeFile": "添加 Code File",
       "addFolder": "添加 Folder",
       "addCondition": "添加 Condition",
       "addOperation": "添加 Operation",
       "objectTypes": "处理对象 (Object)",
       "operationNodes": "操作节点 (Operation)",
-      "recipeNodes": "快捷配方 (Recipe)",
       "connectTo": "连接到",
       "connectNewNode": "连接新节点",
       "processingObject": "处理对象",
       "operationNode": "操作节点",
-      "recipeNode": "快捷配方",
       "outputEndpoint": "输出终点",
       "noOperationsForType": "没有接受此类型的 Operation",
-      "newNode": "新建节点"
+      "newNode": "新建节点",
+      "group": "编组",
+      "newCompoundNode": "新建复合节点",
+      "groupSelected": "编组 {{count}} 个选中节点",
+      "ungroup": "解散编组",
+      "detachFromGroup": "从编组中移除",
+      "duplicate": "复制",
+      "delete": "删除"
     },
+    "floatingMenu": {
+      "menu": "菜单",
+      "backToWorkspace": "回到工作区",
+      "save": "保存",
+      "export": "导出",
+      "import": "导入",
+      "settings": "设置",
+      "importJson": "导入 Canvas JSON",
+      "saveSuccessDescription": "Pipeline「{{name}}」已保存",
+      "createSuccessDescription": "Pipeline「{{name}}」已创建",
+      "saveFailedDescription": "请稍后重试"
+    },
+    "nodeTypes": {
+      "operation": {
+        "label": "操作节点",
+        "shortLabel": "操作"
+      },
+      "file": {
+        "label": "文件",
+        "shortLabel": "文件"
+      },
+      "folder": {
+        "label": "文件夹",
+        "shortLabel": "文件夹"
+      },
+      "github-project": {
+        "label": "GitHub 项目",
+        "shortLabel": "GitHub"
+      },
+      "output-project-path": {
+        "label": "项目输出",
+        "shortLabel": "输出"
+      },
+      "output-local-path": {
+        "label": "本地输出",
+        "shortLabel": "本地"
+      },
+      "compound": {
+        "label": "复合节点",
+        "shortLabel": "组"
+      },
+      "prompt": {
+        "label": "提示词",
+        "shortLabel": "提示"
+      },
+      "decision": {
+        "label": "决策节点",
+        "shortLabel": "决策"
+      }
+    },
+    "compoundNode": {
+      "childCount": "{{count}} 个节点"
+    },
+    "llmContent": {
+      "title": "{{label}} - 思考内容",
+      "running": "LLM 正在思考中...",
+      "empty": "暂无 LLM 输出内容"
+    },
+    "runConsole": {
+      "title": "控制台",
+      "logs": "{{count}} 条日志",
+      "loading": "加载中...",
+      "currentStep": "当前步骤",
+      "currentStepIdle": "等待下一步",
+      "timeline": "运行时间线",
+      "timelineCount": "{{count}} 个节点",
+      "timelineEmpty": "暂无节点事件",
+      "artifacts": "输出产物",
+      "multiInputRule": "多输入节点必须等待所有父输入完成后再执行。",
+      "multiInputRuleWithCount": "多输入节点（{{count}} 个）必须等待所有父输入完成后再执行。",
+      "nodeStatusRunning": "运行中",
+      "nodeStatusDone": "完成",
+      "nodeStatusFailed": "失败",
+      "statusQueued": "排队中",
+      "statusRunning": "运行中",
+      "statusPaused": "已暂停",
+      "statusDone": "完成",
+      "statusFailed": "失败",
+      "statusCancelled": "已取消",
+      "statusExpired": "已过期",
+      "statusSkipped": "已跳过"
+    },
+    "history": {
+      "addEdge": "连接 {{source}} -> {{target}}",
+      "addNode": "添加节点 {{label}}",
+      "addNodeWithEdge": "添加 {{label}} 并连接",
+      "removeNode": "删除节点 {{label}}",
+      "moveNode": "移动节点 {{label}}",
+      "updateNode": "编辑 {{label}}",
+      "duplicateNode": "复制节点 {{label}}",
+      "clearCanvas": "清空画布",
+      "addToCompound": "添加 {{node}} 到 {{compound}}",
+      "removeFromCompound": "从 {{compound}} 移除 {{node}}",
+      "groupNodes": "编组 {{count}} 个节点",
+      "ungroupCompound": "解散编组 {{label}}"
+    },
+    "unknownNode": "未知节点",
+    "folderTreeLoading": "加载中...",
+    "excludePath": "排除 {{name}}",
     "folderDescPlaceholder": "文件夹描述...",
     "clickToSwitchRepo": "点击切换仓库",
     "pickFromLibrary": "从项目库选取",
@@ -380,7 +1213,11 @@
     "disclosureTree": "仅目录结构",
     "disclosureFilesOnly": "仅文件内容",
     "disclosureFull": "目录结构 + 文件内容",
-    "removeExclude": "移除排除"
+    "sourceTypeGitHub": "GitHub",
+    "sourceTypeLocal": "本地文件夹",
+    "removeExclude": "移除排除",
+    "skillOperationCreateFailed": "添加 Skill 失败",
+    "skillOperationCreateFailedDescription": "无法为该 Canvas 节点准备 Skill Operation。"
   },
   "projects": {
     "title": "GitHub 项目",
@@ -488,8 +1325,69 @@
     "codeSnippetTitlePlaceholder": "例如：正确示例 / 错误示例"
   },
   "skills": {
-    "title": "技能",
+    "pageStructure": "页面结构",
+    "pageStructureDesc": "生成标准的页面 Anatomy：Wrapper + Content + 可选 Store，确保页面结构清晰分层。",
+    "stateManagement": "状态管理 Store",
+    "stateManagementDesc": "基于 Zustand slice 模式创建 Store，包含 Context Provider 和类型安全的 hook。",
+    "daoLayer": "DAO 层",
+    "daoLayerDesc": "使用 Drizzle ORM 规范创建数据访问对象，确保命名、类型安全和查询性能。",
+    "serviceLayer": "Service 层",
+    "serviceLayerDesc": "按照 tRPC + Service + DAO 架构创建 Service，分离业务逻辑与数据访问。",
+    "formComponent": "表单组件",
+    "formComponentDesc": "创建符合规范的表单组件，包含字段验证、状态管理和 UI 结构。",
+    "schemaValidation": "Schema 校验",
+    "schemaValidationDesc": "使用 Drizzle ORM schema 定义数据库表，确保命名、关系和索引配置规范。",
+    "barrelExport": "桶导出规范",
+    "barrelExportDesc": "生成和检查 index.ts 桶导出文件，确保所有 index 文件仅做 re-export。",
+    "errorHandling": "错误处理",
+    "errorHandlingDesc": "规范 neverthrow 式错误处理，保持错误显式传递，并在应用代码中消除 try-catch。",
+    "dbNaming": "数据库表命名",
+    "dbNamingDesc": "验证和修正数据库表定义的命名规范，包括表名、列名和索引。",
+    "svgIcon": "SVG 图标规范",
+    "svgIconDesc": "管理 React TypeScript 项目中的 SVG 图标，确保命名、封装和导出规范。",
+    "oneComponent": "单组件单文件",
+    "oneComponentDesc": "强制每个文件只包含一个 React/Vue 组件，不允许多组件共存。",
+    "refineTrpc": "Refine tRPC 规范",
+    "refineTrpcDesc": "在 React 组件中通过 Refine hooks 经由 DataProvider 访问数据，禁止直接调用 tRPC。",
+    "title": "Skills",
+    "subtitle": "展示可复用指令的输入输出、来源，以及可生成的 Operation。",
+    "createSkill": "创建技能",
+    "search": "搜索技能...",
+    "importPath": "Codex 或 Claude Code 技能目录路径",
+    "previewImport": "预览导入",
+    "scanning": "扫描中...",
+    "importing": "导入中...",
+    "importSelected": "导入 {{count}} 项",
+    "owned": "已拥有",
+    "selected": "已选择",
+    "skipped": "已跳过",
+    "label": "显示名称",
+    "descriptionPlaceholder": "说明这个技能的作用",
+    "powers": "可生成 {{operation}}",
+    "createFrom": "从 {{name}} 创建 Operation",
+    "deleteSkill": "删除 {{name}}",
     "noSkills": "暂无 Skills",
+    "createOperation": "创建 Operation",
+    "createOperation.dialogTitle": "从 Skill 创建 Operation",
+    "createOperation.namePlaceholder": "Operation 名称",
+    "createOperation.descriptionPlaceholder": "这个 Operation 应该完成什么任务？",
+    "createOperation.outputs": "预期输出",
+    "createOperation.addOutput": "添加输出",
+    "createOperation.confirm": "创建 Operation",
+    "createOperation.success": "Operation 创建成功",
+    "createOperation.error": "创建 Operation 失败",
+    "createOperation.step": "步骤",
+    "createOperation.stepNamePlaceholder": "步骤名称",
+    "createOperation.stepDescriptionPlaceholder": "这个步骤应该完成什么任务？",
+    "createOperation.addStep": "添加步骤",
+    "createOperation.saveAsOperations": "保存为独立 Operations",
+    "createOperation.saveAsOperationsSuccess": "Operations 创建成功",
+    "createOperation.saveAsOperationsPartialSuccess": "{{total}} 个步骤中 {{succeeded}} 个创建成功，部分步骤失败",
+    "createOperation.saveAsOperationsError": "创建 Operations 失败",
+    "createOperation.generatePipeline": "生成 Pipeline 草稿",
+    "createOperation.generatePipelineSuccess": "Pipeline 草稿创建成功",
+    "createOperation.generatePipelineError": "创建 Pipeline 草稿失败",
+    "createOperation.outputNamePlaceholder": "输出名称",
     "categories": {
       "all": "全部",
       "page": "页面结构",
@@ -501,18 +1399,47 @@
   },
   "settings": {
     "title": "设置",
+    "subtitle": "配置工作区默认项、自主性、通知与本地开发环境。",
     "language": "语言",
     "selectLanguage": "选择语言",
     "timezone": "时区",
-    "appearance": "外观",
+    "general": {
+      "appearance": {
+        "title": "外观",
+        "description": "选择 Ordine 在此设备上的显示方式。",
+        "light": "浅色",
+        "dark": "深色",
+        "system": "跟随系统"
+      },
+      "notifications": {
+        "title": "通知",
+        "description": "选择需要记录和显示的运行状态变化。",
+        "done": "运行完成",
+        "failed": "运行失败",
+        "waiting": "运行需要处理"
+      }
+    },
+    "appearance": {
+      "dark": "深色",
+      "hint": "立即生效，并在本设备记住该选择。",
+      "label": "外观",
+      "light": "浅色",
+      "system": "跟随系统"
+    },
     "sections": {
+      "general": "通用",
       "profile": "个人信息",
       "notifications": "通知",
       "appearance": "外观",
       "language": "语言与地区",
       "security": "安全",
       "agentRuntimes": "Agent Runtimes",
-      "developer": "开发者"
+      "developer": "开发者",
+      "advanced": "高级",
+      "autonomy": "自主性",
+      "defaults": "默认项",
+      "project": "项目",
+      "pages": "页面"
     },
     "saveChanges": "保存更改",
     "saved": "已保存 ✓",
@@ -576,6 +1503,88 @@
       "keyPathPlaceholder": "~/.ssh/id_rsa",
       "remove": "删除",
       "empty": "尚未配置 Agent 运行时。添加一个以启用远程执行。"
+    },
+    "advanced": {
+      "description": "本机的存储、数据版本与维护信息。",
+      "rows": {
+        "databaseUrl": {
+          "hint": "Docker PostgreSQL 连接地址。",
+          "label": "数据库连接串"
+        },
+        "localMode": {
+          "hint": "仅开发环境可用，可在本地模式下跳过登录。",
+          "label": "本地模式"
+        },
+        "schemaVersion": {
+          "hint": "应用启动前会将数据库迁移应用到 PostgreSQL。",
+          "label": "数据版本"
+        }
+      },
+      "title": "高级"
+    },
+    "autonomy": {
+      "decrease": "减少重试",
+      "description": "自愈在停下来向你解释之前能走多远。",
+      "deviceScope": "保存在本设备，并随每次运行一起下发。",
+      "increase": "增加重试",
+      "selfHeal": "自愈重试轮数",
+      "selfHealHint": "失败步骤自动重试的轮数。0 = 首次失败即停止。",
+      "title": "自主性"
+    },
+    "defaults": {
+      "apiKey": "API Key",
+      "apiKeyHint": "仅存储在本机，界面中默认隐藏。",
+      "description": "Agent Bar 组装执行器时优先使用的默认项。",
+      "model": "默认模型",
+      "outputPath": "默认输出路径",
+      "runtime": "默认 Local Agent",
+      "runtimeFix": "切换为 {{name}}",
+      "runtimeFixed": "默认 runtime 已切换为 {{name}}",
+      "runtimeInvalid": "已保存的 runtime「{{value}}」未在本机检测到——修正前 Agent 请求会全部失败。",
+      "save": "保存默认项",
+      "saveFailed": "保存失败",
+      "saved": "默认项已保存",
+      "title": "默认项",
+      "toggleKey": "显示/隐藏 Key"
+    },
+    "groups": {
+      "data": "数据",
+      "execution": "执行",
+      "workspace": "工作区",
+      "pages": "页面"
+    },
+    "pages": {
+      "title": "更多页面",
+      "description": "从主导航移出的页面入口,路由与功能保持不变。"
+    },
+    "notifications": {
+      "description": "哪些事件推送到通知中心，哪些保持安静。",
+      "done": "运行完成",
+      "doneHint": "你发起的任务顺利跑完。",
+      "failed": "运行失败",
+      "failedHint": "永远值得知道——包括 Routine 触发的运行。",
+      "title": "通知",
+      "waiting": "等待你处理",
+      "waitingHint": "运行暂停等待签核或回答问题。"
+    },
+    "project": {
+      "clearCancel": "取消",
+      "clearConfirm": "确认清除",
+      "clearConfirmBody": "将删除所有流水线下保存的 Agent 对话线程。Pipelines、算子与运行记录均保留。",
+      "clearConfirmTitle": "清除对话历史？",
+      "clearDone": "对话历史已清除",
+      "clearFailed": "清除失败",
+      "clearHistory": "清除对话历史",
+      "clearHistoryHint": "删除已保存的 Agent 对话线程，Pipelines 保留。",
+      "description": "编辑侧栏当前选中项目的名称与描述。",
+      "descriptionLabel": "描述",
+      "descriptionPlaceholder": "这个工作区是做什么的…",
+      "empty": "还没有选中项目 — 先在侧栏创建一个。",
+      "name": "项目名称",
+      "save": "保存项目",
+      "saveFailed": "保存失败",
+      "saved": "项目已保存",
+      "title": "项目"
     }
   },
   "runtimes": {
@@ -610,13 +1619,57 @@
     "save": "保存",
     "saved": "已保存",
     "delete": "删除",
-    "confirmDelete": "确认删除"
+    "confirmDelete": "确认删除",
+    "confirmSync": "同步变更",
+    "noChanges": "未检测到运行时变更。",
+    "scanAdded": "新增",
+    "scanUpdated": "更新",
+    "scanRemoved": "移除",
+    "scanUnchanged": "无变化",
+    "scanResults": "运行时扫描结果",
+    "scanResultsDescription": "同步前请检查检测到的运行时变更。"
   },
   "errors": {
     "notFound": "页面不存在",
     "networkError": "网络错误，请稍后重试"
   },
   "nodes": {
+    "operation": {
+      "customDescription": "自定义操作",
+      "statusIdle": "待运行",
+      "statusRunning": "运行中",
+      "statusPass": "成功",
+      "statusFail": "失败",
+      "config": "配置",
+      "acceptedObjectTypes": "接受的对象类型",
+      "objectTypes": {
+        "file": "文件",
+        "folder": "文件夹",
+        "project": "项目"
+      },
+      "agentRuntime": "Agent 运行时",
+      "agent": "Agent",
+      "runtime": "运行时",
+      "runtimeSelectLabel": "选择 Agent Runtime",
+      "defaultRuntime": "默认",
+      "defaultAgent": "默认",
+      "agentIncompatible": "不兼容",
+      "inspectLlmOutput": "点击查看 LLM 输出",
+      "loopEnabled": "循环已开启",
+      "enableLoop": "开启循环",
+      "maxLoopCount": "最大轮次",
+      "maxLoopCountAria": "最大循环次数",
+      "acceptanceCondition": "验收条件",
+      "loopConditionAria": "循环验收条件",
+      "loopConditionPlaceholder": "描述输出需要满足的条件...",
+      "statusCancelled": "已取消",
+      "statusDone": "已完成",
+      "statusFailed": "失败",
+      "statusQueued": "排队中",
+      "statusRetrying": "重试中",
+      "statusSkipped": "已跳过",
+      "statusWaitingForUser": "等待你处理"
+    },
     "outputLocalPath": {
       "label": "路径",
       "selectFolder": "选择文件夹",
@@ -633,6 +1686,9 @@
       "selectThisFolder": "选择此文件夹"
     },
     "codeFile": {
+      "pathLabel": "代码文件路径",
+      "languageLabel": "代码文件语言",
+      "descriptionLabel": "代码文件描述",
       "descriptionPlaceholder": "文件描述...",
       "browseFile": "浏览文件"
     },
@@ -645,11 +1701,13 @@
       "statusFail": "失败"
     },
     "outputProjectPath": {
+      "description": "项目输出",
       "descriptionPlaceholder": "描述此输出...",
       "projectIdLabel": "项目 ID",
       "pathLabel": "路径"
     },
     "outputLocalPathNode": {
+      "description": "本地输出",
       "pathLabel": "路径",
       "filenameLabel": "文件名",
       "writeModeLabel": "写入模式",
@@ -681,37 +1739,28 @@
     "defaultBranch": "默认分支",
     "connectRepo": "连接仓库",
     "back": "返回",
+    "private": "Private",
+    "public": "Public",
     "tokenConfigured": "已配置 Token（可访问私有仓库）",
     "tokenMissing": "未配置 Token（仅可访问公开仓库）",
     "configure": "配置",
     "modify": "修改",
-    "urlParseError": "无法解析 GitHub URL，请输入完整的仓库链接"
-  },
-  "skills": {
-    "pageStructure": "页面结构",
-    "pageStructureDesc": "生成标准的页面 Anatomy：Wrapper + Content + 可选 Store，确保页面结构清晰分层。",
-    "stateManagement": "状态管理 Store",
-    "stateManagementDesc": "基于 Zustand slice 模式创建 Store，包含 Context Provider 和类型安全的 hook。",
-    "daoLayer": "DAO 层",
-    "daoLayerDesc": "使用 Drizzle ORM 规范创建数据访问对象，确保命名、类型安全和查询性能。",
-    "serviceLayer": "Service 层",
-    "serviceLayerDesc": "按照 tRPC + Service + DAO 架构创建 Service，分离业务逻辑与数据访问。",
-    "formComponent": "表单组件",
-    "formComponentDesc": "创建符合规范的表单组件，包含字段验证、状态管理和 UI 结构。",
-    "schemaValidation": "Schema 校验",
-    "schemaValidationDesc": "使用 Drizzle ORM schema 定义数据库表，确保命名、关系和索引配置规范。",
-    "barrelExport": "桶导出规范",
-    "barrelExportDesc": "生成和检查 index.ts 桶导出文件，确保所有 index 文件仅做 re-export。",
-    "errorHandling": "错误处理",
-    "errorHandlingDesc": "规范化 try-catch 写法，确保 catch 块有实质处理逻辑，不为空或仅记录日志。",
-    "dbNaming": "数据库表命名",
-    "dbNamingDesc": "验证和修正数据库表定义的命名规范，包括表名、列名和索引。",
-    "svgIcon": "SVG 图标规范",
-    "svgIconDesc": "管理 React TypeScript 项目中的 SVG 图标，确保命名、封装和导出规范。",
-    "oneComponent": "单组件单文件",
-    "oneComponentDesc": "强制每个文件只包含一个 React/Vue 组件，不允许多组件共存。",
-    "refineTrpc": "Refine tRPC 规范",
-    "refineTrpcDesc": "在 React 组件中通过 Refine hooks 经由 DataProvider 访问数据，禁止直接调用 tRPC。"
+    "urlParseError": "无法解析 GitHub URL，请输入完整的仓库链接",
+    "tokenTitle": "GitHub Personal Access Token",
+    "tokenStatusConfigured": "Token 已配置",
+    "tokenPrivateAccess": "可访问私有仓库",
+    "tokenStatusMissing": "未配置 Token",
+    "tokenPrivateRequiresPat": "访问私有仓库需要填写 Personal Access Token",
+    "personalAccessToken": "Personal Access Token",
+    "showToken": "显示 Token",
+    "hideToken": "隐藏 Token",
+    "verify": "验证",
+    "verifySuccess": "验证成功，已登录为 {{login}}",
+    "tokenLocalOnly": "Token 仅保存在本地浏览器，不会上传至服务器。",
+    "createTokenLink": "在 GitHub 创建 Token（需勾选 repo 权限）",
+    "clearToken": "清除 Token",
+    "projectListEmpty": "项目库为空，请先在「项目」页面连接 GitHub 仓库",
+    "projectListNoResults": "未找到匹配的项目"
   },
   "workspace": {
     "title": "工作区",
@@ -723,7 +1772,447 @@
     "createPipeline": "去创建",
     "objectsCount": "{{count}} 个对象",
     "noPipelineSelected": "— 未选 Pipeline",
-    "entireProject": "整个项目"
+    "entireProject": "整个项目",
+    "canvas": {
+      "edges": {
+        "defaultLabel": "数据"
+      },
+      "empty": {
+        "description": "先放一个节点，再把输入、Operation 和输出连接成可运行的 Pipeline。",
+        "seed": "添加种子节点",
+        "seedLabel": "起始 Prompt",
+        "title": "从一个节点开始..."
+      },
+      "nodes": {
+        "skillCreateFailed": "创建 Skill Operation 失败",
+        "actions": {
+          "configure": "配置节点",
+          "delete": "删除节点",
+          "duplicate": "复制节点",
+          "ask": "向 Agent 询问该节点",
+          "openThread": "打开该节点的线程"
+        },
+        "compound": {
+          "childCount_one": "{{count}} 个子节点",
+          "childCount_other": "{{count}} 个子节点",
+          "openHint": "双击进入内部"
+        },
+        "file": {
+          "input": "文件输入",
+          "noFileSelected": "未选择文件"
+        },
+        "folder": {
+          "input": "文件夹输入",
+          "noFolderSelected": "未选择文件夹"
+        },
+        "github": {
+          "detail": "GitHub"
+        },
+        "kind": {
+          "compound": "{{kind}} 复合节点",
+          "custom": "自定义",
+          "file": "文件",
+          "folder": "文件夹",
+          "github": "GitHub 项目",
+          "operation": "Operation",
+          "output": "输出",
+          "port": "端口",
+          "prompt": "Prompt"
+        },
+        "operation": {
+          "generatorDetail": "生成候选稿",
+          "generatorKind": "生成器",
+          "loopMax": "循环 · 最多 {{count}} 次",
+          "qualityGateDetail": "通过 / 修订",
+          "qualityGateKind": "质检门",
+          "verifierDetail": "校验标准",
+          "verifierKind": "校验器"
+        },
+        "output": {
+          "compoundOutput": "复合节点输出",
+          "localOutput": "本地输出",
+          "projectOutput": "项目输出"
+        },
+        "ports": {
+          "left": "输入端口 {{index}}",
+          "right": "输出端口 {{index}}"
+        },
+        "preview": {
+          "modified": "修改",
+          "new": "新增",
+          "reuse": "复用"
+        },
+        "prompt": {
+          "compoundInput": "复合节点输入",
+          "empty": "空 Prompt",
+          "input": "Prompt 输入"
+        },
+        "status": {
+          "cancelled": "已取消",
+          "done": "已完成",
+          "failed": "需要处理",
+          "idle": "就绪",
+          "queued": "排队中",
+          "retrying": "重试中",
+          "running": "执行中...",
+          "skipped": "已跳过",
+          "waitingForUser": "等待检查点确认"
+        }
+      },
+      "chrome": {
+        "breadcrumb": {
+          "agent": "Agent",
+          "compoundFallback": "复合节点",
+          "drillOut": "钻出",
+          "renameTitle": "点击重命名"
+        },
+        "run": {
+          "noRunnableNodes": "添加一个 Operation 节点后才能运行",
+          "rerun": "重新运行",
+          "run": "运行",
+          "startFailed": "运行启动失败",
+          "started": "已开始运行",
+          "startedDescription": "工单 {{jobId}} 运行中",
+          "stop": "停止",
+          "stopFailed": "停止运行失败",
+          "stopped": "已停止运行"
+        },
+        "states": {
+          "cancelled": "已取消",
+          "done": "完成",
+          "failed": "失败",
+          "idle": "空闲",
+          "queued": "排队中",
+          "retrying": "重试中",
+          "running": "运行中",
+          "skipped": "已跳过",
+          "title": "节点运行状态",
+          "trigger": "状态",
+          "waitingForUser": "等待确认"
+        },
+        "version": {
+          "current": "当前",
+          "history": "历史版本",
+          "overwrite": "覆盖 v{{version}}",
+          "saveAsNew": "另存为新版本",
+          "saveAsNewSuccess": "已另存为 v{{version}}",
+          "saveChanges": "保存修改",
+          "saveFailed": "保存失败",
+          "saveSuccess": "已覆盖保存 v{{version}}",
+          "saved": "已保存",
+          "state": {
+            "done": "已完成",
+            "draft": "草稿",
+            "running": "运行中"
+          },
+          "unsaved": "未保存"
+        },
+        "toolbar": {
+          "pan": "平移",
+          "resetView": "复位视图",
+          "select": "选择 / 框选",
+          "zoomIn": "放大",
+          "zoomOut": "缩小"
+        },
+        "components": {
+          "emptyGroup": "暂无可用项",
+          "groups": {
+            "compound": "复合节点",
+            "inputObjects": "输入对象",
+            "operations": "工序",
+            "output": "输出"
+          },
+          "hint": "点击放置到画布中心，或直接拖入。",
+          "items": {
+            "council": "Council",
+            "delegation": "Delegation",
+            "file": "文件",
+            "folder": "文件夹",
+            "github-project": "GitHub 项目",
+            "output-local-path": "本地路径",
+            "output-project-path": "项目路径",
+            "prompt": "Prompt",
+            "verify": "Verify"
+          },
+          "trigger": "组件"
+        }
+      },
+      "nodeConfig": {
+        "checkpoint": {
+          "afterStep": "该步骤完成后暂停",
+          "pauseForReview": "暂停以供审核",
+          "title": "检查点"
+        },
+        "close": "关闭",
+        "done": "完成",
+        "editable": "可编辑",
+        "executor": {
+          "defaultRuntime": "默认运行时",
+          "hint": "运行时与技能选择保存为该节点的覆盖配置。",
+          "noSkill": "不覆盖技能",
+          "operationOnly": "执行器仅适用于 Operation 节点。",
+          "runtime": "运行时",
+          "skill": "技能",
+          "title": "执行器"
+        },
+        "io": {
+          "inputs": "输入",
+          "noInputs": "暂无上游数据。",
+          "noOutputs": "暂无下游数据。",
+          "outputs": "输出",
+          "title": "输入 / 输出"
+        },
+        "lastRun": {
+          "noOutput": "暂无运行输出。",
+          "output": "输出",
+          "status": "状态",
+          "title": "状态 · 上次运行"
+        },
+        "prompt": {
+          "loopCondition": "循环条件提示词",
+          "promptText": "提示词",
+          "title": "提示词 / 指令",
+          "unavailable": "该节点没有可编辑的提示词。"
+        },
+        "reset": "重置"
+      },
+      "edgeInspector": {
+        "clear": "清空",
+        "close": "关闭",
+        "condition": "条件",
+        "deleteEdge": "删除连线",
+        "dropped": "不传递",
+        "flow": "流向",
+        "maxRetries": "最大重试",
+        "noMappings": "新连接 · 字段将在运行时推断。",
+        "noTransform": "暂无转换步骤。",
+        "onFail": "失败时",
+        "qualityGate": "质量门",
+        "qualityPlaceholder": "非空或必须包含的文本",
+        "sourceField": "源字段",
+        "targetInput": "目标输入",
+        "title": "数据契约",
+        "toggleHint": "点击字段切换是否向下游传递 · {{enabled}}/{{total}} 开启",
+        "transform": "转换"
+      },
+      "compose": {
+        "askSelection": "就选区提问",
+        "compose": "合成复合节点",
+        "defaultLabel": "复合步骤",
+        "drillHint": "复合节点内部 · 修改会写回父 Pipeline。按 Esc 钻出。",
+        "selected_one": "已选 {{count}} 个",
+        "selected_other": "已选 {{count}} 个"
+      },
+      "run": {
+        "approveContinue": "通过并继续",
+        "checkpointBody": "该步骤被标记为检查点。通过后运行继续，也可以取消本次运行。",
+        "checkpointNext": "运行已挂起，等待你的决定。",
+        "checkpointSubtitle": "在 {{node}} 之后暂停 · 运行挂起中",
+        "checkpointTitle": "检查点 · 审核后继续",
+        "cancelFailed": "取消运行失败",
+        "cancelled": "运行已取消",
+        "consoleTitle": "运行控制台",
+        "dismiss": "关闭",
+        "lines_one": "{{count}} 行",
+        "lines_other": "{{count}} 行",
+        "notifications": {
+          "cancelled": "运行已取消——{{title}}",
+          "done": "运行完成——{{title}}",
+          "expired": "运行已过期——{{title}}",
+          "failed": "运行失败——{{title}}",
+          "skipped": "运行已跳过——{{title}}",
+          "waiting": "运行等待确认——{{title}}"
+        },
+        "resumeFailed": "恢复运行失败",
+        "resumed": "检查点已通过 — 继续运行",
+        "waiting": "等待第一个步骤…"
+      },
+      "ask": {
+        "cancel": "取消",
+        "failed": "节点请求发送失败",
+        "hint": "发送节点锚定请求，并预览 Agent 提出的画布改动。",
+        "placeholder": "告诉 Agent 这里要改什么…",
+        "proposalReady": "Agent 提案已生成，请审核",
+        "send": "发送给 Agent",
+        "sent": "节点请求已发送",
+        "title": "就 {{node}} 提问"
+      }
+    },
+    "agentBar": {
+      "actionTitles": {
+        "addEdge": "新增连线",
+        "addNode": "新增 {{nodeType}} 节点",
+        "reconnectEdge": "重连连线",
+        "removeEdge": "删除连线",
+        "removeNode": "删除节点",
+        "replaceNodeData": "更新节点",
+        "updateOperation": "更新 Operation 执行器"
+      },
+      "applied": {
+        "hint": "已应用 — 节点已在画布上，随时可编辑。点选任意节点即可在这里引用它，或直接点 Run。"
+      },
+      "checkpoint": {
+        "controls": "运行控制",
+        "nextNode": "下一节点",
+        "pause": "暂停",
+        "resume": "继续",
+        "review": "去审核",
+        "waiting": "检查点 · 暂停于 {{node}}"
+      },
+      "collapse": "收起 Agent Bar",
+      "composer": {
+        "attach": "添加附件",
+        "attachMenu": {
+          "files": "上传文件",
+          "folder": "上传文件夹"
+        },
+        "messageLabel": "消息",
+        "nameOnly": "仅文件名",
+        "nameOnlyHint": "二进制文件——只有文件名会提供给 Agent 分析。",
+        "placeholder": "描述目标、上传样本，或继续修改…",
+        "placeholderWithRefs": "让 Agent 修改引用的节点…",
+        "removeAttachment": "移除 {{name}}",
+        "reverseDefault": "根据附件样本逆向生成 Pipeline：{{names}}",
+        "send": "发送",
+        "stop": "停止生成"
+      },
+      "context": {
+        "footer": {
+          "editing": "上下文按状态选取 · 编辑时优先携带画布与选区。",
+          "running": "上下文按状态选取 · 运行时优先携带运行与节点状态。"
+        },
+        "itemCount_one": "{{count}} 项",
+        "itemCount_other": "{{count}} 项",
+        "items": {
+          "annotations": "画布批注",
+          "annotationsWith": "画布批注 · {{count}}",
+          "memory": "记忆摘要",
+          "nodeRuntime": "节点运行时",
+          "project": "项目信息",
+          "runState": "运行状态",
+          "selection": "选区",
+          "selectionWith": "选区 · {{refs}}",
+          "snapshot": "Pipeline 快照",
+          "thread": "对话线程"
+        },
+        "rules": {
+          "always": "始终",
+          "notImplemented": "未实现",
+          "runtime": "运行时优先",
+          "whenPresent": "存在时",
+          "whenSelected": "选中时",
+          "windowed": "滑动窗口"
+        },
+        "summary": {
+          "annotations": "+ 批注",
+          "default": "画布 + 线程",
+          "running": "优先运行 + 节点状态",
+          "selection": "+ 选区"
+        },
+        "title": "上下文"
+      },
+      "empty": {
+        "intro": "新画布 — 告诉我要做什么，或拖入一个成品样本，我会逆向推导出生成它的 Pipeline。",
+        "suggestChangelog": "把 GitHub 仓库总结成 changelog",
+        "suggestQuiz": "把我的教材 PDF 变成 Notion 测验",
+        "suggestReverse": "上传成品样本 → 逆向工程"
+      },
+      "error": {
+        "tryPrefix": "建议："
+      },
+      "errors": {
+        "AGENT_FAILED": "本地 Agent 没有响应。它可能没在运行或配置有误——可以重试，或检查 Agent runtime。",
+        "BAD_AGENT_OUTPUT": "Agent 有响应，但我没能把它转成有效提案。这通常是偶发问题——请重试。",
+        "INVALID_SNAPSHOT": "画布状态读取失败，请刷新页面后重试。",
+        "RUNTIME_NOT_FOUND": "配置的 Agent runtime 在本机不可用，无法生成提案。请到 Settings → Defaults 选择一个已检测到的 runtime。",
+        "actions": {
+          "openSettings": "打开 Settings",
+          "retry": "重试"
+        },
+        "proposalDropped": "（生成的提案未通过校验已被丢弃——可以让我再试一次。）"
+      },
+      "messageActions": {
+        "copied": "已复制",
+        "copy": "复制",
+        "edit": "编辑",
+        "retry": "重试"
+      },
+      "proposal": {
+        "actionCount_one": "{{count}} 个图操作",
+        "actionCount_other": "{{count}} 个图操作",
+        "apply": "应用",
+        "askFix": "让 Agent 修复",
+        "blocked": "先解决诊断问题再应用",
+        "loopBadge": "迭代 ×{{count}}",
+        "newOperationBadge": "新算子",
+        "reject": "拒绝",
+        "revise": "修改"
+      },
+      "refChipTitle": "悬停高亮 · 点击在画布上定位",
+      "removeRef": "移除 {{label}}",
+      "reopen": "展开 Agent Bar",
+      "replies": {
+        "appliedNotSaved": "提案已在本地应用，但保存失败。",
+        "appliedSaved": "提案已应用并保存到 Pipeline。",
+        "drafted": "我起草了一份 Pipeline 提案。",
+        "fixRequest": "请修复提案中的校验错误，并重新提交修正后的提案。",
+        "missingInputSource": "提醒：这条流水线还没有输入源。点击首个节点配置输入，或直接告诉我（例如“加一个文件夹输入”），我会在运行前帮你接好。",
+        "noSafeChange": "这个请求我找不到安全的图结构改动。",
+        "rejected": "已拒绝当前提案。",
+        "rejectedWithProposal": "已拒绝提案「{{summary}}」。",
+        "requestFailed": "我没能联系上 Agent 生成提案，请稍后重试。",
+        "reviseHint": "告诉我要修改什么，我会重新起草提案。",
+        "reviseHintWithProposal": "已撤回提案「{{summary}}」，告诉我要修改什么，我会重新起草。"
+      },
+      "reversing": {
+        "intro": "正在阅读样本 — 推断生成它的步骤。",
+        "steps": {
+          "draft": "起草 Pipeline",
+          "draftDetail": "组装节点与连线",
+          "matched": "匹配组件",
+          "matchedDetail": "从你的组件库复用",
+          "steps": "推断步骤",
+          "stepsDetail": "解析 → 生成 → 校验 → 导出",
+          "structure": "读取结构",
+          "structureDetail": "格式、分节、引用"
+        }
+      },
+      "stages": {
+        "analyzing": "正在分析样本…",
+        "done": "即将完成…",
+        "drafting": "正在起草提案…",
+        "thinking": "正在读取请求…",
+        "validating": "正在校验提案…"
+      },
+      "subtitle": {
+        "applied": "阅读中 · 画布",
+        "clarify": "阅读中 · 目标",
+        "done": "运行完成 · 资产已沉淀",
+        "empty": "新画布 · 暂无 pipeline",
+        "proposal": "起草中 · 方案就绪",
+        "refsSelected_one": "已选 {{count}} 个引用",
+        "refsSelected_other": "已选 {{count}} 个引用",
+        "reversing": "阅读中 · 样本",
+        "running": "观察中 · 实时",
+        "watching": "观察中 · {{jobId}} · 实时"
+      },
+      "thinking": "思考中…",
+      "thread": {
+        "emptyBody": "该节点上的批注都已处理完。",
+        "emptyTitle": "这里没有未处理的批注",
+        "resolve": "标记已解决",
+        "showAll": "查看全部",
+        "title": "线程"
+      },
+      "title": "Agent",
+      "userAction": {
+        "askAgent": "让 Agent 处理",
+        "askDraft": "执行器在节点 {{node}} 需要补充：{{message}}——请帮我处理或告诉我该怎么做。",
+        "openConfig": "打开节点配置",
+        "title": "需要你处理（{{count}}）"
+      }
+    },
+    "notFoundPipeline": "找不到该 Pipeline"
   },
   "validation": {
     "nameRequired": "名称不能为空",
@@ -731,22 +2220,252 @@
     "conditionRequired": "适用时机不能为空",
     "objectTypeRequired": "至少选择一种对象类型"
   },
-  "recipes": {
-    "title": "配方",
-    "addNew": "新增配方",
-    "editTitle": "编辑配方",
-    "createTitle": "新增配方",
-    "noItems": "还没有任何配方",
-    "noItemsHint": "配方 = 操作 + 最佳实践的快捷组合",
-    "nameLabel": "名称 *",
-    "namePlaceholder": "e.g. Check ClassName 规范",
-    "descriptionLabel": "描述",
-    "descriptionPlaceholder": "描述这个配方的用途...",
-    "operationLabel": "操作 *",
-    "operationPlaceholder": "选择一个操作",
-    "bestPracticeLabel": "最佳实践 *",
-    "bestPracticePlaceholder": "选择一个最佳实践",
-    "searchPlaceholder": "搜索配方...",
-    "count": "条"
+  "agents": {
+    "title": "智能体",
+    "notFoundDescription": "该 Agent 可能已删除，或当前链接无效。",
+    "subtitle": "配置在当前工作区中规划并协调任务的智能体。",
+    "noAgents": "暂无智能体",
+    "searchPlaceholder": "搜索智能体...",
+    "capabilities": "能力",
+    "allowedTools": "允许的工具",
+    "allowedSkills": "允许的技能",
+    "noCapabilities": "未定义能力",
+    "defaultRuntime": "默认运行时",
+    "tags": "标签",
+    "create": "创建智能体",
+    "createTitle": "创建智能体",
+    "editTitle": "编辑智能体",
+    "form": {
+      "name": "名称",
+      "namePlaceholder": "输入智能体名称",
+      "description": "描述",
+      "descriptionPlaceholder": "描述该智能体的功能",
+      "defaultRuntime": "默认运行时",
+      "defaultModel": "默认模型",
+      "defaultModelPlaceholder": "选择模型",
+      "runtimeDefaultModel": "运行时默认模型",
+      "runtimePlaceholder": "选择运行时",
+      "systemPrompt": "系统提示词",
+      "systemPromptPlaceholder": "输入该智能体的系统提示词",
+      "tags": "标签",
+      "tagsPlaceholder": "用逗号分隔的标签",
+      "cancel": "取消",
+      "save": "保存",
+      "create": "创建"
+    }
+  },
+  "notifications": {
+    "clear": "全部清空",
+    "emptyBody": "运行、自愈与连接器事件会出现在这里。",
+    "emptyTitle": "暂无通知",
+    "markRead": "全部已读",
+    "title": "通知"
+  },
+  "components": {
+    "title": "组件库",
+    "subtitle": "集中管理可复用的构件。Ordine 会优先复用它们，再考虑创建新内容。",
+    "newComponent": "新建组件",
+    "newOperation": "新建操作",
+    "distillSkill": "蒸馏 Pipeline Skill",
+    "searchLabel": "搜索组件",
+    "searchPlaceholder": "搜索组件...",
+    "categories": {
+      "all": "全部",
+      "input": "输入对象",
+      "operation": "操作",
+      "output": "输出",
+      "pipeline-skill": "Pipeline Skill"
+    },
+    "sources": {
+      "asset": "资产",
+      "builtin": "内置",
+      "operation": "操作"
+    },
+    "actions": {
+      "editNamed": "编辑 {{name}}",
+      "deleteNamed": "删除 {{name}}"
+    },
+    "stats": {
+      "builtin": "每个画布均可使用",
+      "accepts_one": "接受 {{count}} 种输入",
+      "accepts_other": "接受 {{count}} 种输入",
+      "inputs": "个输入",
+      "nodes_one": "{{count}} 个节点",
+      "nodes_other": "{{count}} 个节点",
+      "runs_one": "已运行 {{count}} 次",
+      "runs_other": "已运行 {{count}} 次"
+    },
+    "builtins": {
+      "folder": {
+        "name": "文件夹",
+        "description": "将本地文件夹绑定为可复用的输入源。"
+      },
+      "file": {
+        "name": "文件",
+        "description": "将单个本地文件读入 Pipeline。"
+      },
+      "githubProject": {
+        "name": "GitHub 项目",
+        "description": "将已连接的仓库作为 Pipeline 输入。"
+      },
+      "prompt": {
+        "name": "提示词",
+        "description": "提供可复用的文本指令或结构化输入。"
+      },
+      "localPath": {
+        "name": "本地路径",
+        "description": "将 Pipeline 产物写入本地目标位置。"
+      },
+      "projectPath": {
+        "name": "项目路径",
+        "description": "将产物写回当前项目。"
+      }
+    },
+    "fallbacks": {
+      "operationDescription": "可供 Agent 或脚本复用的操作。",
+      "assetDescription": "从成功运行中蒸馏出的可复用 Pipeline。"
+    },
+    "meta": {
+      "agentOperation": "Agent 操作",
+      "scriptOperation": "脚本操作"
+    },
+    "empty": {
+      "title": "没有匹配的组件",
+      "description": "试试其他分类或搜索词。"
+    },
+    "editor": {
+      "title": "组件编辑器",
+      "description": "编辑可复用的 Pipeline Skill，并查看它保存的快照。",
+      "usageNotice_one": "该 Skill 已运行 {{count}} 次。现有 Pipeline 会保留自己的副本，直到再次应用。",
+      "usageNotice_other": "该 Skill 已运行 {{count}} 次。现有 Pipeline 会保留自己的副本，直到再次应用。",
+      "name": "名称",
+      "descriptionLabel": "描述",
+      "saveError": "组件保存失败，请重试。",
+      "snapshot": "来源快照",
+      "snapshotHint": "蒸馏该 Skill 时保存",
+      "nodes": "节点",
+      "inputs": "输入",
+      "noTags": "暂无标签"
+    },
+    "delete": {
+      "title": "删除“{{name}}”？",
+      "description": "该组件会从组件库中移除，此操作无法撤销。",
+      "assetDescription_one": "该组件被 {{count}} 条 Pipeline 引用。现有 Pipeline 会保留自己的副本。",
+      "assetDescription_other": "该组件被 {{count}} 条 Pipeline 引用。现有 Pipeline 会保留自己的副本。"
+    },
+    "findForMe": {
+      "empty": "现有操作暂时无法匹配这项需求。",
+      "error": "Agent 无法搜索组件库，请检查运行时设置后重试。",
+      "intro": "从你的组件库中推荐以下操作：",
+      "promptLabel": "描述你需要完成的工作",
+      "promptPlaceholder": "例如：审核一个仓库、运行测试并总结风险",
+      "requestName": "组件推荐",
+      "search": "查找匹配组件",
+      "searching": "正在分析需求...",
+      "subtitle": "描述要完成的工作，Agent 会与真实的操作库进行匹配。",
+      "title": "帮我找",
+      "usedTimes_one": "运行 {{count}} 次",
+      "usedTimes_other": "运行 {{count}} 次"
+    }
+  },
+  "agentControl": {
+    "title": "ORDINE 智能控制",
+    "workingDescription": "正在逐步调用受控工具",
+    "toolCount": "{{count}} 个受控工具",
+    "runtimePicker": "选择 Agent Control 使用的本地 CLI、模型与推理强度。",
+    "runtimeIsolation": "控制运行使用 full-access，并仅注入当前运行的 ORDINE MCP capability。",
+    "runtimeUnavailable": "该 CLI 尚未通过 Agent Control 验收。",
+    "disabled": "Agent Control 已通过 ORDINE_AGENT_CONTROL_ENABLED=false 关闭。",
+    "unsupported": "当前没有通过 Agent Control 验收的本地 CLI。ORDINE 不会回退到旧版 JSON 规划器。",
+    "previewUnavailable": "当前预览环境无法使用 Agent Control。",
+    "status": {
+      "working": "执行中",
+      "ready": "就绪",
+      "failed": "失败",
+      "completed": "已完成",
+      "cancelled": "已停止",
+      "timed_out": "已超时",
+      "interrupted": "已中断"
+    },
+    "thread": {
+      "label": "对话线程",
+      "new": "新对话",
+      "archived": "已归档",
+      "empty": "发送第一条消息后会自动创建对话线程。"
+    },
+    "failure": {
+      "title": "本次运行未完成"
+    },
+    "conversation": {
+      "title": "对话"
+    },
+    "messageRole": {
+      "user": "你",
+      "assistant": "ORDINE Agent",
+      "system": "系统"
+    },
+    "changeSet": {
+      "title": "画布变更集",
+      "summary": "{{count}} 个动作 · {{status}}",
+      "apply": "应用并保存",
+      "reject": "放弃",
+      "status": {
+        "drafting": "编辑中",
+        "ready": "等待应用",
+        "applying": "应用中",
+        "committed": "已提交",
+        "rejected": "已拒绝",
+        "rolled_back": "已回滚",
+        "reverted": "已撤销",
+        "conflicted": "版本冲突"
+      }
+    },
+    "activity": {
+      "title": "运行与工具活动"
+    },
+    "actionStatus": {
+      "started": "执行中",
+      "succeeded": "成功",
+      "failed": "失败",
+      "approval_required": "等待确认",
+      "replayed": "已复用"
+    },
+    "empty": {
+      "title": "一步一步控制 ORDINE",
+      "description": "Agent 只读取当前需要的上下文，并通过小粒度工具实时执行、反馈和修正。"
+    },
+    "composer": {
+      "label": "给 ORDINE Agent 发送消息",
+      "placeholder": "例如：检查当前项目，并逐步创建一条 Pipeline…",
+      "shortcut": "Ctrl/⌘ + Enter 发送",
+      "send": "发送",
+      "stop": "停止"
+    },
+    "surface": {
+      "launcher": "ORDINE Agent",
+      "working": "Agent 执行中",
+      "openActivity": "打开 Agent 活动面板",
+      "noRuntime": "Codex Luna xhigh 控制运行时不可用",
+      "title": "ORDINE Agent 活动"
+    },
+    "approval": {
+      "title": "需要你的确认",
+      "expires": "一次性授权将在 {{time}} 失效。",
+      "confirm": "确认执行",
+      "reject": "拒绝"
+    },
+    "context": {
+      "project": "项目 {{id}}",
+      "pipeline": "Pipeline {{id}}",
+      "resource": "{{type}} {{id}}",
+      "nodes": "已选择 {{count}} 个节点",
+      "remove": "从本轮消息中移除 {{label}}",
+      "restore": "恢复上下文"
+    }
+  },
+  "time": {
+    "daysAgo": "{{days}} 天前",
+    "hoursAgo": "{{hours}} 小时前",
+    "minutesAgo": "{{minutes}} 分钟前"
   }
 }

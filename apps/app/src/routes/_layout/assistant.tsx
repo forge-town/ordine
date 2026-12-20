@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-const RouteComponent = () => {
-  return <div>Hello "/assistant"!</div>;
-};
+import { ConversationsPage } from "@repo/views/ConversationsPage";
 
 export const Route = createFileRoute("/_layout/assistant")({
-  component: RouteComponent,
+  head: () => ({
+    meta: [{ title: "Conversations | Ordine" }],
+  }),
+  component: ConversationsPage,
 });

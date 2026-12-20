@@ -31,31 +31,238 @@
     "tags": "Tags",
     "new": "New",
     "clear": "Clear",
-    "noResults": "No matching results"
+    "noResults": "No matching results",
+    "generating": "Generating...",
+    "metadata": "Metadata",
+    "createdAt": "Created",
+    "updatedAt": "Updated",
+    "clearSearch": "Clear search",
+    "retry": "Retry",
+    "loadFailed": "Couldn't load this page",
+    "loadFailedDescription": "Check your connection and try again."
+  },
+  "auth": {
+    "workspace": "Composable AI workspace",
+    "secureWorkspace": "A private workspace for pipelines, agents, and reusable capabilities.",
+    "signIn": "Sign in",
+    "signInDescription": "Continue to your Ordine workspace",
+    "signUp": "Sign up",
+    "signUpDescription": "Create your Ordine workspace account",
+    "createAccount": "Create account",
+    "signingIn": "Signing in...",
+    "creatingAccount": "Creating account...",
+    "continueWith": "Or continue with",
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "namePlaceholder": "Your name",
+    "passwordPlaceholder": "At least 8 characters",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "invalidEmail": "Enter a valid email address",
+    "passwordRequired": "Password is required",
+    "nameRequired": "Name is required",
+    "passwordMin": "Password must be at least 8 characters"
   },
   "nav": {
     "dashboard": "Dashboard",
     "canvas": "Canvas",
     "pipelines": "Pipelines",
+    "components": "Components",
     "jobs": "Jobs",
     "distillations": "Distillations",
-    "projects": "GitHub Projects",
+    "projects": "Projects",
+    "allProjects": "All projects",
+    "selectProject": "Select project",
+    "newProject": "New project",
+    "newProjectDescription": "Create a project to organize your pipelines.",
+    "projectName": "Project name",
+    "projectNameRequired": "Enter a project name",
+    "createProjectFailed": "Could not create the project",
     "objects": "Objects",
     "operations": "Operations",
     "skills": "Skills",
     "rules": "Rules",
     "bestPractices": "Best Practices",
-    "recipes": "Recipes",
     "runtimes": "Runtimes",
     "settings": "Settings",
     "back": "Back",
     "workspace": "Workspace",
     "library": "Library",
     "knowledge": "Knowledge",
-    "logout": "Log out"
+    "search": "Search...",
+    "sidebarFilterPlaceholder": "Filter navigation...",
+    "searchPipelinesHint": "Search across your pipeline workspaces.",
+    "newPipeline": "New Pipeline",
+    "preview": "Preview",
+    "plugins": "Plugins",
+    "agents": "Agents",
+    "schedule": "Schedule",
+    "conversations": "Conversations",
+    "logout": "Log out",
+    "groups": {
+      "assembly": "Assembly",
+      "capabilities": "Capabilities",
+      "monitor": "Monitor",
+      "main": "Main"
+    },
+    "items": {
+      "agents": "Agents",
+      "components": "Components",
+      "connectors": "Connectors",
+      "jobs": "Jobs",
+      "localAgents": "Local Agents",
+      "nodes": "Nodes",
+      "pipelines": "Pipelines",
+      "skills": "Skills",
+      "usage": "Usage"
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "subtitle": "Run pipelines automatically on a schedule",
+    "emptyTitle": "No routines yet",
+    "emptyDescription": "Use “New Routine” above to pick a pipeline and set its cadence.",
+    "runNow": "Run now",
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "conversations": {
+    "title": "Conversations",
+    "subtitle": "Past conversations with agents",
+    "emptyTitle": "No conversations yet",
+    "emptyDescription": "Conversations with agents from the canvas or home page will show up here.",
+    "clearAll": "Clear all",
+    "clearAllConfirm": "Click again to confirm",
+    "messageCount": "{{count}} messages"
+  },
+  "connectors": {
+    "title": "Connectors",
+    "subtitle": "External tools, APIs, repositories, and data sources available to agents.",
+    "add": "Add connector",
+    "manage": "Manage",
+    "test": "Test",
+    "testSuccess": "Connection test completed successfully.",
+    "method": "Method",
+    "transport": "Transport",
+    "command": "Command",
+    "args": "Arguments",
+    "scopes": "Scopes",
+    "noScopes": "No scopes requested",
+    "viaMcp": "Handshake via MCP server",
+    "noHandshake": "Managed by the workspace",
+    "empty": "No connectors found",
+    "emptyHint": "Add one to expose tools and external systems to local agents.",
+    "filters": {
+      "all": "All",
+      "connected": "Connected",
+      "needs_setup": "Needs setup",
+      "mcp": "via MCP"
+    },
+    "status": { "connected": "Connected", "needs_setup": "Needs setup", "error": "Error" }
+  },
+  "localAgents": {
+    "title": "Local Agents",
+    "subtitle": "Workers detected on this machine that Agent Bar can assemble into an executor.",
+    "rescan": "Re-scan",
+    "scanning": "Scanning...",
+    "configure": "Configure",
+    "assembled": "assembled per operation",
+    "howItWorks": "Local Agents do not keep a daemon connection: Ordine invokes installed CLIs on this machine when a run starts.",
+    "stepScan": "1. Sign in to each Agent CLI in a terminal, then scan installed CLIs.",
+    "stepSync": "2. Re-scan safely adds or refreshes detections; a missing probe never deletes saved configuration.",
+    "stepRun": "3. Choose the CLI, model, reasoning, and speed from Home or the Canvas Agent Bar.",
+    "detectedStatus": "Detected",
+    "configuredStatus": "Configured only",
+    "launchableStatus": "Launchable",
+    "detectedOnlyStatus": "Detected only",
+    "notDetectedStatus": "Not detected",
+    "connectionTest": "Connection test",
+    "nativeSandbox": "Native sandbox",
+    "bestEffortPolicy": "CLI policy / best-effort",
+    "executable": "Local executable",
+    "models": "Models",
+    "modelsNotDetected": "Not detected; re-scan",
+    "notDetectedPath": "Path not recorded yet; re-scan",
+    "scanFailed": "Scan failed. Make sure the app is running in local mode, then retry.",
+    "empty": "No local agents detected",
+    "emptyHint": "Re-scan this machine to sync available agent runtimes.",
+    "detected": "{{count}} of {{total}} supported Local Agents are synced."
+  },
+  "agentExecutionPicker": {
+    "label": "Choose local agent and model",
+    "loading": "Loading local agents",
+    "configure": "Configure local agent",
+    "localCli": "Local CLI",
+    "model": "Model",
+    "modelSearchLabel": "Search or enter a model",
+    "modelSearchCustom": "Search or enter model ID",
+    "modelSearch": "Search models",
+    "useCustomModel": "Use “{{model}}”",
+    "noModelsFound": "No models found",
+    "reasoning": "Reasoning",
+    "speed": "Speed",
+    "firstOutputTimeout": "First output timeout",
+    "firstOutputTimeoutHint": "Increase for slow models. Set to 0 to wait without a first-output limit.",
+    "seconds": "sec",
+    "detected": "Detected",
+    "notLaunchable": "Not launchable",
+    "experimental": "Experimental",
+    "controlModeUnsupported": "Control mode not accepted",
+    "nativeSandbox": "Codex uses its native sandbox. Workspace write and network access are enforced by the CLI.",
+    "bestEffortPolicy": "Workspace and network restrictions are enforced as CLI policy and are best-effort isolation.",
+    "openSettings": "Open runtime settings"
+  },
+  "agentActivity": {
+    "title": "CLI activity"
+  },
+  "usage": {
+    "title": "Usage",
+    "subtitle": "Token volume across this project, broken down by run, pipeline, and local agent.",
+    "totalTokens": "Total tokens",
+    "runs": "Runs",
+    "avgTokens": "Average / run",
+    "activeAgents": "Active agents",
+    "completedRuns": "Normalized by recorded runs",
+    "runtimeExports": "From runtime exports",
+    "tokenTrend": "Token trend",
+    "tokens": "tokens",
+    "peak": "peak {{value}}",
+    "byPipeline": "By pipeline",
+    "byAgent": "By Local Agent",
+    "unassigned": "Unassigned",
+    "empty": "No usage data in this range.",
+    "agentHint": "Agent rows are grouped from recorded runtime exports. Local capacity is measured in tokens only.",
+    "runsValue": "{{count}} runs",
+    "runsShort": "{{count}} runs",
+    "pipelinesValue": "{{count}} pipelines",
+    "ranges": {
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "quarter": "This quarter",
+      "all": "All time"
+    }
+  },
+  "plugins": {
+    "title": "Plugins",
+    "subtitle": "Installed plugins and their contributed object types.",
+    "version": "Version",
+    "objectTypes": "Object Types",
+    "noPlugins": "No plugins installed"
+  },
+  "objects": {
+    "title": "Objects",
+    "subtitle": "Object types contributed by installed plugins.",
+    "noObjects": "No object types registered",
+    "files": "Files",
+    "folders": "Folders",
+    "noItems": "No objects found",
+    "notFound": "Object type {{id}} was not found"
   },
   "sidebar": {
-    "user": "Ordine User"
+    "user": "Ordine User",
+    "reopen": "Show sidebar"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -87,8 +294,34 @@
     "quickActionBestPractices": "Best Practices",
     "quickActionBestPracticesSub": "View coding standards"
   },
+  "home": {
+    "heading": "What should Ordine automate today?",
+    "description": "Describe the goal, inputs, and expected output. Ordine will create a runnable Pipeline in the Canvas for you.",
+    "agentReady": "Local Agent ready",
+    "agentConfigured": "Local Agent configured",
+    "selectLocalAgent": "Select local Agent",
+    "agentQueryFailed": "Agent status unavailable",
+    "runtimeLoadFailed": "Could not load configured local Agents.",
+    "connectLocalAgent": "Connect local Agent",
+    "checkingAgent": "Checking local Agent…",
+    "localAgentCount": "{{name}} +{{count}}",
+    "proposalHint": "Approve this plan and the Agent will create the Pipeline in the existing Canvas.",
+    "proposalSchedule": "Schedule: {{cronExpression}}",
+    "suggestions": {
+      "build": "Create a Pipeline",
+      "buildDescription": "Turn a goal and its inputs into a complete flow",
+      "buildPrompt": "Create a Pipeline that ",
+      "organize": "Automate repetitive work",
+      "organizeDescription": "Turn manual steps into a reusable workflow",
+      "organizePrompt": "Turn these repetitive steps into a Pipeline: ",
+      "distill": "Distill an existing process",
+      "distillDescription": "Extract reusable capabilities from a process",
+      "distillPrompt": "Analyze this process and create a reusable Pipeline: "
+    }
+  },
   "jobs": {
-    "title": "Jobs Monitor",
+    "eyebrow": "Monitor",
+    "title": "Jobs",
     "running": "Running",
     "queued": "Queued",
     "done": "Done",
@@ -103,6 +336,7 @@
     "filterFailed": "Failed",
     "filterCancelled": "Cancelled",
     "filterExpired": "Expired",
+    "filterSkipped": "Skipped",
     "noJobs": "No jobs found",
     "deleteConfirm": "Are you sure you want to delete this job?",
     "duration": "Duration",
@@ -115,10 +349,12 @@
     "status": "Status",
     "statusQueued": "Queued",
     "statusRunning": "Running",
+    "statusPaused": "Paused",
     "statusDone": "Done",
     "statusFailed": "Failed",
     "statusCancelled": "Cancelled",
     "statusExpired": "Expired",
+    "statusSkipped": "Skipped",
     "id": "ID",
     "basicInfo": "Basic Info",
     "viewProject": "View Project",
@@ -132,7 +368,140 @@
     "typeCustom": "Custom",
     "typePipeline": "Pipeline",
     "inProgress": "In Progress",
-    "result": "Result"
+    "result": "Result",
+    "agentRuns": {
+      "collapse": "Collapse",
+      "showAll": "Show all ({{count}} chars)",
+      "hideRaw": "Hide raw JSON",
+      "viewRaw": "View raw JSON",
+      "title": "Agent runs",
+      "loading": "Loading agent runs...",
+      "empty": "No agent runs recorded"
+    },
+    "calendar": {
+      "condensed": "High-frequency schedules are condensed to one block per hour.",
+      "live": "live",
+      "nextWeek": "Next week",
+      "noEventRoutines": "no event-triggered routines",
+      "onEvent": "on {{event}}",
+      "previousWeek": "Previous week",
+      "ranLegend": "ran",
+      "schedule": "Schedule",
+      "scheduledLegend": "scheduled",
+      "thisWeek": "this week",
+      "today": "Today"
+    },
+    "drawer": {
+      "close": "Close",
+      "noSteps": "No pipeline snapshot for this job.",
+      "noTrace": "No trace yet.",
+      "openCanvas": "Open pipeline on canvas",
+      "runtime_one": "Runtime · {{count}} step",
+      "runtime_other": "Runtime · {{count}} steps",
+      "title": "Job details",
+      "trace": "Trace"
+    },
+    "emptyBody": "Launch a run or adjust the current filters.",
+    "emptyTitle": "No jobs yet",
+    "hasRoutine": "has routine",
+    "closePipelinePicker": "Close pipeline picker",
+    "filters": {
+      "all": "All",
+      "completed": "Completed",
+      "failed": "Failed",
+      "running": "Running",
+      "waiting": "Waiting"
+    },
+    "newRoutine": "New Routine",
+    "newRun": "New Run",
+    "noMatchTitle": "No matching jobs",
+    "noPipelines": "No pipelines yet",
+    "pickPipeline": "Schedule which pipeline?",
+    "scheduleEditor": {
+      "cancel": "Cancel",
+      "close": "Close",
+      "cronExpression": "Cron expression",
+      "cronParts": {
+        "day": "day",
+        "hour": "hour",
+        "minute": "min",
+        "month": "month",
+        "weekday": "wday"
+      },
+      "delete": "Remove routine",
+      "deleteFailed": "Could not remove the routine",
+      "enabledToggle": "Enabled",
+      "event": "Event",
+      "invalidCron": "Enter a valid five-field Cron expression",
+      "newRoutine": "New schedule",
+      "noCron": "No Cron",
+      "presets": {
+        "daily": "Daily 06:00",
+        "dailyHuman": "Runs every day at 06:00",
+        "hourly": "Every hour",
+        "hourlyHuman": "Runs at minute 0 of every hour",
+        "weekdays": "Weekdays 09:00",
+        "weekdaysHuman": "Runs Mon–Fri at 09:00",
+        "weekly": "Weekly Mon",
+        "weeklyHuman": "Runs every Monday at 09:00"
+      },
+      "presetsLabel": "Presets",
+      "routineLabel": "Pipeline schedules",
+      "save": "Save schedule",
+      "saveFailed": "Could not save the schedule",
+      "saving": "Saving…",
+      "summary": {
+        "cron": "Runs on cron {{cron}}",
+        "event": "Runs on every {{event}}",
+        "manual": "Runs only when you press Run"
+      },
+      "title": "Schedule",
+      "trigger": "Trigger",
+      "triggers": {
+        "cron": "Schedule",
+        "event": "On event",
+        "manual": "Manual"
+      }
+    },
+    "searchPlaceholder": "Search jobs…",
+    "statusPaused": "Paused",
+    "subtitle": "Concurrent work orders. Operate the fleet — pause, rerun, step in. The how lives on the canvas.",
+    "summary": "{{running}} running · {{queued}} queued · {{waiting}} waiting on you · {{failed}} failed",
+    "table": {
+      "actionFailed": "Action failed",
+      "actions": {
+        "cancel": "Stop",
+        "cancelDone": "Stopped {{jobId}}",
+        "pause": "Pause",
+        "pauseDone": "Paused {{jobId}}",
+        "rerun": "Re-run",
+        "rerunDone": "Re-run started",
+        "resume": "Resume",
+        "resumeDone": "Resumed {{jobId}}",
+        "review": "Review"
+      },
+      "byRoutine": "routine",
+      "nextPage": "Next page",
+      "page": "Page {{current}} of {{total}}",
+      "previousPage": "Previous page",
+      "sortBy": "Sort by {{column}}",
+      "headers": {
+        "actions": "Actions",
+        "cost": "Cost",
+        "duration": "Duration",
+        "job": "Job",
+        "started": "Started",
+        "status": "Status",
+        "tokens": "Tokens"
+      }
+    },
+    "views": {
+      "calendar": "Calendar",
+      "list": "List"
+    },
+    "typeDistillation": "Distillation",
+    "typeOperation": "Operation",
+    "typeRefinement": "Refinement"
   },
   "distillations": {
     "title": "Distillations",
@@ -165,6 +534,7 @@
     "duplicate": "Duplicate",
     "viewResult": "View Result",
     "openInStudio": "Open In Studio",
+    "deleteNamed": "Delete {{title}}",
     "optimizePipeline": "Optimize Pipeline",
     "optimizing": "Optimizing…",
     "agentLabel": "Agent Runtime",
@@ -198,6 +568,7 @@
   },
   "operations": {
     "title": "Operations",
+    "subtitle": "Executable capabilities that pipelines and agents can reuse.",
     "createNew": "New Operation",
     "noOperations": "No operations yet",
     "searchPlaceholder": "Search operations...",
@@ -209,6 +580,11 @@
     "systemPrompt": "System Prompt",
     "executorLabel": "Execution Method",
     "executorType": "Executor",
+    "executorAgent": "Agent",
+    "executorScript": "Script",
+    "agentModeSkill": "Skill",
+    "agentModePrompt": "Prompt",
+    "skillId": "Skill ID",
     "executorAgentDesc": "Executed by LLM agent",
     "executorScriptDesc": "Execute a shell script",
     "agentMode": "Agent Mode",
@@ -220,17 +596,47 @@
     "scriptCommand": "Script command",
     "scriptLanguage": "Language",
     "basicInfo": "Basic info",
+    "identityAndScope": "Identity and scope",
+    "identityAndScopeDescription": "Name the operation and define where agents can apply it.",
+    "executionContract": "Execution contract",
+    "executionContractDescription": "Choose the executor that will run when this operation is invoked.",
+    "dataContract": "Data contract",
+    "dataContractDescription": "Existing inputs and outputs are shown here and kept when saving.",
+    "operationSummary": "Operation summary",
+    "operationId": "Operation ID",
+    "currentExecutor": "Current executor",
+    "selectedObjects": "Selected objects",
+    "configuredInputs": "Inputs",
+    "configuredOutputs": "Outputs",
+    "noConfiguredInputs": "No configured inputs",
+    "noConfiguredOutputs": "No configured outputs",
+    "templates": "Templates",
+    "addOutputItem": "Add output",
+    "removeOutputItem": "Remove output",
+    "unnamedOutputItem": "Unnamed output",
+    "outputName": "Name",
+    "outputContentType": "Format",
+    "outputDescription": "Description",
+    "outputNamePlaceholder": "e.g. report",
+    "outputDescriptionPlaceholder": "Describe what this output contains",
+    "preservedOnSave": "Saving keeps existing input definitions and writes output item changes.",
+    "unsavedChanges": "Unsaved changes",
+    "noUnsavedChanges": "No unsaved changes",
     "visibilityLabel": "Visibility",
     "public": "Public",
     "team": "Team",
     "private": "Private",
     "inputPorts": "Input ports",
-    "outputPorts": "Output ports",
+    "outputItems": "Output items",
     "noInputPorts": "No input ports",
-    "noOutputPorts": "No output ports",
+    "noOutputItems": "No output items",
+    "definition": "Definition",
+    "noTemplates": "No templates bound",
+    "inputs": "Inputs",
     "objectTypeFile": "File",
     "objectTypeFolder": "Folder",
     "objectTypeProject": "Entire project",
+    "objectTypePrompt": "Prompt",
     "backToOperations": "Back to Operations",
     "editOperation": "Edit Operation",
     "operationNotFound": "Operation not found",
@@ -242,10 +648,23 @@
     "sortCategoryAsc": "Category A → Z",
     "count": "",
     "descriptionPlaceholder": "Briefly describe what this operation does",
-    "promptPlaceholder": "You are a code review expert, please analyze the following code..."
+    "promptPlaceholder": "You are a code review expert, please analyze the following code...",
+    "editTitle": "Edit Operation",
+    "run": {
+      "inputContent": "Content",
+      "inputContentPlaceholder": "Or paste content directly...",
+      "inputPath": "File Path",
+      "inputPathPlaceholder": "/path/to/file-or-folder",
+      "run": "Run",
+      "running": "Running...",
+      "console": "Console",
+      "starting": "Starting...",
+      "title": "Run Operation"
+    }
   },
   "pipelines": {
     "title": "Pipelines",
+    "subtitle": "Reusable production lines that turn reliable runs into repeatable Pipeline Skills.",
     "createNew": "New Pipeline",
     "noPipelines": "No pipelines yet",
     "noNodes": "No nodes",
@@ -269,9 +688,38 @@
     "doneStatus": "Done",
     "failedStatus": "Failed",
     "nodeList": "Node List",
+    "noDescription": "No description",
+    "openPipeline": "Open {{name}} in Canvas",
+    "deletePipeline": "Delete {{name}}",
+    "schedulePipeline": "Schedule {{name}}",
+    "viewDetails": "View {{name}} details",
+    "nodes_one": "{{count}} node",
+    "nodes_other": "{{count}} nodes",
+    "savedSkill": "Saved skill",
+    "scheduled": "Scheduled",
+    "filters": {
+      "label": "Pipeline filters",
+      "all": "All",
+      "savedSkills": "Saved Skills",
+      "drafts": "Drafts",
+      "scheduled": "Scheduled"
+    },
+    "stats": {
+      "runs": "Runs",
+      "success": "Success",
+      "avgDuration": "Avg. time"
+    },
+    "status": {
+      "draft": "Draft",
+      "ready": "Ready",
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "archived": "Archived"
+    },
     "nodeTypes": {
       "operation": "Operation",
-      "code-file": "Code File",
+      "file": "File",
       "folder": "Folder",
       "github-project": "GitHub",
       "output-local-path": "Local Output",
@@ -279,10 +727,64 @@
       "condition": "Condition"
     }
   },
+  "pipelineAgentErrors": {
+    "agentFailed": "The selected local Agent could not complete the request. Check its sign-in, quota, or model configuration and try again.",
+    "attachmentTooLarge": "This attachment is too large. Choose a file under 10 MB.",
+    "invalidAttachment": "This attachment could not be uploaded. Try a different file.",
+    "invalidRequest": "The request was incomplete. Review it and try again.",
+    "attachmentNotFound": "This attachment is no longer available.",
+    "attachmentConflict": "This attachment can only be removed before planning starts.",
+    "attachmentUploadFailed": "This attachment could not be uploaded. Check storage access and retry.",
+    "cancelled": "The request was cancelled.",
+    "invalidStructure": "The Agent could not build a valid Pipeline. Revise the plan and retry.",
+    "runtimeNotFound": "Connect and select a local Agent before planning or running this Pipeline.",
+    "proposalConflict": "This proposal changed. Refresh the conversation and try again.",
+    "sessionNotFound": "This conversation is no longer available. Start a new one.",
+    "stateConflict": "The conversation changed. Refresh it and try again.",
+    "network": "Couldn't reach the Pipeline Agent. Check your connection and retry.",
+    "generic": "The Pipeline Agent couldn't complete the request. Please retry."
+  },
+  "newPipelineDialog": {
+    "descriptionPlaceholder": "Describe what this pipeline should do...",
+    "messagePlaceholder": "Describe your goal and add any useful context...",
+    "pipelineReady": "Pipeline Ready",
+    "pipelineCreatedDescription": "Your pipeline has been created successfully",
+    "openInCanvas": "Open in Canvas",
+    "runNow": "Run Now",
+    "createAnother": "Create Another",
+    "analyzing": "Analyzing intent...",
+    "welcome": "Hi! Tell me what kind of pipeline you want to create, and I can help you plan it before generating anything.",
+    "send": "Send",
+    "upload": "Upload context",
+    "attachmentReady": "Ready",
+    "attachmentFailed": "Couldn't read",
+    "removeAttachment": "Remove {{name}}",
+    "approve": "Approve plan",
+    "cancel": "Cancel",
+    "restoring": "Restoring your conversation...",
+    "revise": "Revise",
+    "reject": "Reject",
+    "rejected": "Proposal rejected. You can keep refining your goal.",
+    "analysisTitle": "Intent Analysis",
+    "analysisDescription": "We matched your description against available operations",
+    "matchedOperations": "Matched Operations",
+    "unmatchedSteps": "New Operations Needed",
+    "unmatchedStepsHint": "These steps will create new operations during pipeline generation",
+    "noMatchesFound": "No matching operations found. A new pipeline will be generated from scratch.",
+    "proceedWithGeneration": "Generate Pipeline",
+    "backToEdit": "Back"
+  },
   "canvas": {
     "title": "Canvas",
+    "pipelineLoadFailed": "Couldn't load this Pipeline",
+    "pipelineLoadFailedDescription": "The Pipeline request failed. Check your connection and retry.",
+    "pipelineNotFound": "Pipeline not found",
+    "pipelineNotFoundDescription": "This Pipeline may have been deleted or the link may be invalid.",
+    "menu": "Menu",
+    "backToWorkspace": "Back to workspace",
     "pipelineTitle": "Pipeline title",
     "pipelineTitlePlaceholder": "Untitled Pipeline",
+    "nodeLabel": "Node label",
     "unsavedPipeline": "Unsaved Pipeline",
     "saveSuccess": "Pipeline saved",
     "saveFailed": "Save failed",
@@ -291,8 +793,128 @@
     "noPipelineId": "Pipeline has not been saved yet",
     "runFailed": "Pipeline validation failed, please retry",
     "runSaveFailed": "Failed to save pipeline validation result",
+    "runStartFailed": "Failed to start pipeline",
+    "runStopFailed": "Failed to stop pipeline",
+    "runStopped": "Pipeline stopped",
+    "stopRun": "Stop run",
+    "stoppingRun": "Stopping",
+    "runSubmitted": "Pipeline submitted",
+    "runSubmittedDescription": "Job {{jobId}} was created. Check the run panel for progress and results.",
     "runCompleted": "Pipeline run completed",
+    "runSuccessDescription": "Job {{jobId}} completed pipeline validation",
     "runTest": "Run Test",
+    "importFailed": "Import failed",
+    "importInvalidJson": "The selected file is not valid JSON.",
+    "importInvalidPipelineJson": "The selected JSON is not a valid pipeline export.",
+    "importFileTooLarge": "The selected JSON file is too large.",
+    "settingsDrawer": {
+      "menuLabel": "Settings",
+      "title": "Canvas Settings",
+      "close": "Close Canvas settings",
+      "globalSettings": "Open global settings",
+      "pipelineSharedContext": {
+        "label": "Pipeline shared context",
+        "description": "Context injected into every operation run in this pipeline.",
+        "placeholder": "Add pipeline-level instructions, constraints, or context..."
+      },
+      "showMiniMap": {
+        "label": "Show minimap",
+        "description": "Display the map when multiple nodes are on the canvas."
+      },
+      "showControls": {
+        "label": "Show viewport controls",
+        "description": "Keep zoom, fit view, and interaction controls visible."
+      },
+      "showBackground": {
+        "label": "Show grid background",
+        "description": "Use the dotted grid to align nodes visually."
+      },
+      "snapToGrid": {
+        "label": "Snap nodes to grid",
+        "description": "Align dragged nodes to the canvas grid."
+      },
+      "nodeCardMode.label": "Node card mode",
+      "nodeCardMode.compact": "Compact",
+      "nodeCardMode.expanded": "Expanded"
+    },
+    "workspaceSidebar": {
+      "title": "Workspace"
+    },
+    "nodeCardMode": {
+      "compact": "Compact cards",
+      "expanded": "Expanded cards"
+    },
+    "componentPanel": {
+      "searchLabel": "Search components",
+      "searchPlaceholder": "Search components...",
+      "categoryAriaLabel": "{{label}} category",
+      "skillFallbackLabel": "Skill",
+      "newCustomOperation": "New Custom Operation",
+      "categories": {
+        "input": "Input Objects",
+        "operations": "Operations",
+        "compound": "Compound",
+        "skills": "Skills",
+        "output": "Output"
+      }
+    },
+    "propertiesPanel": {
+      "empty": "Select a canvas node to configure it.",
+      "backToComponents": "Back to components",
+      "fields": {
+        "label": "Label",
+        "filePath": "File path",
+        "language": "Language",
+        "description": "Description",
+        "folderPath": "Folder path",
+        "owner": "Owner",
+        "repository": "Repository",
+        "branch": "Branch",
+        "localPath": "Local path",
+        "prompt": "Prompt",
+        "operationName": "Operation name",
+        "agentId": "Agent ID",
+        "maxLoopCount": "Max loop count",
+        "loopCondition": "Loop condition",
+        "projectId": "Project ID",
+        "outputPath": "Output path",
+        "outputFileName": "Output file name",
+        "writeMode": "Write mode",
+        "disclosureMode": "Disclosure mode",
+        "excludedPaths": "Excluded paths",
+        "includedExtensions": "Included extensions",
+        "sourceType": "Source type"
+      },
+      "placeholders": {
+        "filePath": "src/file.tsx",
+        "language": "typescript",
+        "folderPath": "src/components"
+      },
+      "outputMode": {
+        "overwrite": "Overwrite",
+        "errorIfExists": "Error if exists",
+        "autoRename": "Auto rename"
+      },
+      "operationDefinition": "Operation definition"
+    },
+    "edgeInspector": {
+      "clear": "Clear",
+      "close": "Close",
+      "condition": "Condition",
+      "dropped": "dropped",
+      "flow": "Flow",
+      "maxRetries": "Max retries",
+      "noMappings": "New connection · fields are inferred at run time.",
+      "noTransform": "No transform steps.",
+      "onFail": "On fail",
+      "qualityGate": "Quality Gate",
+      "qualityPlaceholder": "non-empty or required text",
+      "sourceField": "Source field",
+      "targetInput": "Target input",
+      "title": "Data Contract",
+      "toggleHint": "Tap a field to toggle downstream flow · {{enabled}}/{{total}} on",
+      "transform": "Transform"
+    },
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "nodeLibrary": "Node Library",
@@ -300,7 +922,6 @@
     "objectTypes": "Object Types (Object)",
     "operationNodes": "Operation Nodes",
     "outputEndpoint": "Output Endpoints",
-    "recipeNodes": "Recipe Nodes",
     "connectNodesHint": "Connect node ports to define data flow",
     "addNode": "Add node",
     "addNodeTypes": {
@@ -317,14 +938,128 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fitView": "Fit view",
+    "selectTool": "Select",
+    "handTool": "Pan canvas",
+    "interactivity": "Canvas interactions",
+    "enableInteractivity": "Enable canvas interactions",
+    "disableInteractivity": "Disable canvas interactions",
     "formatLayout": "Format layout",
     "undo": "Undo",
     "redo": "Redo",
     "run": "Run",
     "aiMode": "AI Mode",
+    "agentPanel": {
+      "toggle": "AI Assistant",
+      "title": "Agent",
+      "welcome": "Hi! I'm your AI assistant. Tell me what you'd like to do with your pipeline and I'll suggest operations.",
+      "empty": {
+        "intro": "New canvas — tell me what to make, or drop a finished sample and I'll reverse-engineer the pipeline behind it.",
+        "suggestChangelog": "Summarize a GitHub repo into a changelog",
+        "suggestQuiz": "Turn my textbook PDFs into a Notion quiz",
+        "suggestReverse": "Upload a finished sample → reverse-engineer it"
+      },
+      "thinking": "Thinking...",
+      "generatingPipeline": "Creating the pipeline. This usually takes about a minute…",
+      "finalizingProposal": "Preparing canvas operations you can apply…",
+      "proposal": "Proposed Operations",
+      "proposalReceived": "I've received a proposal. Review it below and choose to apply or discard.",
+      "noProposal": "I've processed your request but no operations were proposed.",
+      "apply": "Apply",
+      "discard": "Discard",
+      "applied": "Proposal applied.",
+      "discarded": "Proposal discarded.",
+      "diagnostics": "Diagnostics",
+      "requestFailed": "Request failed. Please try again later.",
+      "runStopped": "This Agent run was stopped.",
+      "errorTitle": "AI Assistant Error",
+      "close": "Close AI assistant",
+      "resize": "Resize AI assistant",
+      "reopen": "Open AI assistant",
+      "send": "Send request",
+      "upload": "Upload context",
+      "revise": "Revise plan",
+      "runtimeLabel": "Runtime",
+      "runtimePlaceholder": "Select a configured runtime",
+      "runtimeLoading": "Loading runtimes...",
+      "inputPlaceholder": "Type your request...",
+      "runtimeNotConfigured": "AI runtime is not configured yet.",
+      "goToRuntimeSettings": "Go to configuration",
+      "messageActions": {
+        "copy": "Copy message",
+        "copied": "Copied",
+        "edit": "Edit message",
+        "retry": "Retry message"
+      },
+      "proposalDetails": {
+        "review": "Review the proposed operations",
+        "needsAnswer": "Needs more information before applying",
+        "openQuestion": "Open question",
+        "askFix": "Fix diagnostics",
+        "fixDiagnostics": "Please fix the blocking diagnostics in the proposal.",
+        "revisePrompt": "Please revise this proposal.",
+        "newOperationBadge": "new op",
+        "loopBadge": "loop x{{count}}",
+        "actionTitles": {
+          "addNode": "Add node: {{nodeType}}",
+          "removeNode": "Remove node",
+          "addEdge": "Add edge",
+          "removeEdge": "Remove edge",
+          "reconnectEdge": "Reconnect edge",
+          "replaceNodeData": "Replace node data",
+          "updateOperation": "Update operation executor"
+        }
+      },
+      "checkpoint": {
+        "waiting": "Waiting for review at {{node}}",
+        "nextNode": "the next node",
+        "controls": "Run checkpoint controls",
+        "pause": "Pause",
+        "resume": "Resume",
+        "review": "Review"
+      },
+      "error": {
+        "title": "Request failed",
+        "tryPrefix": "Try:"
+      },
+      "errorActions": {
+        "openSettings": "Open runtime settings",
+        "retry": "Retry request"
+      },
+      "userAction": {
+        "title": "Action needed ({{count}})",
+        "openConfig": "Open config",
+        "askAgent": "Ask assistant"
+      },
+      "reversing": {
+        "steps": {
+          "structure": "Read structure",
+          "structureDetail": "Understand the current graph",
+          "steps": "Map steps",
+          "stepsDetail": "Identify the requested operations",
+          "matched": "Match nodes",
+          "matchedDetail": "Match operations to the graph",
+          "draft": "Draft proposal",
+          "draftDetail": "Prepare a safe change"
+        }
+      },
+      "action": {
+        "addNode": "Add node: {{type}}",
+        "removeNode": "Remove node: {{nodeId}}",
+        "addEdge": "Add edge: {{source}} → {{target}}",
+        "removeEdge": "Remove edge: {{edgeId}}",
+        "reconnectEdge": "Reconnect edge: {{edgeId}}",
+        "replaceNodeData": "Replace node data: {{nodeId}}"
+      },
+      "contextReset": "The canvas changed, so the attached context was cleared."
+    },
+    "operationsPanel": {
+      "collapse": "Collapse operations panel",
+      "expand": "Expand operations panel",
+      "resize": "Resize operations panel"
+    },
     "emptyState": {
-      "title": "Start with a node",
-      "description": "Add an input object, Operation, or Recipe to shape the first pipeline path.",
+      "title": "Start with a node...",
+      "description": "Start with a node, then connect inputs, operations, and outputs into a runnable pipeline.",
       "quickAdd": "Quick add node",
       "contextHint": "You can also right-click blank canvas space to create nodes."
     },
@@ -332,10 +1067,9 @@
       "title": "Quick add node",
       "open": "Quick add node",
       "close": "Close quick add",
-      "searchPlaceholder": "Search nodes, Operations, or Recipes...",
+      "searchPlaceholder": "Search nodes or Operations...",
       "objects": "Object nodes",
       "operations": "Operations",
-      "recipes": "Recipes",
       "noResults": "No matching nodes"
     },
     "status": {
@@ -346,22 +1080,127 @@
       "noSelection": "No node selected"
     },
     "contextMenu": {
+      "actions": "Actions",
       "addCodeFile": "Add Code File",
       "addFolder": "Add Folder",
       "addCondition": "Add Condition",
       "addOperation": "Add Operation",
       "objectTypes": "Object Types",
       "operationNodes": "Operation Nodes",
-      "recipeNodes": "Recipe Nodes",
       "connectTo": "Connect to",
       "connectNewNode": "Connect New Node",
       "processingObject": "Object",
       "operationNode": "Operation",
-      "recipeNode": "Recipe",
       "outputEndpoint": "Output",
       "noOperationsForType": "No operations accept this type",
-      "newNode": "New Node"
+      "newNode": "New Node",
+      "group": "Group",
+      "newCompoundNode": "New compound node",
+      "groupSelected": "Group {{count}} selected nodes",
+      "ungroup": "Ungroup",
+      "detachFromGroup": "Remove from group",
+      "duplicate": "Duplicate",
+      "delete": "Delete"
     },
+    "floatingMenu": {
+      "menu": "Menu",
+      "backToWorkspace": "Back to workspace",
+      "save": "Save",
+      "export": "Export",
+      "import": "Import",
+      "settings": "Settings",
+      "importJson": "Import canvas JSON",
+      "saveSuccessDescription": "Pipeline \"{{name}}\" was saved",
+      "createSuccessDescription": "Pipeline \"{{name}}\" was created",
+      "saveFailedDescription": "Please try again later"
+    },
+    "nodeTypes": {
+      "operation": {
+        "label": "Operation",
+        "shortLabel": "OP"
+      },
+      "file": {
+        "label": "File",
+        "shortLabel": "File"
+      },
+      "folder": {
+        "label": "Folder",
+        "shortLabel": "Folder"
+      },
+      "github-project": {
+        "label": "GitHub project",
+        "shortLabel": "GitHub"
+      },
+      "output-project-path": {
+        "label": "Project output",
+        "shortLabel": "Output"
+      },
+      "output-local-path": {
+        "label": "Local output",
+        "shortLabel": "Local"
+      },
+      "compound": {
+        "label": "Compound node",
+        "shortLabel": "Group"
+      },
+      "prompt": {
+        "label": "Prompt",
+        "shortLabel": "Prompt"
+      },
+      "decision": {
+        "label": "Decision",
+        "shortLabel": "Decide"
+      }
+    },
+    "compoundNode": {
+      "childCount": "{{count}} nodes"
+    },
+    "llmContent": {
+      "title": "{{label}} - Thought content",
+      "running": "LLM is thinking...",
+      "empty": "No LLM output yet"
+    },
+    "runConsole": {
+      "title": "Console",
+      "logs": "{{count}} logs",
+      "loading": "Loading...",
+      "currentStep": "Current step",
+      "currentStepIdle": "Waiting for the next step",
+      "timeline": "Run timeline",
+      "timelineCount": "{{count}} nodes",
+      "timelineEmpty": "No node events yet",
+      "artifacts": "Output artifacts",
+      "multiInputRule": "Multi-input nodes must wait for all parent inputs before executing.",
+      "multiInputRuleWithCount": "Multi-input nodes ({{count}}) must wait for all parent inputs before executing.",
+      "nodeStatusRunning": "running",
+      "nodeStatusDone": "done",
+      "nodeStatusFailed": "failed",
+      "statusQueued": "Queued",
+      "statusRunning": "Running",
+      "statusPaused": "Paused",
+      "statusDone": "Done",
+      "statusFailed": "Failed",
+      "statusCancelled": "Cancelled",
+      "statusExpired": "Expired",
+      "statusSkipped": "Skipped"
+    },
+    "history": {
+      "addEdge": "Connect {{source}} -> {{target}}",
+      "addNode": "Add node {{label}}",
+      "addNodeWithEdge": "Add {{label}} and connect",
+      "removeNode": "Delete node {{label}}",
+      "moveNode": "Move node {{label}}",
+      "updateNode": "Edit {{label}}",
+      "duplicateNode": "Duplicate node {{label}}",
+      "clearCanvas": "Clear canvas",
+      "addToCompound": "Add {{node}} to {{compound}}",
+      "removeFromCompound": "Remove {{node}} from {{compound}}",
+      "groupNodes": "Group {{count}} nodes",
+      "ungroupCompound": "Ungroup {{label}}"
+    },
+    "unknownNode": "Unknown node",
+    "folderTreeLoading": "Loading...",
+    "excludePath": "Exclude {{name}}",
     "folderDescPlaceholder": "Folder description...",
     "clickToSwitchRepo": "Click to switch repo",
     "pickFromLibrary": "Pick from library",
@@ -380,7 +1219,11 @@
     "disclosureTree": "Directory tree only",
     "disclosureFilesOnly": "File contents only",
     "disclosureFull": "Tree + file contents",
-    "removeExclude": "Remove exclude"
+    "sourceTypeGitHub": "GitHub",
+    "sourceTypeLocal": "Local folder",
+    "removeExclude": "Remove exclude",
+    "skillOperationCreateFailed": "Failed to add skill",
+    "skillOperationCreateFailedDescription": "Could not prepare a Skill Operation for this Canvas node."
   },
   "projects": {
     "title": "GitHub Projects",
@@ -488,8 +1331,69 @@
     "codeSnippetTitlePlaceholder": "e.g. Good example / Bad example"
   },
   "skills": {
+    "pageStructure": "Page Structure",
+    "pageStructureDesc": "Generate standard page Anatomy: Wrapper + Content + optional Store, ensuring clear layered page structure.",
+    "stateManagement": "State Management Store",
+    "stateManagementDesc": "Create Store based on Zustand slice pattern, including Context Provider and type-safe hooks.",
+    "daoLayer": "DAO Layer",
+    "daoLayerDesc": "Create data access objects using Drizzle ORM standards, ensuring naming, type safety and query performance.",
+    "serviceLayer": "Service Layer",
+    "serviceLayerDesc": "Create Service following tRPC + Service + DAO architecture, separating business logic from data access.",
+    "formComponent": "Form Components",
+    "formComponentDesc": "Create form components following standards, including field validation, state management and UI structure.",
+    "schemaValidation": "Schema Validation",
+    "schemaValidationDesc": "Define database tables using Drizzle ORM schema, ensuring naming, relationships and index configuration standards.",
+    "barrelExport": "Barrel Export",
+    "barrelExportDesc": "Generate and check index.ts barrel export files, ensuring all index files only do re-export.",
+    "errorHandling": "Error Handling",
+    "errorHandlingDesc": "Standardize neverthrow-based error handling, keeping errors explicit and eliminating try-catch from application code.",
+    "dbNaming": "Database Table Naming",
+    "dbNamingDesc": "Verify and correct database table definition naming standards, including table names, column names and indexes.",
+    "svgIcon": "SVG Icon Standards",
+    "svgIconDesc": "Manage SVG icons in React TypeScript projects, ensuring naming, encapsulation and export standards.",
+    "oneComponent": "One Component Per File",
+    "oneComponentDesc": "Enforce one React/Vue component per file, no multiple components in one file.",
+    "refineTrpc": "Refine tRPC Standards",
+    "refineTrpcDesc": "Access data in React components through Refine hooks via DataProvider, no direct tRPC calls.",
     "title": "Skills",
+    "subtitle": "Reusable instructions with visible inputs, outputs, provenance, and powered operations.",
+    "createSkill": "Create skill",
+    "search": "Search skills...",
+    "importPath": "Path to a Codex or Claude Code skills folder",
+    "previewImport": "Preview import",
+    "scanning": "Scanning...",
+    "importing": "Importing...",
+    "importSelected": "Import {{count}}",
+    "owned": "Owned",
+    "selected": "Selected",
+    "skipped": "Skipped",
+    "label": "Label",
+    "descriptionPlaceholder": "What this skill does",
+    "powers": "powers {{operation}}",
+    "createFrom": "Create operation from {{name}}",
+    "deleteSkill": "Delete {{name}}",
     "noSkills": "No skills found",
+    "createOperation": "Create Operation",
+    "createOperation.dialogTitle": "Create Operation from Skill",
+    "createOperation.namePlaceholder": "Operation name",
+    "createOperation.descriptionPlaceholder": "What should this operation do?",
+    "createOperation.outputs": "Expected Outputs",
+    "createOperation.addOutput": "Add Output",
+    "createOperation.confirm": "Create Operation",
+    "createOperation.success": "Operation created successfully",
+    "createOperation.error": "Failed to create operation",
+    "createOperation.step": "Step",
+    "createOperation.stepNamePlaceholder": "Step name",
+    "createOperation.stepDescriptionPlaceholder": "What should this step do?",
+    "createOperation.addStep": "Add Step",
+    "createOperation.saveAsOperations": "Save as Operations",
+    "createOperation.saveAsOperationsSuccess": "Operations created successfully",
+    "createOperation.saveAsOperationsPartialSuccess": "{{succeeded}} of {{total}} operations created; some steps failed",
+    "createOperation.saveAsOperationsError": "Failed to create operations",
+    "createOperation.generatePipeline": "Generate Pipeline Draft",
+    "createOperation.generatePipelineSuccess": "Pipeline draft created successfully",
+    "createOperation.generatePipelineError": "Failed to create pipeline draft",
+    "createOperation.outputNamePlaceholder": "Output name",
     "categories": {
       "all": "All",
       "page": "Page structure",
@@ -501,18 +1405,47 @@
   },
   "settings": {
     "title": "Settings",
+    "subtitle": "Configure workspace defaults, autonomy, notifications, and local development.",
     "language": "Language",
     "selectLanguage": "Select language",
     "timezone": "Timezone",
-    "appearance": "Appearance",
+    "general": {
+      "appearance": {
+        "title": "Appearance",
+        "description": "Choose how Ordine looks on this device.",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Choose which run status changes are recorded and shown.",
+        "done": "Run completed",
+        "failed": "Run failed",
+        "waiting": "Run needs attention"
+      }
+    },
+    "appearance": {
+      "dark": "Dark",
+      "hint": "Applies immediately and is remembered on this device.",
+      "label": "Appearance",
+      "light": "Light",
+      "system": "System"
+    },
     "sections": {
+      "general": "General",
       "profile": "Profile",
       "notifications": "Notifications",
       "appearance": "Appearance",
       "language": "Language & Region",
       "security": "Security",
       "agentRuntimes": "Agent Runtimes",
-      "developer": "Developer"
+      "developer": "Developer",
+      "advanced": "Advanced",
+      "autonomy": "Autonomy",
+      "defaults": "Defaults",
+      "project": "Project",
+      "pages": "Pages"
     },
     "saveChanges": "Save changes",
     "saved": "Saved ✓",
@@ -576,6 +1509,88 @@
       "keyPathPlaceholder": "~/.ssh/id_rsa",
       "remove": "Remove",
       "empty": "No agent runtimes configured. Add one to enable remote execution."
+    },
+    "advanced": {
+      "description": "Storage, data version, and maintenance facts for this machine.",
+      "rows": {
+        "databaseUrl": {
+          "hint": "Docker PostgreSQL connection string.",
+          "label": "Database URL"
+        },
+        "localMode": {
+          "hint": "Development-only flag that can bypass login in local mode.",
+          "label": "Local mode"
+        },
+        "schemaVersion": {
+          "hint": "Database migrations are applied to PostgreSQL before the app starts.",
+          "label": "Schema version"
+        }
+      },
+      "title": "Advanced"
+    },
+    "autonomy": {
+      "decrease": "Fewer retries",
+      "description": "How far self-heal goes before stopping and explaining.",
+      "deviceScope": "Stored on this device and sent with each run.",
+      "increase": "More retries",
+      "selfHeal": "Self-heal retries",
+      "selfHealHint": "How many rounds the engine retries a failing step before it stops. 0 = stop on first failure.",
+      "title": "Autonomy"
+    },
+    "defaults": {
+      "apiKey": "API key",
+      "apiKeyHint": "Stored locally and masked in the UI.",
+      "description": "What the Agent Bar reaches for first when assembling an executor.",
+      "model": "Default model",
+      "outputPath": "Default output path",
+      "runtime": "Default Local Agent",
+      "runtimeFix": "Switch to {{name}}",
+      "runtimeFixed": "Default runtime switched to {{name}}",
+      "runtimeInvalid": "Saved runtime “{{value}}” is not detected on this machine — Agent requests will fail until you pick a detected one.",
+      "save": "Save defaults",
+      "saveFailed": "Couldn't save defaults",
+      "saved": "Defaults saved",
+      "title": "Defaults",
+      "toggleKey": "Toggle key visibility"
+    },
+    "groups": {
+      "data": "Data",
+      "execution": "Execution",
+      "workspace": "Workspace",
+      "pages": "Pages"
+    },
+    "pages": {
+      "title": "More pages",
+      "description": "Entries moved out of the main navigation. Routes and features are unchanged."
+    },
+    "notifications": {
+      "description": "What gets pushed to the notification center, what stays silent.",
+      "done": "Run completed",
+      "doneHint": "A job you started finishes clean.",
+      "failed": "Run failed",
+      "failedHint": "Always worth knowing — includes runs started by a routine.",
+      "title": "Notifications",
+      "waiting": "Waiting on you",
+      "waitingHint": "A run paused for sign-off or a question."
+    },
+    "project": {
+      "clearCancel": "Cancel",
+      "clearConfirm": "Clear history",
+      "clearConfirmBody": "All saved Agent threads across pipelines will be removed. Pipelines, operations and runs are kept.",
+      "clearConfirmTitle": "Clear conversation history?",
+      "clearDone": "Conversation history cleared",
+      "clearFailed": "Failed to clear history",
+      "clearHistory": "Clear conversation history",
+      "clearHistoryHint": "Removes saved Agent threads. Pipelines are kept.",
+      "description": "Name and description for the workspace selected in the sidebar.",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "What this workspace is for…",
+      "empty": "No project selected yet — create one from the sidebar.",
+      "name": "Project name",
+      "save": "Save project",
+      "saveFailed": "Couldn't save the project",
+      "saved": "Project saved",
+      "title": "Project"
     }
   },
   "runtimes": {
@@ -610,13 +1625,57 @@
     "save": "Save",
     "saved": "Saved",
     "delete": "Delete",
-    "confirmDelete": "Confirm Delete"
+    "confirmDelete": "Confirm Delete",
+    "confirmSync": "Sync changes",
+    "noChanges": "No runtime changes detected.",
+    "scanAdded": "Added",
+    "scanUpdated": "Updated",
+    "scanRemoved": "Removed",
+    "scanUnchanged": "Unchanged",
+    "scanResults": "Runtime scan results",
+    "scanResultsDescription": "Review detected runtime changes before syncing."
   },
   "errors": {
     "notFound": "Page not found",
     "networkError": "Network error, please try again"
   },
   "nodes": {
+    "operation": {
+      "customDescription": "Custom operation",
+      "statusIdle": "Idle",
+      "statusRunning": "Running",
+      "statusPass": "Success",
+      "statusFail": "Failed",
+      "config": "Config",
+      "acceptedObjectTypes": "Accepted object types",
+      "objectTypes": {
+        "file": "File",
+        "folder": "Folder",
+        "project": "Project"
+      },
+      "agentRuntime": "Agent Runtime",
+      "agent": "Agent",
+      "runtime": "Runtime",
+      "runtimeSelectLabel": "Select Agent Runtime",
+      "defaultRuntime": "Default",
+      "defaultAgent": "Default",
+      "agentIncompatible": "incompatible",
+      "inspectLlmOutput": "View LLM output",
+      "loopEnabled": "Loop enabled",
+      "enableLoop": "Enable loop",
+      "maxLoopCount": "Max rounds",
+      "maxLoopCountAria": "Maximum loop count",
+      "acceptanceCondition": "Acceptance condition",
+      "loopConditionAria": "Loop acceptance condition",
+      "loopConditionPlaceholder": "Describe what the output must satisfy...",
+      "statusCancelled": "Cancelled",
+      "statusDone": "Done",
+      "statusFailed": "Failed",
+      "statusQueued": "Queued",
+      "statusRetrying": "Retrying",
+      "statusSkipped": "Skipped",
+      "statusWaitingForUser": "Waiting for you"
+    },
     "outputLocalPath": {
       "label": "Path",
       "selectFolder": "Select folder",
@@ -633,6 +1692,9 @@
       "selectThisFolder": "Select this folder"
     },
     "codeFile": {
+      "pathLabel": "Code file path",
+      "languageLabel": "Code file language",
+      "descriptionLabel": "Code file description",
       "descriptionPlaceholder": "File description...",
       "browseFile": "Browse file"
     },
@@ -645,11 +1707,13 @@
       "statusFail": "Fail"
     },
     "outputProjectPath": {
+      "description": "Project output",
       "descriptionPlaceholder": "Describe this output...",
       "projectIdLabel": "Project ID",
       "pathLabel": "Path"
     },
     "outputLocalPathNode": {
+      "description": "Local output",
       "pathLabel": "Path",
       "filenameLabel": "Filename",
       "writeModeLabel": "Write mode",
@@ -681,37 +1745,28 @@
     "defaultBranch": "Default Branch",
     "connectRepo": "Connect Repository",
     "back": "Back",
+    "private": "Private",
+    "public": "Public",
     "tokenConfigured": "Token configured (can access private repos)",
     "tokenMissing": "Token not configured (public repos only)",
     "configure": "Configure",
     "modify": "Modify",
-    "urlParseError": "Unable to parse GitHub URL, please enter a valid repository link"
-  },
-  "skills": {
-    "pageStructure": "Page Structure",
-    "pageStructureDesc": "Generate standard page Anatomy: Wrapper + Content + optional Store, ensuring clear layered page structure.",
-    "stateManagement": "State Management Store",
-    "stateManagementDesc": "Create Store based on Zustand slice pattern, including Context Provider and type-safe hooks.",
-    "daoLayer": "DAO Layer",
-    "daoLayerDesc": "Create data access objects using Drizzle ORM standards, ensuring naming, type safety and query performance.",
-    "serviceLayer": "Service Layer",
-    "serviceLayerDesc": "Create Service following tRPC + Service + DAO architecture, separating business logic from data access.",
-    "formComponent": "Form Components",
-    "formComponentDesc": "Create form components following standards, including field validation, state management and UI structure.",
-    "schemaValidation": "Schema Validation",
-    "schemaValidationDesc": "Define database tables using Drizzle ORM schema, ensuring naming, relationships and index configuration standards.",
-    "barrelExport": "Barrel Export",
-    "barrelExportDesc": "Generate and check index.ts barrel export files, ensuring all index files only do re-export.",
-    "errorHandling": "Error Handling",
-    "errorHandlingDesc": "Standardize try-catch usage, ensuring catch blocks have substantive handling logic, not empty or just logging.",
-    "dbNaming": "Database Table Naming",
-    "dbNamingDesc": "Verify and correct database table definition naming standards, including table names, column names and indexes.",
-    "svgIcon": "SVG Icon Standards",
-    "svgIconDesc": "Manage SVG icons in React TypeScript projects, ensuring naming, encapsulation and export standards.",
-    "oneComponent": "One Component Per File",
-    "oneComponentDesc": "Enforce one React/Vue component per file, no multiple components in one file.",
-    "refineTrpc": "Refine tRPC Standards",
-    "refineTrpcDesc": "Access data in React components through Refine hooks via DataProvider, no direct tRPC calls."
+    "urlParseError": "Unable to parse GitHub URL, please enter a valid repository link",
+    "tokenTitle": "GitHub Personal Access Token",
+    "tokenStatusConfigured": "Token configured",
+    "tokenPrivateAccess": "Can access private repos",
+    "tokenStatusMissing": "Token not configured",
+    "tokenPrivateRequiresPat": "Private repository access requires a Personal Access Token",
+    "personalAccessToken": "Personal Access Token",
+    "showToken": "Show token",
+    "hideToken": "Hide token",
+    "verify": "Verify",
+    "verifySuccess": "Verified as {{login}}",
+    "tokenLocalOnly": "Token is stored only in your local browser and is not uploaded to the server.",
+    "createTokenLink": "Create a GitHub token with repo permission",
+    "clearToken": "Clear token",
+    "projectListEmpty": "Project library is empty. Connect a GitHub repository from the Projects page first.",
+    "projectListNoResults": "No matching projects"
   },
   "time": {
     "minutesAgo": "{{minutes}} minutes ago",
@@ -727,8 +1782,448 @@
     "noPipelines": "No Pipelines yet",
     "createPipeline": "Create one",
     "objectsCount": "{{count}} objects",
-    "noPipelineSelected": "\u2014 No pipeline selected",
-    "entireProject": "Entire project"
+    "noPipelineSelected": "— No pipeline selected",
+    "entireProject": "Entire project",
+    "canvas": {
+      "edges": {
+        "defaultLabel": "data"
+      },
+      "empty": {
+        "description": "Start with a node, then connect inputs, operations, and outputs into a runnable pipeline.",
+        "seed": "Seed node",
+        "seedLabel": "Starter prompt",
+        "title": "Start with a node..."
+      },
+      "nodes": {
+        "skillCreateFailed": "Failed to create skill operation",
+        "actions": {
+          "configure": "Configure node",
+          "delete": "Delete node",
+          "duplicate": "Duplicate node",
+          "ask": "Ask the Agent about this node",
+          "openThread": "Open this node's thread"
+        },
+        "compound": {
+          "childCount_one": "{{count}} child node",
+          "childCount_other": "{{count}} child nodes",
+          "openHint": "Double-click to open inside"
+        },
+        "file": {
+          "input": "File input",
+          "noFileSelected": "No file selected"
+        },
+        "folder": {
+          "input": "Folder input",
+          "noFolderSelected": "No folder selected"
+        },
+        "github": {
+          "detail": "GitHub"
+        },
+        "kind": {
+          "compound": "{{kind}} compound",
+          "custom": "custom",
+          "file": "File",
+          "folder": "Folder",
+          "github": "GitHub project",
+          "operation": "Operation",
+          "output": "Output",
+          "port": "Port",
+          "prompt": "Prompt"
+        },
+        "operation": {
+          "generatorDetail": "Draft candidate",
+          "generatorKind": "Generator",
+          "loopMax": "Loop · max {{count}}",
+          "qualityGateDetail": "Pass / revise",
+          "qualityGateKind": "Gate",
+          "verifierDetail": "Review criteria",
+          "verifierKind": "Verifier"
+        },
+        "output": {
+          "compoundOutput": "Compound output",
+          "localOutput": "Local output",
+          "projectOutput": "Project output"
+        },
+        "ports": {
+          "left": "Input port {{index}}",
+          "right": "Output port {{index}}"
+        },
+        "preview": {
+          "modified": "edited",
+          "new": "new",
+          "reuse": "reused"
+        },
+        "prompt": {
+          "compoundInput": "Compound input",
+          "empty": "Empty prompt",
+          "input": "Prompt input"
+        },
+        "status": {
+          "cancelled": "Cancelled",
+          "done": "Completed",
+          "failed": "Needs attention",
+          "idle": "Ready",
+          "queued": "Queued",
+          "retrying": "Retrying",
+          "running": "Working...",
+          "skipped": "Skipped",
+          "waitingForUser": "Checkpoint · review"
+        }
+      },
+      "chrome": {
+        "breadcrumb": {
+          "agent": "Agent",
+          "compoundFallback": "Compound",
+          "drillOut": "Drill out",
+          "renameTitle": "Click to rename"
+        },
+        "run": {
+          "noRunnableNodes": "Add an operation node to run",
+          "rerun": "Re-run",
+          "run": "Run",
+          "startFailed": "Couldn't start the run",
+          "started": "Run started",
+          "startedDescription": "Job {{jobId}} is running",
+          "stop": "Stop",
+          "stopFailed": "Couldn't stop the run",
+          "stopped": "Run stopped"
+        },
+        "states": {
+          "cancelled": "Cancelled",
+          "done": "Done",
+          "failed": "Failed",
+          "idle": "Idle",
+          "queued": "Queued",
+          "retrying": "Retrying",
+          "running": "Running",
+          "skipped": "Skipped",
+          "title": "Node run states",
+          "trigger": "States",
+          "waitingForUser": "Awaiting you"
+        },
+        "version": {
+          "current": "current",
+          "history": "History",
+          "overwrite": "Overwrite v{{version}}",
+          "saveAsNew": "Save as new version",
+          "saveAsNewSuccess": "Saved as v{{version}}",
+          "saveChanges": "Save changes",
+          "saveFailed": "Save failed",
+          "saveSuccess": "Saved over v{{version}}",
+          "saved": "saved",
+          "state": {
+            "done": "completed",
+            "draft": "draft",
+            "running": "running"
+          },
+          "unsaved": "unsaved"
+        },
+        "toolbar": {
+          "pan": "Pan",
+          "resetView": "Reset view",
+          "select": "Select / box-select",
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out"
+        },
+        "components": {
+          "emptyGroup": "Nothing here yet",
+          "groups": {
+            "compound": "Compound",
+            "inputObjects": "Input Objects",
+            "operations": "Operations",
+            "output": "Output"
+          },
+          "hint": "Click to drop on canvas, or drag one in.",
+          "items": {
+            "council": "Council",
+            "delegation": "Delegation",
+            "file": "File",
+            "folder": "Folder",
+            "github-project": "GitHub Project",
+            "output-local-path": "Local Path",
+            "output-project-path": "Project Path",
+            "prompt": "Prompt",
+            "verify": "Verify"
+          },
+          "trigger": "Components"
+        }
+      },
+      "nodeConfig": {
+        "checkpoint": {
+          "afterStep": "after this step finishes",
+          "pauseForReview": "Pause for review",
+          "title": "Checkpoint"
+        },
+        "close": "Close",
+        "done": "Done",
+        "editable": "editable",
+        "executor": {
+          "defaultRuntime": "Default runtime",
+          "hint": "Runtime and skill choices are saved on the node override.",
+          "noSkill": "No skill override",
+          "operationOnly": "Executors apply to operation nodes.",
+          "runtime": "Runtime",
+          "skill": "Skill",
+          "title": "Executor"
+        },
+        "io": {
+          "inputs": "Inputs",
+          "noInputs": "No incoming data.",
+          "noOutputs": "No outgoing data.",
+          "outputs": "Outputs",
+          "title": "Input / Output"
+        },
+        "lastRun": {
+          "noOutput": "No run output yet.",
+          "output": "Output",
+          "status": "Status",
+          "title": "Status · last run"
+        },
+        "prompt": {
+          "loopCondition": "Loop condition prompt",
+          "promptText": "Prompt text",
+          "title": "Prompt / Instruction",
+          "unavailable": "This node does not expose a prompt."
+        },
+        "reset": "Reset"
+      },
+      "edgeInspector": {
+        "clear": "Clear",
+        "close": "Close",
+        "condition": "Condition",
+        "deleteEdge": "Delete edge",
+        "dropped": "dropped",
+        "flow": "Flow",
+        "maxRetries": "Max retries",
+        "noMappings": "New connection · fields are inferred at run time.",
+        "noTransform": "No transform steps.",
+        "onFail": "On fail",
+        "qualityGate": "Quality Gate",
+        "qualityPlaceholder": "non-empty or required text",
+        "sourceField": "Source field",
+        "targetInput": "Target input",
+        "title": "Data Contract",
+        "toggleHint": "Tap a field to toggle whether it flows downstream · {{enabled}}/{{total}} on",
+        "transform": "Transform"
+      },
+      "compose": {
+        "askSelection": "Ask about selection",
+        "compose": "Compose into compound",
+        "defaultLabel": "Compound step",
+        "drillHint": "Inside compound · changes here write back to the parent pipeline. Esc to drill out.",
+        "selected_one": "{{count}} selected",
+        "selected_other": "{{count}} selected"
+      },
+      "run": {
+        "approveContinue": "Approve & continue",
+        "checkpointBody": "This step is marked as a checkpoint. Approve to let the run continue, or cancel the run.",
+        "checkpointNext": "The run is holding until you decide.",
+        "checkpointSubtitle": "Paused after {{node}} · the run is holding",
+        "checkpointTitle": "Checkpoint · review before continuing",
+        "cancelFailed": "Couldn't cancel the run",
+        "cancelled": "Run cancelled",
+        "consoleTitle": "Run console",
+        "dismiss": "Dismiss",
+        "lines_one": "{{count}} line",
+        "lines_other": "{{count}} lines",
+        "notifications": {
+          "cancelled": "Run cancelled — {{title}}",
+          "done": "Run completed — {{title}}",
+          "expired": "Run expired — {{title}}",
+          "failed": "Run failed — {{title}}",
+          "skipped": "Run skipped — {{title}}",
+          "waiting": "Run waiting for confirmation — {{title}}"
+        },
+        "resumeFailed": "Couldn't resume the run",
+        "resumed": "Checkpoint approved — continuing",
+        "waiting": "Waiting for the first step…"
+      },
+      "ask": {
+        "cancel": "Cancel",
+        "failed": "Couldn't send the node request",
+        "hint": "Sends a node-anchored request and previews any proposed canvas changes.",
+        "placeholder": "Tell the Agent what to change here…",
+        "proposalReady": "Agent proposal ready for review",
+        "send": "Send to Agent",
+        "sent": "Node request sent",
+        "title": "Ask about {{node}}"
+      }
+    },
+    "agentBar": {
+      "actionTitles": {
+        "addEdge": "Add edge",
+        "addNode": "Add {{nodeType}}",
+        "reconnectEdge": "Reconnect edge",
+        "removeEdge": "Remove edge",
+        "removeNode": "Remove node",
+        "replaceNodeData": "Update node",
+        "updateOperation": "Update operation executor"
+      },
+      "applied": {
+        "hint": "Applied — the nodes are on the canvas, yours to edit. Click any node to reference it here, or hit Run."
+      },
+      "checkpoint": {
+        "controls": "Run controls",
+        "nextNode": "next node",
+        "pause": "Pause",
+        "resume": "Resume",
+        "review": "Review",
+        "waiting": "Checkpoint · paused at {{node}}"
+      },
+      "collapse": "Collapse Agent Bar",
+      "composer": {
+        "attach": "Add attachments",
+        "attachMenu": {
+          "files": "Attach files",
+          "folder": "Attach folder"
+        },
+        "messageLabel": "Message",
+        "nameOnly": "name only",
+        "nameOnlyHint": "Binary file — only the filename is shared with the agent.",
+        "placeholder": "Describe a goal, drop a sample, or revise...",
+        "placeholderWithRefs": "Ask the Agent to change the referenced nodes...",
+        "removeAttachment": "Remove {{name}}",
+        "reverseDefault": "Reverse-engineer a pipeline from the attached sample: {{names}}",
+        "send": "Send message",
+        "stop": "Stop generating"
+      },
+      "context": {
+        "footer": {
+          "editing": "Window budget selects by state · editing prioritizes Canvas / selection.",
+          "running": "Window budget selects by state · run-time prioritizes Run / runtime."
+        },
+        "itemCount_one": "{{count}} item",
+        "itemCount_other": "{{count}} items",
+        "items": {
+          "annotations": "Canvas annotations",
+          "annotationsWith": "Canvas annotations · {{count}}",
+          "memory": "Memory summary",
+          "nodeRuntime": "Node runtime",
+          "project": "Project info",
+          "runState": "Run state",
+          "selection": "Selection",
+          "selectionWith": "Selection · {{refs}}",
+          "snapshot": "Pipeline snapshot",
+          "thread": "Conversation thread"
+        },
+        "rules": {
+          "always": "always",
+          "notImplemented": "not yet",
+          "runtime": "run-time priority",
+          "whenPresent": "when present",
+          "whenSelected": "when selected",
+          "windowed": "windowed"
+        },
+        "summary": {
+          "annotations": "+ annotations",
+          "default": "canvas + thread",
+          "running": "prioritizing run + runtime",
+          "selection": "+ selection"
+        },
+        "title": "Context"
+      },
+      "empty": {
+        "intro": "New canvas — tell me what to make, or drop a finished sample and I'll reverse-engineer the pipeline behind it.",
+        "suggestChangelog": "Summarize a GitHub repo into a changelog",
+        "suggestQuiz": "Turn my textbook PDFs into a Notion quiz",
+        "suggestReverse": "Upload a finished sample → reverse-engineer it"
+      },
+      "error": {
+        "tryPrefix": "Try:"
+      },
+      "errors": {
+        "AGENT_FAILED": "The local agent did not respond. It may not be running or is misconfigured — retry, or check the agent runtime.",
+        "BAD_AGENT_OUTPUT": "The agent responded, but I could not turn it into a valid proposal. This is usually transient — please retry.",
+        "INVALID_SNAPSHOT": "The canvas state could not be read. Reload the page and try again.",
+        "RUNTIME_NOT_FOUND": "The configured agent runtime is not available on this machine, so I cannot draft proposals. Pick a detected runtime in Settings → Defaults.",
+        "actions": {
+          "openSettings": "Open Settings",
+          "retry": "Retry"
+        },
+        "proposalDropped": "(The drafted proposal failed validation and was discarded — ask me to try again.)"
+      },
+      "messageActions": {
+        "copied": "Copied",
+        "copy": "Copy",
+        "edit": "Edit",
+        "retry": "Retry"
+      },
+      "proposal": {
+        "actionCount_one": "{{count}} graph action",
+        "actionCount_other": "{{count}} graph actions",
+        "apply": "Apply",
+        "askFix": "Ask agent to fix",
+        "blocked": "Resolve diagnostics before applying",
+        "loopBadge": "loop ×{{count}}",
+        "newOperationBadge": "new op",
+        "reject": "Reject",
+        "revise": "Revise"
+      },
+      "refChipTitle": "Hover to highlight · click to focus on canvas",
+      "removeRef": "Remove {{label}}",
+      "reopen": "Open Agent Bar",
+      "replies": {
+        "appliedNotSaved": "I applied the proposal locally, but could not save it yet.",
+        "appliedSaved": "Applied the proposal and saved the pipeline.",
+        "drafted": "I drafted a pipeline proposal.",
+        "fixRequest": "Please fix the validation errors in the proposal and submit a corrected version.",
+        "missingInputSource": "Heads up — this pipeline has no input source yet. Click the first node to configure its input, or tell me e.g. \"add a folder input\" and I will wire one in before you run.",
+        "noSafeChange": "I could not find a safe graph change for that request.",
+        "rejected": "Rejected the current proposal.",
+        "rejectedWithProposal": "Rejected the proposal “{{summary}}”.",
+        "requestFailed": "I could not reach the agent to draft a proposal. Please try again.",
+        "reviseHint": "Tell me what to revise and I will draft a new proposal.",
+        "reviseHintWithProposal": "Withdrew the proposal “{{summary}}”. Tell me what to revise and I will draft a new one."
+      },
+      "reversing": {
+        "intro": "Reading the sample — inferring the steps that produce it.",
+        "steps": {
+          "draft": "Drafting pipeline",
+          "draftDetail": "assembling nodes and edges",
+          "matched": "Matched components",
+          "matchedDetail": "reusable from your library",
+          "steps": "Inferred steps",
+          "stepsDetail": "parse → generate → verify → export",
+          "structure": "Read structure",
+          "structureDetail": "format, sections, citations"
+        }
+      },
+      "stages": {
+        "analyzing": "Analyzing the sample…",
+        "done": "Wrapping up…",
+        "drafting": "Drafting the proposal…",
+        "thinking": "Reading your request…",
+        "validating": "Validating the proposal…"
+      },
+      "subtitle": {
+        "applied": "Reading · canvas",
+        "clarify": "Reading · goal",
+        "done": "Run complete · asset saved",
+        "empty": "New canvas · no pipeline yet",
+        "proposal": "Drafting · proposal ready",
+        "refsSelected_one": "{{count}} reference selected",
+        "refsSelected_other": "{{count}} references selected",
+        "reversing": "Reading · sample",
+        "running": "Watching · live",
+        "watching": "Watching · {{jobId}} · live"
+      },
+      "thinking": "Thinking…",
+      "thread": {
+        "emptyBody": "All annotations on this node are resolved.",
+        "emptyTitle": "No open notes here",
+        "resolve": "Resolve",
+        "showAll": "Show all",
+        "title": "Thread"
+      },
+      "title": "Agent",
+      "userAction": {
+        "askAgent": "Ask agent",
+        "askDraft": "The executor needs something on node {{node}}: {{message}} — please handle it or tell me what to do.",
+        "openConfig": "Open node config",
+        "title": "Action needed ({{count}})"
+      }
+    },
+    "notFoundPipeline": "Pipeline not found"
   },
   "validation": {
     "nameRequired": "Name is required",
@@ -736,22 +2231,247 @@
     "conditionRequired": "Condition is required",
     "objectTypeRequired": "Select at least one object type"
   },
-  "recipes": {
-    "title": "Recipes",
-    "addNew": "Add recipe",
-    "editTitle": "Edit recipe",
-    "createTitle": "Add recipe",
-    "noItems": "No recipes yet",
-    "noItemsHint": "A recipe = operation + best practice shortcut",
-    "nameLabel": "Name *",
-    "namePlaceholder": "e.g. Check ClassName Convention",
-    "descriptionLabel": "Description",
-    "descriptionPlaceholder": "Describe what this recipe does...",
-    "operationLabel": "Operation *",
-    "operationPlaceholder": "Select an operation",
-    "bestPracticeLabel": "Best Practice *",
-    "bestPracticePlaceholder": "Select a best practice",
-    "searchPlaceholder": "Search recipes...",
-    "count": ""
+  "agents": {
+    "title": "Agents",
+    "notFoundDescription": "This Agent may have been deleted or the link may be invalid.",
+    "subtitle": "Configure the agents that plan and coordinate work across this workspace.",
+    "noAgents": "No agents found",
+    "searchPlaceholder": "Search agents...",
+    "capabilities": "Capabilities",
+    "allowedTools": "Allowed Tools",
+    "allowedSkills": "Allowed Skills",
+    "noCapabilities": "No capabilities defined",
+    "defaultRuntime": "Default Runtime",
+    "tags": "Tags",
+    "create": "Create Agent",
+    "createTitle": "Create Agent",
+    "editTitle": "Edit Agent",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "Enter agent name",
+      "description": "Description",
+      "descriptionPlaceholder": "Describe what this agent does",
+      "defaultRuntime": "Default Runtime",
+      "defaultModel": "Default Model",
+      "defaultModelPlaceholder": "Select a model",
+      "runtimeDefaultModel": "Runtime default",
+      "runtimePlaceholder": "Select a runtime",
+      "systemPrompt": "System Prompt",
+      "systemPromptPlaceholder": "Enter system prompt for this agent",
+      "tags": "Tags",
+      "tagsPlaceholder": "Comma-separated tags",
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Create"
+    }
+  },
+  "notifications": {
+    "clear": "Clear all",
+    "emptyBody": "Run, self-heal & connector events show here.",
+    "emptyTitle": "All clear",
+    "markRead": "Mark read",
+    "title": "Notifications"
+  },
+  "components": {
+    "title": "Components",
+    "subtitle": "Your reusable building blocks. Ordine reuses these before creating anything new.",
+    "newComponent": "New Component",
+    "newOperation": "New Operation",
+    "distillSkill": "Distill Pipeline Skill",
+    "searchLabel": "Search components",
+    "searchPlaceholder": "Search components...",
+    "categories": {
+      "all": "All",
+      "input": "Input Objects",
+      "operation": "Operations",
+      "output": "Output",
+      "pipeline-skill": "Pipeline Skill"
+    },
+    "sources": {
+      "asset": "asset",
+      "builtin": "built-in",
+      "operation": "operation"
+    },
+    "actions": {
+      "editNamed": "Edit {{name}}",
+      "deleteNamed": "Delete {{name}}"
+    },
+    "stats": {
+      "builtin": "Available on every canvas",
+      "accepts_one": "Accepts {{count}} input type",
+      "accepts_other": "Accepts {{count}} input types",
+      "inputs": "inputs",
+      "nodes_one": "{{count}} node",
+      "nodes_other": "{{count}} nodes",
+      "runs_one": "Ran {{count}} time",
+      "runs_other": "Ran {{count}} times"
+    },
+    "builtins": {
+      "folder": {
+        "name": "Folder",
+        "description": "Bind a local folder as a reusable input source."
+      },
+      "file": {
+        "name": "File",
+        "description": "Read one local file into a pipeline."
+      },
+      "githubProject": {
+        "name": "GitHub Project",
+        "description": "Use a connected repository as pipeline input."
+      },
+      "prompt": {
+        "name": "Prompt",
+        "description": "Provide reusable text instructions or structured input."
+      },
+      "localPath": {
+        "name": "Local Path",
+        "description": "Write pipeline artifacts to a local destination."
+      },
+      "projectPath": {
+        "name": "Project Path",
+        "description": "Write artifacts back into the active project."
+      }
+    },
+    "fallbacks": {
+      "operationDescription": "Reusable operation for agent or script work.",
+      "assetDescription": "Reusable pipeline distilled from a successful run."
+    },
+    "meta": {
+      "agentOperation": "agent operation",
+      "scriptOperation": "script operation"
+    },
+    "empty": {
+      "title": "No matching components",
+      "description": "Try another category or search term."
+    },
+    "editor": {
+      "title": "Component Editor",
+      "description": "Edit the reusable pipeline skill and inspect its saved snapshot.",
+      "usageNotice_one": "This skill has run {{count}} time. Existing pipelines keep their saved copy until it is applied again.",
+      "usageNotice_other": "This skill has run {{count}} times. Existing pipelines keep their saved copy until it is applied again.",
+      "name": "Name",
+      "descriptionLabel": "Description",
+      "saveError": "The component could not be saved. Try again.",
+      "snapshot": "Source snapshot",
+      "snapshotHint": "Saved when this skill was distilled",
+      "nodes": "Nodes",
+      "inputs": "Inputs",
+      "noTags": "No tags"
+    },
+    "delete": {
+      "title": "Delete \"{{name}}\"?",
+      "description": "This component will be removed from the library. This action cannot be undone.",
+      "assetDescription_one": "This component is referenced by {{count}} pipeline. Existing pipelines keep their saved copy.",
+      "assetDescription_other": "This component is referenced by {{count}} pipelines. Existing pipelines keep their saved copy."
+    },
+    "findForMe": {
+      "empty": "No existing operation matches this request yet.",
+      "error": "The Agent could not search the library. Check your runtime settings and try again.",
+      "intro": "Recommended operations from your library:",
+      "promptLabel": "Describe the work you need",
+      "promptPlaceholder": "For example: review a repository, run its tests, and summarize the risks",
+      "requestName": "Component recommendation",
+      "search": "Find matching components",
+      "searching": "Analyzing your request...",
+      "subtitle": "Describe the work. The Agent will match it against your real operation library.",
+      "title": "Find for me",
+      "usedTimes_one": "ran {{count}}×",
+      "usedTimes_other": "ran {{count}}×"
+    }
+  },
+  "agentControl": {
+    "title": "ORDINE Agent Control",
+    "workingDescription": "Working through controlled tools step by step",
+    "toolCount": "{{count}} controlled tools",
+    "runtimePicker": "Choose the local CLI, model, and reasoning effort for Agent Control.",
+    "runtimeIsolation": "Control runs use full access and receive only the current run's ORDINE MCP capability.",
+    "runtimeUnavailable": "This CLI has not passed Agent Control acceptance.",
+    "disabled": "Agent Control is disabled by ORDINE_AGENT_CONTROL_ENABLED=false.",
+    "unsupported": "No local CLI has passed Agent Control acceptance. ORDINE will not fall back to the legacy JSON planner.",
+    "previewUnavailable": "Agent Control is unavailable in this preview environment.",
+    "status": {
+      "working": "Running",
+      "ready": "Ready",
+      "failed": "Failed",
+      "completed": "Completed",
+      "cancelled": "Stopped",
+      "timed_out": "Timed out",
+      "interrupted": "Interrupted"
+    },
+    "thread": {
+      "label": "Conversation thread",
+      "new": "New conversation",
+      "archived": "Archived",
+      "empty": "A conversation thread will be created with your first message."
+    },
+    "failure": {
+      "title": "This run did not complete"
+    },
+    "conversation": {
+      "title": "Conversation"
+    },
+    "messageRole": {
+      "user": "You",
+      "assistant": "ORDINE Agent",
+      "system": "System"
+    },
+    "changeSet": {
+      "title": "Canvas Change Set",
+      "summary": "{{count}} actions · {{status}}",
+      "apply": "Apply and save",
+      "reject": "Discard",
+      "status": {
+        "drafting": "Editing",
+        "ready": "Ready to apply",
+        "applying": "Applying",
+        "committed": "Committed",
+        "rejected": "Rejected",
+        "rolled_back": "Rolled back",
+        "reverted": "Reverted",
+        "conflicted": "Version conflict"
+      }
+    },
+    "activity": {
+      "title": "Run and tool activity"
+    },
+    "actionStatus": {
+      "started": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "approval_required": "Approval needed",
+      "replayed": "Reused"
+    },
+    "empty": {
+      "title": "Control ORDINE step by step",
+      "description": "The Agent reads only the context it needs, then executes, reports, and repairs through small observable tools."
+    },
+    "composer": {
+      "label": "Message ORDINE Agent",
+      "placeholder": "For example: inspect this project and build a Pipeline step by step…",
+      "shortcut": "Ctrl/⌘ + Enter to send",
+      "send": "Send",
+      "stop": "Stop"
+    },
+    "surface": {
+      "launcher": "ORDINE Agent",
+      "working": "Agent running",
+      "openActivity": "Open Agent activity",
+      "noRuntime": "Codex Luna xhigh control runtime unavailable",
+      "title": "ORDINE Agent activity"
+    },
+    "approval": {
+      "title": "Your confirmation is required",
+      "expires": "This one-time approval expires at {{time}}.",
+      "confirm": "Confirm",
+      "reject": "Reject"
+    },
+    "context": {
+      "project": "Project {{id}}",
+      "pipeline": "Pipeline {{id}}",
+      "resource": "{{type}} {{id}}",
+      "nodes": "{{count}} selected nodes",
+      "remove": "Remove {{label}} from this message",
+      "restore": "Restore context"
+    }
   }
 }

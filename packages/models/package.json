@@ -1,6 +1,6 @@
 {
   "name": "@repo/models",
-  "version": "0.0.2-preview.0",
+  "version": "0.0.2-preview.10",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -15,12 +15,14 @@
     "quality": "bun run check-types && bun run lint && bun run test"
   },
   "dependencies": {
-    "@repo/db": "workspace:*",
     "@repo/db-schema": "workspace:*",
+    "@repo/schemas": "workspace:*",
     "drizzle-orm": "^0.45.1"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@types/node": "^22.10.2",
+    "postgres": "^3.4.8",
     "typescript": "5.9.2",
     "vitest": "^4.1.4"
   }

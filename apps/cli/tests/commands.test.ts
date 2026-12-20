@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 vi.mock("../src/api", () => ({
   api: {
     get: vi.fn(),
+    getBytes: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
     patch: vi.fn(),
@@ -17,12 +18,6 @@ vi.mock("node:fs", () => ({
 }));
 
 import {
-  listPipelines,
-  getPipeline,
-  createPipeline,
-  updatePipeline,
-  deletePipeline,
-  runPipeline,
   listRules,
   getRule,
   createRule,
@@ -33,22 +28,12 @@ import {
   createSkill,
   updateSkill,
   deleteSkill,
-  listOperations,
-  getOperation,
-  createOperation,
-  updateOperation,
-  deleteOperation,
-  listJobs,
-  getJob,
-  deleteJob,
-  listRecipes,
-  createRecipe,
-  deleteRecipe,
   listBestPractices,
   getBestPractice,
   createBestPractice,
   updateBestPractice,
   deleteBestPractice,
+  exportBestPractices,
   importBestPractices,
   browseFilesystem,
 } from "../src/commands";
@@ -58,7 +43,7 @@ const mockApi = vi.mocked(api);
 const mockReadFileSync = vi.mocked(readFileSync);
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -66,146 +51,6 @@ beforeEach(() => {
 const mockJsonFile = (data: unknown): void => {
   mockReadFileSync.mockReturnValueOnce(JSON.stringify(data));
 };
-
-// ─── Pipelines ───────────────────────────────────────────────────────
-
-describe("listPipelines", () => {
-  it("prints pipelines when available", async () => {
-    mockApi.get.mockResolvedValueOnce({
-      ok: true,
-      data: [
-        {
-          id: "pipe-1",
-          name: "Lint Check",
-          description: "Runs linting",
-          tags: ["lint"],
-          createdAt: 0,
-          updatedAt: 0,
-        },
-      ],
-    } as never);
-
-    await listPipelines();
-
-    expect(mockApi.get).toHaveBeenCalledWith("/api/pipelines");
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining("Pipelines (1)"));
-  });
-
-  it("prints message when no pipelines", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: [] } as never);
-
-    await listPipelines();
-
-    expect(console.log).toHaveBeenCalledWith("No pipelines found.");
-  });
-
-  it("throws on API error", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: false, status: 500, message: "Server error" } as never);
-
-    await expect(listPipelines()).rejects.toThrow("Failed to list pipelines");
-  });
-});
-
-describe("getPipeline", () => {
-  it("prints pipeline JSON", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: { id: "pipe-1", name: "Test" } } as never);
-
-    await getPipeline("pipe-1");
-
-    expect(mockApi.get).toHaveBeenCalledWith("/api/pipelines/pipe-1");
-    expect(console.log).toHaveBeenCalled();
-  });
-});
-
-describe("createPipeline", () => {
-  it("creates from JSON file", async () => {
-    mockJsonFile({ name: "New Pipeline" });
-    mockApi.post.mockResolvedValueOnce({ ok: true, data: { id: "pipe-new" } } as never);
-
-    await createPipeline("/tmp/pipe.json");
-
-    expect(mockApi.post).toHaveBeenCalledWith("/api/pipelines", { name: "New Pipeline" });
-    expect(console.log).toHaveBeenCalledWith("Created pipeline: pipe-new");
-  });
-});
-
-describe("updatePipeline", () => {
-  it("updates pipeline", async () => {
-    mockJsonFile({ name: "Updated" });
-    mockApi.patch.mockResolvedValueOnce({ ok: true, data: { id: "pipe-1" } } as never);
-
-    await updatePipeline("pipe-1", "/tmp/pipe.json");
-
-    expect(mockApi.patch).toHaveBeenCalledWith("/api/pipelines/pipe-1", { name: "Updated" });
-    expect(console.log).toHaveBeenCalledWith("Updated pipeline: pipe-1");
-  });
-});
-
-describe("deletePipeline", () => {
-  it("deletes pipeline", async () => {
-    mockApi.del.mockResolvedValueOnce({ ok: true, data: undefined } as never);
-
-    await deletePipeline("pipe-1");
-
-    expect(mockApi.del).toHaveBeenCalledWith("/api/pipelines/pipe-1");
-    expect(console.log).toHaveBeenCalledWith("Deleted pipeline: pipe-1");
-  });
-});
-
-describe("runPipeline", () => {
-  it("triggers a run and polls to completion", async () => {
-    mockApi.post.mockResolvedValueOnce({ ok: true, data: { jobId: "job-123" } } as never);
-    mockApi.get
-      .mockResolvedValueOnce({
-        ok: true,
-        data: {
-          id: "job-123",
-          status: "done",
-          error: null,
-        },
-      } as never)
-      .mockResolvedValueOnce({
-        ok: true,
-        data: [{ message: "step 1" }],
-      } as never);
-
-    await runPipeline("pipe-1", { inputPath: "/tmp/src" });
-
-    expect(mockApi.post).toHaveBeenCalledWith("/api/pipelines/pipe-1/run", {
-      inputPath: "/tmp/src",
-    });
-    expect(console.log).toHaveBeenCalledWith("Job created: job-123");
-  });
-
-  it("does not poll when follow is false", async () => {
-    mockApi.post.mockResolvedValueOnce({ ok: true, data: { jobId: "job-456" } } as never);
-
-    await runPipeline("pipe-1", { follow: false });
-
-    expect(mockApi.get).not.toHaveBeenCalled();
-  });
-
-  it("throws on API error during run", async () => {
-    mockApi.post.mockResolvedValueOnce({ ok: false, status: 404, message: "Not found" } as never);
-
-    await expect(runPipeline("nonexistent", {})).rejects.toThrow("Failed to run pipeline");
-  });
-
-  it("throws when job fails", async () => {
-    mockApi.post.mockResolvedValueOnce({ ok: true, data: { jobId: "job-fail" } } as never);
-    mockApi.get
-      .mockResolvedValueOnce({
-        ok: true,
-        data: { id: "job-fail", status: "failed", error: "Syntax error" },
-      } as never)
-      .mockResolvedValueOnce({
-        ok: true,
-        data: [],
-      } as never);
-
-    await expect(runPipeline("pipe-1", {})).rejects.toThrow("Pipeline failed");
-  });
-});
 
 // ─── Rules ───────────────────────────────────────────────────────────
 
@@ -331,166 +176,6 @@ describe("deleteSkill", () => {
     await deleteSkill("s-1");
 
     expect(console.log).toHaveBeenCalledWith("Deleted skill: s-1");
-  });
-});
-
-// ─── Operations ──────────────────────────────────────────────────────
-
-describe("listOperations", () => {
-  it("prints operations", async () => {
-    mockApi.get.mockResolvedValueOnce({
-      ok: true,
-      data: [{ id: "op-1", name: "Format" }],
-    } as never);
-
-    await listOperations();
-
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining("Operations (1)"));
-  });
-
-  it("prints message when empty", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: [] } as never);
-
-    await listOperations();
-
-    expect(console.log).toHaveBeenCalledWith("No operations found.");
-  });
-});
-
-describe("getOperation", () => {
-  it("prints operation JSON", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: { id: "op-1" } } as never);
-
-    await getOperation("op-1");
-
-    expect(mockApi.get).toHaveBeenCalledWith("/api/operations/op-1");
-  });
-});
-
-describe("createOperation", () => {
-  it("creates from JSON file", async () => {
-    mockJsonFile({ name: "New Op" });
-    mockApi.post.mockResolvedValueOnce({ ok: true, data: { id: "op-new" } } as never);
-
-    await createOperation("/tmp/op.json");
-
-    expect(console.log).toHaveBeenCalledWith("Created operation: op-new");
-  });
-});
-
-describe("updateOperation", () => {
-  it("updates operation", async () => {
-    mockJsonFile({ name: "Updated" });
-    mockApi.patch.mockResolvedValueOnce({ ok: true, data: { id: "op-1" } } as never);
-
-    await updateOperation("op-1", "/tmp/op.json");
-
-    expect(console.log).toHaveBeenCalledWith("Updated operation: op-1");
-  });
-});
-
-describe("deleteOperation", () => {
-  it("deletes operation", async () => {
-    mockApi.del.mockResolvedValueOnce({ ok: true, data: undefined } as never);
-
-    await deleteOperation("op-1");
-
-    expect(console.log).toHaveBeenCalledWith("Deleted operation: op-1");
-  });
-});
-
-// ─── Jobs ────────────────────────────────────────────────────────────
-
-describe("listJobs", () => {
-  it("prints jobs", async () => {
-    mockApi.get.mockResolvedValueOnce({
-      ok: true,
-      data: [{ id: "j-1", status: "done", title: "Run" }],
-    } as never);
-
-    await listJobs({});
-
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining("Jobs (1)"));
-  });
-
-  it("filters by status", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: [] } as never);
-
-    await listJobs({ status: "running" });
-
-    expect(mockApi.get).toHaveBeenCalledWith("/api/jobs?status=running");
-  });
-
-  it("prints message when empty", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: [] } as never);
-
-    await listJobs({});
-
-    expect(console.log).toHaveBeenCalledWith("No jobs found.");
-  });
-});
-
-describe("getJob", () => {
-  it("prints job JSON", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: { id: "j-1" } } as never);
-
-    await getJob("j-1");
-
-    expect(mockApi.get).toHaveBeenCalledWith("/api/jobs/j-1");
-  });
-});
-
-describe("deleteJob", () => {
-  it("deletes job", async () => {
-    mockApi.del.mockResolvedValueOnce({ ok: true, data: undefined } as never);
-
-    await deleteJob("j-1");
-
-    expect(console.log).toHaveBeenCalledWith("Deleted job: j-1");
-  });
-});
-
-// ─── Recipes ─────────────────────────────────────────────────────────
-
-describe("listRecipes", () => {
-  it("prints recipes", async () => {
-    mockApi.get.mockResolvedValueOnce({
-      ok: true,
-      data: [{ id: "rec-1", name: "Review" }],
-    } as never);
-
-    await listRecipes();
-
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining("Recipes (1)"));
-  });
-
-  it("prints message when empty", async () => {
-    mockApi.get.mockResolvedValueOnce({ ok: true, data: [] } as never);
-
-    await listRecipes();
-
-    expect(console.log).toHaveBeenCalledWith("No recipes found.");
-  });
-});
-
-describe("createRecipe", () => {
-  it("creates from JSON file", async () => {
-    mockJsonFile({ name: "New Recipe" });
-    mockApi.post.mockResolvedValueOnce({ ok: true, data: { id: "rec-new" } } as never);
-
-    await createRecipe("/tmp/recipe.json");
-
-    expect(console.log).toHaveBeenCalledWith("Created recipe: rec-new");
-  });
-});
-
-describe("deleteRecipe", () => {
-  it("deletes recipe", async () => {
-    mockApi.del.mockResolvedValueOnce({ ok: true, data: undefined } as never);
-
-    await deleteRecipe("rec-1");
-
-    expect(console.log).toHaveBeenCalledWith("Deleted recipe: rec-1");
   });
 });
 

@@ -9,6 +9,7 @@ node_modules
 .env
 .env.local
 .env.development.local
+.env.development-embed.local
 .env.test.local
 .env.production.local
 .env.qa.local
@@ -28,6 +29,7 @@ coverage
 out/
 build
 dist
+dist-execution/
 
 
 # Debug
@@ -39,7 +41,11 @@ yarn-error.log*
 .DS_Store
 *.pem
 
-.agents
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/ordine-control/
+!.agents/skills/ordine-control/**
 .adal
 .augment
 .claude
@@ -88,7 +94,14 @@ output
 
 # Local agent/context files
 AGENTS.md
+MEMORY.md
+Start-Ordine.cmd
+scripts/windows/
+.worktrees/
 
 # Local browser/test artifacts
 .playwright-cli/
 storybook-static/
+.playwright-mcp/
+pr-assets/
+backlog

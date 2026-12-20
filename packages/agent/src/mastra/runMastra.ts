@@ -7,10 +7,18 @@ import { ResultAsync } from "neverthrow";
 
 import { getEnv } from "../integrations/env";
 
+export interface AgentInputAttachment {
+  kind: "image";
+  filename: string;
+  mediaType: string;
+  dataBase64: string;
+}
+
 export interface RunMastraOptions {
   systemPrompt: string;
   userPrompt: string;
   cwd: string;
+  attachments?: AgentInputAttachment[];
   model?: string;
   apiKey?: string;
   timeoutMs?: number;
@@ -32,6 +40,7 @@ export const runMastra = async ({
   systemPrompt,
   userPrompt,
   cwd,
+  attachments,
   model,
   apiKey,
   timeoutMs = 10 * 60 * 1000,
@@ -44,6 +53,18 @@ export const runMastra = async ({
   }
 
   const resolvedModel = model ?? "kimi-for-coding/k2p6";
+
+  // Kimi models need KIMI_API_KEY. Without this guard the SDK throws
+  // "Could not find API key" much later, which the UI mislabels as
+  // "Network error, please try again" — often after burning many minutes of
+  // upstream compute. Fail fast with an actionable message instead.
+  const needsKimiKey = typeof resolvedModel === "string" && resolvedModel.startsWith("kimi");
+  if (needsKimiKey && !apiKey && !env.KIMI_API_KEY && !process.env["KIMI_API_KEY"]) {
+    throw new Error(
+      `KIMI_API_KEY is not configured: model "${resolvedModel}" requires a Kimi API key. ` +
+        `Configure one in Settings, or switch this operation (or the default runtime) to claude-code (local CLI, no external key needed).`,
+    );
+  }
 
   logger.info(
     { cwd, model: typeof resolvedModel === "string" ? resolvedModel : "custom" },
@@ -77,9 +98,25 @@ export const runMastra = async ({
   const tracedAgent = mastra.getAgent("ordine-mastra-agent");
 
   const startTime = Date.now();
+  const promptInput =
+    attachments && attachments.length > 0
+      ? [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: userPrompt },
+              ...attachments.map((attachment) => ({
+                type: "image",
+                mediaType: attachment.mediaType,
+                image: `data:${attachment.mediaType};base64,${attachment.dataBase64}`,
+              })),
+            ],
+          },
+        ]
+      : userPrompt;
 
   const result = await Promise.race([
-    tracedAgent.generate(userPrompt),
+    tracedAgent.generate(promptInput),
     new Promise<never>((_, reject) => {
       setTimeout(() => {
         reject(new Error(`mastra timed out after ${timeoutMs / 1000}s`));

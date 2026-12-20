@@ -1,6 +1,6 @@
 {
   "name": "@repo/schemas",
-  "version": "0.0.2-preview.0",
+  "version": "0.0.2-preview.10",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -10,13 +10,16 @@
   "scripts": {
     "check-types": "tsc --noEmit",
     "lint": "oxlint --config ./.oxlintrc.json src/",
-    "quality": "bun run check-types && bun run lint"
+    "quality": "bun run check-types && bun run lint && bun run test",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@repo/utils": "workspace:*",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
-    "typescript": "5.9.2"
+    "typescript": "5.9.2",
+    "vitest": "^4.1.4"
   }
 }

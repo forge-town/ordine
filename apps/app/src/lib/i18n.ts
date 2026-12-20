@@ -11,7 +11,7 @@ const resources = {
   zh: { translation: zh },
 };
 
-const getSavedLanguage = (): string | undefined => {
+export const getSavedLanguage = (): string | undefined => {
   if (typeof globalThis === "undefined") return undefined;
 
   const ls = (
@@ -23,7 +23,7 @@ const getSavedLanguage = (): string | undefined => {
   if (ls && typeof ls.getItem === "function") {
     const safeGetItem = Result.fromThrowable(
       (key: string) => ls.getItem!(key),
-      () => null
+      () => null,
     );
     const result = safeGetItem("i18nextLng");
 
@@ -42,13 +42,27 @@ const getCookie = (name: string): string | undefined => {
   return undefined;
 };
 
+export const initialSavedLanguage = getSavedLanguage();
+export const resolveInitialLanguage = (savedLanguage?: string) => {
+  const normalizedLanguage = savedLanguage?.toLowerCase();
+  if (normalizedLanguage?.startsWith("en")) {
+    return "en";
+  }
+  if (normalizedLanguage?.startsWith("zh")) {
+    return "zh";
+  }
+
+  return "zh";
+};
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
-    lng: getSavedLanguage() ?? undefined,
+    lng: resolveInitialLanguage(initialSavedLanguage),
     fallbackLng: "zh",
+    supportedLngs: ["en", "zh"],
     interpolation: {
       escapeValue: false,
     },

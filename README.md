@@ -42,21 +42,86 @@ No more scattered scripts. No more babysitting agent runs. Define your workflow 
 
 ## Quick Start
 
-\`\`\`sh
+### Option 1 — Quick install (recommended)
+
+The fastest way to run Ordine locally. Docker Desktop is required for the PostgreSQL container:
+
+```sh
+docker run -d --name ordine-postgres -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ordine \
+  -v ordine-postgres-data:/var/lib/postgresql/data postgres:16-alpine
+until docker exec ordine-postgres pg_isready -U postgres -d ordine >/dev/null 2>&1; do sleep 1; done
+npm create @ordine -- --yes
+```
+
+This starts Ordine at `http://localhost:9430` using the Docker PostgreSQL database, auto-runs migrations, and enables local mode (single-user, no login required).
+
+To stop the app, press `Ctrl+C`. Stop the database separately with `docker stop ordine-postgres`.
+
+For interactive mode (choose data directory, port, etc.):
+
+```sh
+npm create @ordine
+```
+
+### Option 2 — Develop from source
+
+```sh
+# Clone the repository
+git clone https://github.com/forge-town/ordine.git
+cd ordine
+
+# Install dependencies
 bun install
+
+# Create env files
 cp apps/app/.env.example apps/app/.env
 cp apps/server/.env.example apps/server/.env
+```
 
-# Set DATABASE_URL in both env files first
+**Database — Docker PostgreSQL:**
+
+```sh
+bun run db:up
+# The examples use the same URL in both .env files:
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ordine
+```
+
+Push the schema:
+
+```sh
 cd apps/app && bun run db:push && cd ../..
+```
 
+Start development:
+
+```sh
 bun dev
-\`\`\`
+```
 
-| Service | URL |
-|---------|-----|
-| Main app | http://localhost:9430 |
+| Service    | URL                   |
+| ---------- | --------------------- |
+| Main app   | http://localhost:9430 |
 | API server | http://localhost:9433 |
+
+### Connect a coding agent through MCP
+
+ORDINE ships a stdio MCP server plus deletion-safe, product-supported installers for Codex CLI, Claude Code, and OpenCode:
+
+```sh
+ordine mcp install codex
+ordine mcp install claude
+ordine mcp install opencode
+ordine mcp status codex
+ordine mcp doctor
+```
+
+The default MCP policy is safe mode: reads are available, reversible writes require `--allow-write`, and irreversible deletes require `--allow-irreversible` or `--policy yolo`. `doctor` validates the full session-ready chain from MCP registration through the local ORDINE API, DB-backed reads, runtime catalog, and safe tool calls. Open a fresh Codex session after installing so the client reloads the `ordine.*` tool list. See the [runtime and MCP compatibility guide](https://github.com/forge-town/ordine/blob/818a5b43df8c15f7087db430613d4e2d93f4b133/docs/runtime-mcp-compatibility.md) for durable runs, evidence-layered diagnostics, backup, and uninstall behavior.
+
+> **💡 Local Mode (self-hosted, single-user):**
+> Set `ORDINE_LOCAL_MODE=true` in `apps/app/.env` to skip the login page entirely.
+> A default local user is auto-created and logged in on first visit.
+> ⚠️ Do NOT enable in shared or production environments.
 
 ---
 

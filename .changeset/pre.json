@@ -4,6 +4,7 @@
   "initialVersions": {
     "@ordine/app": "0.0.1",
     "@ordine/cli": "0.0.1",
+    "@ordine/create": "0.0.2-preview.2",
     "@ordine/docs": "0.0.1",
     "@ordine/scripts": "0.0.1",
     "@ordine/server": "0.0.1",
@@ -27,6 +28,16 @@
     "@repo/utils": "0.0.1"
   },
   "changesets": [
-    "initial-preview"
+    "big-rooms-glow",
+    "curly-bikes-exist",
+    "easy-ravens-build",
+    "eleven-toys-wave",
+    "floppy-crabs-end",
+    "initial-preview",
+    "jolly-bars-drive",
+    "lucky-lizards-cry",
+    "perky-bears-sin",
+    "quick-preview-cli",
+    "shaggy-windows-throw"
   ]
 }

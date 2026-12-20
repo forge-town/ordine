@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DashboardPage } from "@/pages/DashboardPage";
+import { HomePage } from "@repo/views/HomePage";
 
 export const Route = createFileRoute("/_layout/")({
-  component: DashboardPage,
+  head: () => ({
+    meta: [{ title: "Ordine Studio" }],
+  }),
+  component: HomePage,
 });

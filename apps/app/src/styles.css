@@ -1,9 +1,13 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Inter+Tight:wght@500;600&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+@plugin "@tailwindcss/typography";
+
 @source "../../../packages/ui/src";
+@source "../../../packages/views/src";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -24,6 +28,15 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border-strong: var(--border-strong);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-canvas: var(--canvas);
+  --color-canvas-dot: var(--canvas-dot);
+  --color-edge: var(--edge);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -35,51 +48,75 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --color-cobalt: #266df0;
+  --color-cobalt-bright: #407ff2;
+  --color-cobalt-soft: #538bf3;
+  --color-periwinkle: #bad0fa;
+  --color-ice-wash: #e4edff;
+  --radius-none: 0;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --font-heading: "Inter Tight", "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
+  --radius-pill: 9999px;
+  --shadow-soft: rgba(28, 40, 64, 0.06) 0px 2px 6px 0px, rgba(28, 40, 64, 0.08) 0px 6px 20px -2px;
+  --shadow-float: rgba(28, 40, 64, 0.1) 0px 2px 3px -2px, rgba(28, 40, 64, 0.06) 0px 8px 24px -4px;
+  --shadow-pill: rgba(28, 40, 64, 0.06) 0px 2px 6px 0px, rgba(28, 40, 64, 0.08) 0px 6px 20px -2px;
+  --shadow-raised: rgba(28, 40, 64, 0.16) 0px 12px 32px -8px, rgba(28, 40, 64, 0.08) 0px 2px 8px;
+  --shadow-win: 0 40px 80px -20px rgb(0 0 0 / 35%), 0 12px 28px -12px rgb(0 0 0 / 22%);
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #ffffff;
+  --foreground: #1c1d1f;
+  --card: #ffffff;
+  --card-foreground: #1c1d1f;
+  --popover: #ffffff;
+  --popover-foreground: #1c1d1f;
+  --primary: #232529;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f5f6;
+  --secondary-foreground: #1c1d1f;
+  --muted: #f4f5f6;
+  --muted-foreground: #697382;
+  --accent: #f4f5f6;
+  --accent-foreground: #1c1d1f;
+  --destructive: oklch(0.6 0.18 25);
+  --destructive-foreground: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f5f6;
+  --surface-3: #eeeff1;
+  --border-strong: #d3d8df;
+  --success: oklch(0.62 0.13 150);
+  --warning: oklch(0.78 0.14 80);
+  --border: #e4e7ec;
+  --input: #e4e7ec;
+  --ring: #266df0;
+  --canvas: oklch(0.99 0 0);
+  --canvas-dot: oklch(0.18 0 0 / 7%);
+  --edge: oklch(0.18 0 0 / 32%);
+  --font-sans: "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 10px;
+  --sidebar: #f4f5f6;
+  --sidebar-foreground: #1c1d1f;
+  --sidebar-primary: #232529;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eeeff1;
+  --sidebar-accent-foreground: #1c1d1f;
+  --sidebar-border: #e4e7ec;
+  --sidebar-ring: #266df0;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -104,9 +141,18 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.637 0.237 25.331);
+  --surface: oklch(0.205 0 0);
+  --surface-2: oklch(0.269 0 0);
+  --surface-3: oklch(0.32 0 0);
+  --border-strong: oklch(1 0 0 / 18%);
+  --success: oklch(0.72 0.13 150);
+  --warning: oklch(0.82 0.13 80);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --canvas: oklch(0.18 0 0);
+  --canvas-dot: oklch(1 0 0 / 9%);
+  --edge: oklch(1 0 0 / 32%);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -122,6 +168,23 @@
   --chart-5: oklch(0.269 0 0);
 }
 
+@layer utilities {
+  .status-wash-success {
+    color: var(--success);
+    background-color: color-mix(in oklab, var(--success) 12%, transparent);
+  }
+
+  .status-wash-error {
+    color: var(--destructive);
+    background-color: color-mix(in oklab, var(--destructive) 12%, transparent);
+  }
+
+  .status-wash-muted {
+    color: color-mix(in oklab, var(--foreground) 68%, transparent);
+    background-color: var(--muted);
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -132,6 +195,9 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-feature-settings:
+      "cv11" 1,
+      "ss01" 1,
+      "ss03" 1,
       "rlig" 1,
       "calt" 1;
     @apply bg-background text-foreground;
@@ -141,27 +207,43 @@
   }
 }
 
-/* React Flow custom styles */
-.react-flow__node {
-  font-family: inherit;
+@layer utilities {
+  .canvas-grid {
+    background-color: var(--canvas);
+    background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px);
+    background-position: -1px -1px;
+    background-size: 22px 22px;
+  }
+
+  .canvas-board-grid {
+    background:
+      linear-gradient(var(--canvas-dot) 1px, transparent 1px),
+      linear-gradient(90deg, var(--canvas-dot) 1px, transparent 1px), var(--background);
+    background-size: 24px 24px;
+  }
+
+  .no-bar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-/* Remove padding from React Flow nodes */
-.react-flow__node-input,
-.react-flow__node-default,
-.react-flow__node-output,
-.react-flow__node-group {
-  padding: 0 !important;
-  --xy-node-border: transparent;
-  --xy-node-boxshadow-selected: transparent;
-  border: none !important;
+::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
 }
 
-.react-flow__edge-path {
-  stroke-width: 2;
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 9999px;
 }
 
-.canvas-container {
-  width: 100%;
-  height: 100%;
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
 }

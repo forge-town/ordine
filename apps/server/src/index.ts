@@ -1,25 +1,17 @@
-import { serve } from "@hono/node-server";
-import { app } from "./app.js";
-import { jobsService } from "./services.js";
+import { Result } from "neverthrow";
+import { executionServerConfig, startExecutionServer } from "./executionServer";
 
-import { getEnv } from "./integrations/env";
-
-const env = getEnv();
-const port = env.PORT ?? 9433;
-
-const DEFAULT_JOB_TIMEOUT_MS = env.JOB_TIMEOUT_MS ?? 15 * 60 * 1000; // 15 min
-const EXPIRE_CHECK_INTERVAL_MS = 60_000; // every 60s
-
-setInterval(async () => {
-  const expired = await jobsService.expireStaleJobs(DEFAULT_JOB_TIMEOUT_MS);
-  if (expired.length > 0) {
-    console.log(
-      `[job-expiry] Expired ${expired.length} stale job(s):`,
-      expired.map((r: { id: string }) => r.id),
-    );
-  }
-}, EXPIRE_CHECK_INTERVAL_MS);
-
-serve({ fetch: app.fetch, port }, (info) => {
-  console.log(`Server running at http://localhost:${info.port}`);
-});
+const config = Result.fromThrowable(
+  () => executionServerConfig(false),
+  () =>
+    "Set ORDINE_EXECUTION_DATABASE_URL and separate v2 application credentials before starting the server.",
+)();
+if (config.isErr()) {
+  console.error(config.error);
+  process.exit(1);
+}
+const started = await startExecutionServer(config.value);
+if (started.isErr()) {
+  console.error(started.error);
+  process.exit(1);
+}

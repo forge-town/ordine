@@ -1,39 +1,30 @@
-import type { PipelineEngineDeps } from "../deps";
-import type { OperationConfigInput } from "@repo/schemas";
-import type { NodeCtx, PipelineNode } from "../schemas";
 import type { PipelineRunError } from "../errors";
+import type { LoopEvaluationOptions } from "../schemas";
+export type {
+  AgentInfo,
+  NodeContext,
+  OperationInfo,
+  OperationNodeContext,
+  SkillInfo,
+} from "../schemas";
 
-export type NodeResult = { ok: true } | { ok: false; error: PipelineRunError | null };
+/**
+ * Outcome of running one node:
+ * - "completed": the node produced its output; the run continues.
+ * - "soft-failed": the node is marked failed (e.g. misconfigured) but the run continues.
+ *   No output is recorded, so edges out of the node stay inactive and downstream nodes skip.
+ * - "failed": hard failure; the run aborts with the error.
+ */
+export type NodeResult =
+  | { outcome: "completed" }
+  | { outcome: "soft-failed" }
+  | { outcome: "failed"; error: PipelineRunError };
 
 export type OperationExecResult =
-  | { ok: true; content: string }
-  | { ok: false; error: PipelineRunError | null };
-
-export interface NodeContext {
-  node: PipelineNode;
-  input: NodeCtx;
-  deps: PipelineEngineDeps;
-  nodeOutputs: Map<string, NodeCtx>;
-  tempDirs: string[];
-  jobId: string;
-  defaultOutputPath?: string;
-}
-
-export interface OperationNodeContext extends NodeContext {
-  operations: Map<string, OperationInfo>;
-  lookupSkill: (id: string) => Promise<SkillInfo | null>;
-  lookupBestPractice: (id: string) => Promise<{ title: string; content: string } | null>;
-  githubToken?: string;
-}
-
-export interface OperationInfo {
-  id: string;
-  name: string;
-  config: OperationConfigInput;
-}
-
-export interface SkillInfo {
-  id: string;
-  label: string;
-  description: string;
-}
+  | {
+      outcome: "completed";
+      content: string;
+      route: Pick<LoopEvaluationOptions, "agent" | "model">;
+    }
+  | { outcome: "soft-failed" }
+  | { outcome: "failed"; error: PipelineRunError };

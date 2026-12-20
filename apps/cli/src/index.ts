@@ -2,12 +2,6 @@
 import { Command } from "commander";
 import packageJson from "../package.json";
 import {
-  listPipelines,
-  getPipeline,
-  createPipeline,
-  updatePipeline,
-  deletePipeline,
-  runPipeline,
   listRules,
   getRule,
   createRule,
@@ -18,17 +12,6 @@ import {
   createSkill,
   updateSkill,
   deleteSkill,
-  listOperations,
-  getOperation,
-  createOperation,
-  updateOperation,
-  deleteOperation,
-  listJobs,
-  getJob,
-  deleteJob,
-  listRecipes,
-  createRecipe,
-  deleteRecipe,
   listBestPractices,
   getBestPractice,
   createBestPractice,
@@ -38,48 +21,25 @@ import {
   importBestPractices,
   browseFilesystem,
 } from "./commands";
+import { registerExecutionCommands } from "./executionCommands";
 import { startDaemon } from "./daemon";
+import { registerAgentSetupCommands, registerMcpCommands } from "./mcp/cliCommands";
 
 const program = new Command();
 
 program
   .name("ordine")
   .description("Ordine CLI — manage pipelines, rules, skills, and more")
+  .option("--json", "Print machine-readable JSON for supported commands")
   .version(packageJson.version);
 
-// ─── Pipelines ───────────────────────────────────────────────────────
+const outputOptions = (): { json?: boolean } => program.opts<{ json?: boolean }>();
 
-const pipelinesCmd = program.command("pipelines").description("Manage pipelines");
-pipelinesCmd
-  .command("list")
-  .alias("ls")
-  .description("List all pipelines")
-  .action(() => listPipelines());
-pipelinesCmd
-  .command("get <id>")
-  .description("Get pipeline details")
-  .action((id: string) => getPipeline(id));
-pipelinesCmd
-  .command("create <jsonFile>")
-  .description("Create a pipeline from JSON file")
-  .action((f: string) => createPipeline(f));
-pipelinesCmd
-  .command("update <id> <jsonFile>")
-  .description("Update a pipeline")
-  .action((id: string, f: string) => updatePipeline(id, f));
-pipelinesCmd
-  .command("delete <id>")
-  .description("Delete a pipeline")
-  .action((id: string) => deletePipeline(id));
+// ─── MCP / Runtime Compatibility ────────────────────────────────────
 
-program
-  .command("run <pipelineId>")
-  .description("Run a pipeline by ID")
-  .option("-i, --input <path>", "Input file or folder path")
-  .option("--no-follow", "Do not follow job progress (fire and forget)")
-  .action((pipelineId: string, opts: { input?: string; follow?: boolean }) =>
-    runPipeline(pipelineId, { inputPath: opts.input, follow: opts.follow }),
-  );
+registerExecutionCommands(program);
+registerMcpCommands(program, outputOptions);
+registerAgentSetupCommands(program);
 
 // ─── Rules ───────────────────────────────────────────────────────────
 
@@ -130,66 +90,6 @@ skillsCmd
   .command("delete <id>")
   .description("Delete a skill")
   .action((id: string) => deleteSkill(id));
-
-// ─── Operations ──────────────────────────────────────────────────────
-
-const opsCmd = program.command("operations").alias("ops").description("Manage operations");
-opsCmd
-  .command("list")
-  .alias("ls")
-  .description("List all operations")
-  .action(() => listOperations());
-opsCmd
-  .command("get <id>")
-  .description("Get operation details")
-  .action((id: string) => getOperation(id));
-opsCmd
-  .command("create <jsonFile>")
-  .description("Create an operation from JSON file")
-  .action((f: string) => createOperation(f));
-opsCmd
-  .command("update <id> <jsonFile>")
-  .description("Update an operation")
-  .action((id: string, f: string) => updateOperation(id, f));
-opsCmd
-  .command("delete <id>")
-  .description("Delete an operation")
-  .action((id: string) => deleteOperation(id));
-
-// ─── Jobs ────────────────────────────────────────────────────────────
-
-const jobsCmd = program.command("jobs").description("Manage jobs");
-jobsCmd
-  .command("list")
-  .alias("ls")
-  .description("List all jobs")
-  .option("-s, --status <status>", "Filter by status")
-  .action((opts: { status?: string }) => listJobs(opts));
-jobsCmd
-  .command("get <id>")
-  .description("Get job details")
-  .action((id: string) => getJob(id));
-jobsCmd
-  .command("delete <id>")
-  .description("Delete a job")
-  .action((id: string) => deleteJob(id));
-
-// ─── Recipes ─────────────────────────────────────────────────────────
-
-const recipesCmd = program.command("recipes").description("Manage recipes");
-recipesCmd
-  .command("list")
-  .alias("ls")
-  .description("List all recipes")
-  .action(() => listRecipes());
-recipesCmd
-  .command("create <jsonFile>")
-  .description("Create a recipe from JSON file")
-  .action((f: string) => createRecipe(f));
-recipesCmd
-  .command("delete <id>")
-  .description("Delete a recipe")
-  .action((id: string) => deleteRecipe(id));
 
 // ─── Best Practices ──────────────────────────────────────────────────
 
@@ -245,9 +145,12 @@ program
 
 // ─── Parse ───────────────────────────────────────────────────────────
 
-program.parseAsync().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(message);
-  // eslint-disable-next-line unicorn/no-process-exit -- CLI entry point
-  process.exit(1);
-});
+void program.parseAsync().then(
+  () => undefined,
+  (error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(message);
+    // eslint-disable-next-line unicorn/no-process-exit -- CLI entry point
+    process.exit(1);
+  },
+);

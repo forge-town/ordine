@@ -1,4 +1,3 @@
-/// <reference types="vitest" />
 import { defineConfig } from "vitest/config";
 import viteReact from "@vitejs/plugin-react";
 import viteTsConfigPaths from "vite-tsconfig-paths";
@@ -13,6 +12,10 @@ export default defineConfig({
     viteReact(),
   ],
   test: {
+    include: [
+      "src/**/*.{test,spec}.{ts,tsx}",
+      "../../packages/views/src/**/*.{test,spec}.{ts,tsx}",
+    ],
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     globals: true,

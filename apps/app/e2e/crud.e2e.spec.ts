@@ -2,109 +2,46 @@ import { expect } from "@playwright/test";
 import { test, navigateAndWait, expectNoJSErrors } from "./fixtures";
 
 test.describe("Pipeline CRUD", () => {
-  test("create a new pipeline and verify it appears", async ({ page, pageErrors }) => {
+  test("deletes the pipeline created by this test", async ({ page, pageErrors }, testInfo) => {
+    const pipelineId = `crud-pipeline-${Date.now()}-${testInfo.workerIndex}`;
+    const pipelineName = `CRUD delete ${pipelineId}`;
+
     await navigateAndWait(page, "/pipelines");
-
-    const createButton = page.getByRole("button", { name: /新建流水线/ });
-    if ((await createButton.count()) === 0) {
-      test.skip(true, "Create button not found");
-
-      return;
-    }
-
-    const countBefore = await page.locator("a[href*='/canvas']").count();
-
-    await createButton.click();
-    await page.waitForURL(/\/canvas\?id=/);
-    await page.waitForLoadState("networkidle");
-
-    expect(page.url()).toContain("/canvas?id=");
-
-    await page.goto("/pipelines");
-    await page.waitForLoadState("networkidle");
-
-    const countAfter = await page.locator("a[href*='/canvas']").count();
-    expect(countAfter).toBeGreaterThanOrEqual(countBefore);
-
-    expectNoJSErrors(pageErrors);
-  });
-
-  test("delete a pipeline", async ({ page, pageErrors }) => {
-    await navigateAndWait(page, "/pipelines");
-
-    const deleteButtons = page.locator("button[aria-label='删除'], button:has(.lucide-trash-2)");
-    const deleteBtnCount = await deleteButtons.count();
-
-    if (deleteBtnCount === 0) {
-      test.skip(true, "No delete buttons found");
-
-      return;
-    }
-
-    const countBefore = await page.locator("a[href*='/canvas']").count();
-
-    await deleteButtons.first().click();
-    await page.waitForLoadState("networkidle");
-
-    const countAfter = await page.locator("a[href*='/canvas']").count();
-    expect(countAfter).toBeLessThanOrEqual(countBefore);
-
-    expectNoJSErrors(pageErrors);
-  });
-});
-
-test.describe("Rule CRUD", () => {
-  const uniqueName = `Test Rule ${Date.now()}`;
-
-  test("create a new rule via form", async ({ page, pageErrors }) => {
-    await navigateAndWait(page, "/rules");
-
-    const createButton = page.getByRole("button", { name: /新建规则/ });
-    if ((await createButton.count()) === 0) {
-      test.skip(true, "Create button not found");
-
-      return;
-    }
-
-    await createButton.click();
-    await page.waitForURL(/\/rules\/create/);
-    await page.waitForLoadState("networkidle");
-
-    const nameInput = page.getByPlaceholder("规则名称");
-    await nameInput.fill(uniqueName);
-
-    const descInput = page.getByPlaceholder("简要描述规则的作用");
-    if ((await descInput.count()) > 0) {
-      await descInput.fill("E2E test rule description");
-    }
-
-    const saveButton = page.getByRole("button", { name: /保存/ });
-    if ((await saveButton.count()) > 0) {
-      await saveButton.click();
-      await page.waitForLoadState("networkidle");
-    }
-
-    expectNoJSErrors(pageErrors);
-  });
-
-  test("navigate to rule detail page", async ({ page, pageErrors }) => {
-    await navigateAndWait(page, "/rules");
-
-    const ruleCards = page.locator("[class*='rounded-xl'][class*='border']").filter({
-      has: page.locator("p[class*='font-semibold']"),
+    const createResponse = await page.request.post("/api/trpc/pipelines.create?batch=1", {
+      data: {
+        0: {
+          json: {
+            pipeline: {
+              id: pipelineId,
+              name: pipelineName,
+              description: "Pipeline CRUD E2E fixture",
+              sharedContext: "",
+              tags: ["e2e"],
+              timeoutMs: null,
+              status: "draft",
+              version: 1,
+              nodes: [],
+              edges: [],
+            },
+          },
+        },
+      },
     });
+    expect(createResponse.ok()).toBe(true);
 
-    if ((await ruleCards.count()) === 0) {
-      test.skip(true, "No rule cards found");
+    await page.reload();
+    await page.waitForLoadState("domcontentloaded");
+    const card = page.locator('[data-slot="card"]').filter({ hasText: pipelineName });
+    await expect(card).toHaveCount(1);
+    const deleteButton = card.getByRole("button", { name: /^Delete /i });
+    await expect(deleteButton).toBeVisible();
+    await deleteButton.click();
 
-      return;
-    }
-
-    await ruleCards.first().click();
-    await page.waitForLoadState("networkidle");
-
-    expect(page.url()).toMatch(/\/rules\/.+/);
-
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('[data-slot="card"]').filter({ hasText: pipelineName })).toHaveCount(
+      0,
+    );
     expectNoJSErrors(pageErrors);
   });
 });
