@@ -2,36 +2,13 @@
 
 Get Ordine running locally in minutes.
 
-## Quick Install (recommended)
-
-The fastest way to run Ordine with a local Docker PostgreSQL database:
-
-```sh
-docker run -d --name ordine-postgres -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ordine \
-  -v ordine-postgres-data:/var/lib/postgresql/data postgres:16-alpine
-until docker exec ordine-postgres pg_isready -U postgres -d ordine >/dev/null 2>&1; do sleep 1; done
-npm create @ordine -- --yes
-```
-
-This starts Ordine at `http://localhost:9430` with Docker PostgreSQL, automatically runs database migrations, and enables local mode (single-user, no login required).
-
-To stop, press `Ctrl+C`.
-
-For interactive mode (choose data directory, port, etc.):
-
-```sh
-npm create @ordine
-```
-
-## Develop from Source
-
-### Prerequisites
+## Prerequisites
 
 - [Node.js](https://nodejs.org/) v20+
 - [Bun](https://bun.sh/) v1.0+
+- PostgreSQL (local or remote)
 
-### Installation
+## Installation
 
 ```sh
 # Clone the repository
@@ -42,7 +19,7 @@ cd ordine
 bun install
 ```
 
-### Database Setup
+## Database Setup
 
 Create local env files first:
 
@@ -51,22 +28,18 @@ cp apps/app/.env.example apps/app/.env
 cp apps/server/.env.example apps/server/.env
 ```
 
-**Database — Docker PostgreSQL:**
-
-```sh
-bun run db:up
-# In both .env files, set:
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ordine
-```
-
-Then push the schema:
+Set the same `DATABASE_URL` in both files, then push the schema to your database:
 
 ```sh
 cd apps/app
 bun run db:push
 ```
 
-### Start Development
+::: tip
+Make sure your PostgreSQL connection string is configured in the environment. See `.env.example` for the required variables.
+:::
+
+## Start Development
 
 ```sh
 # From the root directory
@@ -75,21 +48,10 @@ bun dev
 
 This starts all apps in parallel via Turborepo:
 
-| App           | URL                     | Description          |
-| ------------- | ----------------------- | -------------------- |
-| `apps/app`    | `http://localhost:9430` | Main web application |
-| `apps/server` | `http://localhost:9433` | API server (Hono)    |
-
-### Local Mode
-
-For self-hosted single-machine use, enable Local Mode to skip the login page:
-
-```sh
-# In apps/app/.env
-ORDINE_LOCAL_MODE=true
-```
-
-A default local user is auto-created and logged in on first visit. ⚠️ Do NOT enable in shared or production environments.
+| App | URL | Description |
+|-----|-----|-------------|
+| `apps/app` | `http://localhost:9430` | Main web application |
+| `apps/server` | `http://localhost:9433` | API server (Hono) |
 
 ## Create Your First Pipeline
 

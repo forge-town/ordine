@@ -5,7 +5,7 @@ Ordine 是 AI 优先的工作流编排引擎。使用 Bun（版本见根 `packag
 ## 按任务读取
 
 - [CodeGuidelines.md](CodeGuidelines.md) 是代码规范的唯一权威来源；修改对应层时查阅相关章节，不要求每次通读。纯文档改动只需检查内容、引用和格式。
-- UI 布局和样式变更参考 [docs/frontend-ui.md](docs/frontend-ui.md)；共享页面在 `packages/views/src/`，平台入口在 `apps/app/` 和 `apps/desktop-app/`。
+- UI 布局和样式变更参考 [docs/frontend-ui.md](https://github.com/forge-town/ordine/blob/818a5b43df8c15f7087db430613d4e2d93f4b133/docs/frontend-ui.md)；共享页面在 `packages/views/src/`，平台入口在 `apps/app/` 和 `apps/desktop-app/`。
 - 数据与执行链主要在 `packages/schemas/`、`packages/models/`、`packages/services/`、`packages/pipeline-engine/` 和 `packages/agent/`；tRPC 路由在 `apps/app/src/integrations/trpc/routers/`，独立 API 在 `apps/server/`。
 - 按需使用任务匹配的技能及其相关引用。`skills-lock.json` 是安装记录，不代表技能当前可用；历史笔记中的故障和状态需重新核实。
 

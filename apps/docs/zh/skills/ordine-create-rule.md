@@ -50,7 +50,7 @@ curl -X POST http://localhost:9433/api/rules \
     "severity": "warning",
     "checkScript": "grep -rn \"className={\`\" --include=\"*.tsx\" --include=\"*.jsx\" $TARGET_PATH",
     "scriptLanguage": "bash",
-    "acceptedObjectTypes": ["folder", "file"],
+    "acceptedObjectTypes": ["folder", "code-file"],
     "enabled": true,
     "tags": ["classname", "style", "react"]
   }'

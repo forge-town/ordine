@@ -2,36 +2,13 @@
 
 几分钟内在本地运行 Ordine。
 
-## 快速安装（推荐）
-
-最快的运行方式 — 使用本地 Docker PostgreSQL 数据库：
-
-```sh
-docker run -d --name ordine-postgres -p 127.0.0.1:5432:5432 \
-  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ordine \
-  -v ordine-postgres-data:/var/lib/postgresql/data postgres:16-alpine
-until docker exec ordine-postgres pg_isready -U postgres -d ordine >/dev/null 2>&1; do sleep 1; done
-npm create @ordine -- --yes
-```
-
-这会在 `http://localhost:9430` 启动程序，使用 Docker PostgreSQL，自动运行数据库迁移，并启用本地模式（单用户，无需登录）。
-
-按 `Ctrl+C` 停止。
-
-交互模式（可选择数据目录、端口等）：
-
-```sh
-npm create @ordine
-```
-
-## 从源码开发
-
-### 前置条件
+## 前置条件
 
 - [Node.js](https://nodejs.org/) v20+
 - [Bun](https://bun.sh/) v1.0+
+- PostgreSQL（本地或远程）
 
-### 安装
+## 安装
 
 ```sh
 # 克隆仓库
@@ -42,7 +19,7 @@ cd ordine
 bun install
 ```
 
-### 数据库设置
+## 数据库设置
 
 先创建本地环境文件：
 
@@ -51,22 +28,18 @@ cp apps/app/.env.example apps/app/.env
 cp apps/server/.env.example apps/server/.env
 ```
 
-**数据库 — Docker PostgreSQL：**
-
-```sh
-bun run db:up
-# 在两个 .env 文件中设置：
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ordine
-```
-
-然后推送 schema：
+在两个文件中配置相同的 `DATABASE_URL`，然后再把 schema 推送到数据库：
 
 ```sh
 cd apps/app
 bun run db:push
 ```
 
-### 启动开发环境
+::: tip
+确保 PostgreSQL 连接字符串已在环境变量中配置。参见 `.env.example` 了解所需变量。
+:::
+
+## 启动开发环境
 
 ```sh
 # 从根目录
@@ -75,21 +48,10 @@ bun dev
 
 通过 Turborepo 并行启动所有应用：
 
-| 应用          | 地址                    | 说明              |
-| ------------- | ----------------------- | ----------------- |
-| `apps/app`    | `http://localhost:9430` | 主 Web 应用       |
+| 应用 | 地址 | 说明 |
+|------|------|------|
+| `apps/app` | `http://localhost:9430` | 主 Web 应用 |
 | `apps/server` | `http://localhost:9433` | API 服务器 (Hono) |
-
-### Local Mode
-
-对于自托管单机器使用，启用 Local Mode 可以跳过登录页：
-
-```sh
-# 在 apps/app/.env 中
-ORDINE_LOCAL_MODE=true
-```
-
-首次访问时自动创建本地用户并登录。⚠️ 请勿在共享或生产环境中启用。
 
 ## 创建你的第一个流水线
 

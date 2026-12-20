@@ -26,7 +26,7 @@
 
 ```json
 {
-  "type": "file",
+  "type": "code-file",
   "data": { "path": "./src/index.ts" }
 }
 ```

@@ -56,7 +56,7 @@
 
 ## 组件与样式
 
-- 页面布局、卡片、圆角、间距和阴影遵循 [前端视觉规范](docs/frontend-ui.md)。
+- 页面布局、卡片、圆角、间距和阴影遵循 [前端视觉规范](https://github.com/forge-town/ordine/blob/818a5b43df8c15f7087db430613d4e2d93f4b133/docs/frontend-ui.md)。
 - 条件 `className` 使用 `cn()`，不使用模板字符串拼接。
 - 有对应 shadcn/ui 组件时使用现有组件，不重复实现裸 HTML 控件。
 - `useEffect` 不用于数据获取或事件响应：分别使用 Refine hooks 和事件 handler。无法替代的原生 DOM 监听可用 effect，并清理监听。
