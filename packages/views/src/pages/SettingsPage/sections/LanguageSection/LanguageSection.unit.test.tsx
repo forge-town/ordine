@@ -14,17 +14,17 @@ const renderWithStore = (initial = {}) =>
   );
 
 describe("LanguageSection", () => {
-  it("renders section title", () => {
+  it("labels the active language without duplicate headings", () => {
     renderWithStore({
       language: { language: "zh-CN", timezone: "Asia/Shanghai" },
     });
-    expect(screen.getAllByText("语言").length).toBeGreaterThan(0);
+    expect(screen.getByText("语言")).toBeInTheDocument();
   });
 
-  it("renders language field", () => {
+  it("displays the localized label instead of a locale code", () => {
     renderWithStore({
       language: { language: "zh-CN", timezone: "Asia/Shanghai" },
     });
-    expect(screen.getAllByText("语言").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("combobox")[0]).toHaveTextContent("简体中文");
   });
 });

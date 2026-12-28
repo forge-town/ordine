@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import {
   Bell,
   ChevronRight,
@@ -23,7 +23,7 @@ import {
   LanguageSection,
   NotificationsSection,
   PagesSection,
-  ProjectSection,
+  WorkspaceSection,
 } from "../sections";
 
 type Section =
@@ -34,7 +34,7 @@ type Section =
   | "language"
   | "notifications"
   | "pages"
-  | "project";
+  | "workspace";
 
 const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   advanced: Wrench,
@@ -44,7 +44,7 @@ const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   language: Globe,
   notifications: Bell,
   pages: SquareStack,
-  project: FolderKanban,
+  workspace: FolderKanban,
 };
 
 const SECTION_GROUPS: Array<{ ids: Section[]; titleKey: string }> = [
@@ -52,18 +52,19 @@ const SECTION_GROUPS: Array<{ ids: Section[]; titleKey: string }> = [
   { ids: ["defaults", "autonomy"], titleKey: "settings.groups.execution" },
   { ids: ["pages"], titleKey: "settings.groups.pages" },
   {
-    ids: ["project", "advanced", ...(import.meta.env.DEV ? (["developer"] as Section[]) : [])],
+    ids: ["workspace", "advanced", ...(import.meta.env.DEV ? (["developer"] as Section[]) : [])],
     titleKey: "settings.groups.data",
   },
 ];
 
-export const SettingsPageContent = () => {
+export const SettingsPageContent = ({ actions }: { actions?: ReactNode }) => {
   const { t } = useTranslation();
   const [active, setActive] = useState<Section>("language");
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader
+        actions={actions}
         icon={<Settings className="h-4 w-4 text-primary" />}
         title={t("settings.title")}
       />
@@ -108,18 +109,18 @@ export const SettingsPageContent = () => {
           </div>
         </nav>
 
-        <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-8 pt-5 sm:px-7">
           <div className="mx-auto max-w-lg space-y-6">
             {active === "language" && <LanguageSection />}
             {active === "notifications" && <NotificationsSection />}
             {active === "defaults" && <DefaultsSection />}
             {active === "autonomy" && <AutonomySection />}
             {active === "pages" && <PagesSection />}
-            {active === "project" && <ProjectSection />}
+            {active === "workspace" && <WorkspaceSection />}
             {active === "advanced" && <AdvancedSection />}
             {active === "developer" && <DeveloperSection />}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

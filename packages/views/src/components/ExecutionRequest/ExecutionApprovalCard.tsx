@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { useCreate, useOne } from "@refinedev/core";
 import { ResultAsync } from "neverthrow";
@@ -11,6 +12,8 @@ export const ExecutionApprovalCard = ({
   approvalId: string;
   onDecision: () => void;
 }) => {
+  const { t } = useTranslation();
+
   const { result: approval, query } = useOne<ExecutionApproval>({
     dataProviderName: "execution",
     resource: "approvals",
@@ -38,7 +41,10 @@ export const ExecutionApprovalCard = ({
         resource: "approval-actions",
         values: { approvalId, action },
       }),
-      (cause) => (cause instanceof Error ? cause.message : "审批结果暂时无法确认，请查询原请求。"),
+      (cause) =>
+        cause instanceof Error
+          ? cause.message
+          : t("executionUi.couldNotConfirmApprovalCheckTheOriginal"),
     );
     lock.current = false;
     setBusy(false);
@@ -56,21 +62,22 @@ export const ExecutionApprovalCard = ({
       className="space-y-3 rounded-xl border border-warning/35 bg-warning/5 p-3 text-xs"
       data-testid="execution-approval-card"
     >
-      <p className="font-medium">确认此次运行</p>
-      {query.isLoading && <p role="status">读取已准备的执行内容…</p>}
+      <p className="font-medium">{t("executionUi.reviewThisRun")}</p>
+      {query.isLoading && <p role="status">{t("executionUi.loadingThePreparedRun")}</p>}
       {query.error && <p role="alert">{query.error.message}</p>}
       {approval && (
         <>
           <p>
-            {approval.prepared.pipeline.name} · 修订 {approval.prepared.pipeline.revision}
+            {approval.prepared.pipeline.name} {t("executionUi.revision")}{" "}
+            {approval.prepared.pipeline.revision}
           </p>
           <p className="text-muted-foreground">
-            确认仅用于以下固定内容。修改流程或参数后需要重新提交。
+            {t("executionUi.approvalAppliesToThisSnapshotOnlySubmit")}
           </p>
           {approval.prepared.operations.map((operation) => (
             <details key={`${operation.id}:${operation.revision}`}>
               <summary className="cursor-pointer font-medium">
-                {operation.name} · 修订 {operation.revision}
+                {operation.name} {t("executionUi.revision")} {operation.revision}
               </summary>
               <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words">
                 {operation.executor.kind === "agent"
@@ -82,7 +89,9 @@ export const ExecutionApprovalCard = ({
             </details>
           ))}
           <details>
-            <summary className="cursor-pointer">参数与输入来源</summary>
+            <summary className="cursor-pointer">
+              {t("executionUi.parametersAndInputSources")}
+            </summary>
             <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words">
               {JSON.stringify(
                 {
@@ -101,7 +110,7 @@ export const ExecutionApprovalCard = ({
             </p>
           ))}
           <p className="text-muted-foreground">
-            有效期至 {new Date(approval.expiresAt).toLocaleTimeString()}
+            {t("executionUi.expires")} {new Date(approval.expiresAt).toLocaleTimeString()}
           </p>
         </>
       )}
@@ -112,14 +121,14 @@ export const ExecutionApprovalCard = ({
       )}
       <div className="flex gap-2">
         <Button disabled={!pending || busy} size="sm" onClick={handleApprove}>
-          {busy ? "正在确认…" : "确认运行"}
+          {busy ? t("executionUi.confirming") : t("executionUi.confirmRun")}
         </Button>
         <Button disabled={!pending || busy} size="sm" variant="outline" onClick={handleReject}>
-          拒绝
+          {t("executionUi.reject")}
         </Button>
         {query.error && (
           <Button size="sm" variant="ghost" onClick={handleRetry}>
-            重试
+            {t("executionUi.retry")}
           </Button>
         )}
       </div>

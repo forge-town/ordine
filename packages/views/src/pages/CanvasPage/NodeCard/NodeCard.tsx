@@ -1,3 +1,4 @@
+import { Button } from "@repo/ui/button";
 import { memo, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Copy, Settings2, Sparkles, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -138,8 +139,8 @@ export const NodeCard = memo(
         className="canvas-node-pop group/node-card relative w-[214px]"
         data-card-mode={compact ? "compact" : "expanded"}
         data-selected={selected ? "true" : "false"}
-        data-theme={theme}
         data-testid="canvas-v2-node-shell-root"
+        data-theme={theme}
       >
         <span
           aria-label={statusLabel}
@@ -167,7 +168,8 @@ export const NodeCard = memo(
             data-testid="canvas-node-actions"
           >
             {handleConfigure ? (
-              <button
+              <Button
+                unstyled
                 aria-label={t("workspace.canvas.nodes.actions.configure", {
                   defaultValue: "Configure node",
                 })}
@@ -180,10 +182,11 @@ export const NodeCard = memo(
                 onClick={handleConfigure}
               >
                 <Settings2 className="h-3 w-3" />
-              </button>
+              </Button>
             ) : null}
             {handleAsk ? (
-              <button
+              <Button
+                unstyled
                 aria-label={t("workspace.canvas.nodes.actions.ask", {
                   defaultValue: "Ask AI assistant",
                 })}
@@ -196,10 +199,11 @@ export const NodeCard = memo(
                 onClick={handleAsk}
               >
                 <Sparkles className="h-3 w-3" />
-              </button>
+              </Button>
             ) : null}
             {handleDuplicate ? (
-              <button
+              <Button
+                unstyled
                 aria-label={t("workspace.canvas.nodes.actions.duplicate", {
                   defaultValue: "Duplicate node",
                 })}
@@ -212,10 +216,11 @@ export const NodeCard = memo(
                 onClick={handleDuplicate}
               >
                 <Copy className="h-3 w-3" />
-              </button>
+              </Button>
             ) : null}
             {handleDelete ? (
-              <button
+              <Button
+                unstyled
                 aria-label={t("workspace.canvas.nodes.actions.delete", {
                   defaultValue: "Delete node",
                 })}
@@ -226,19 +231,19 @@ export const NodeCard = memo(
                 onClick={handleDelete}
               >
                 <Trash2 className="h-3 w-3" />
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}
         <NodeCardFrame
           bodyClassName={bodyClassName}
+          compact={compact}
           description={description}
           detail={compact ? undefined : detail}
           dimmed={dimmed}
           headerRight={headerRight}
           icon={icon}
           label={label}
-          compact={compact}
           runStatus={runStatus}
           selected={selected}
           theme={theme}
@@ -248,8 +253,6 @@ export const NodeCard = memo(
         </NodeCardFrame>
         {hasPorts && (
           <NodeCardPorts
-            leftPortIds={leftPortIds}
-            rightPortIds={rightPortIds}
             cardMaxPortSpread={cardMaxPortSpread}
             leftActivePortCount={leftActivePortCount}
             leftActivePortMask={leftActivePortMask}
@@ -257,12 +260,14 @@ export const NodeCard = memo(
             leftConnectedPortMask={leftConnectedPortMask}
             leftHandle={leftHandle}
             leftHandleCount={leftHandleCount}
+            leftPortIds={leftPortIds}
             rightActivePortCount={rightActivePortCount}
             rightActivePortMask={rightActivePortMask}
             rightConnectedPortCount={rightConnectedPortCount}
             rightConnectedPortMask={rightConnectedPortMask}
             rightHandle={rightHandle}
             rightHandleCount={rightHandleCount}
+            rightPortIds={rightPortIds}
           />
         )}
       </div>

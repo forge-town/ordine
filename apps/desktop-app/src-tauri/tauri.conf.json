@@ -13,6 +13,8 @@
     "windows": [
       {
         "title": "Ordine",
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
         "width": 1280,
         "height": 800,
         "resizable": true,

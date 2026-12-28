@@ -11,6 +11,10 @@ export type PipelinePickerDialogProps = {
   onPick: (pipeline: PipelineData) => void;
 };
 
+const handleContentClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+  event.stopPropagation();
+};
+
 export const PipelinePickerDialog = ({
   pipelines,
   routines,
@@ -18,15 +22,15 @@ export const PipelinePickerDialog = ({
   onPick,
 }: PipelinePickerDialogProps) => {
   const { t } = useTranslation();
-  const handleContentClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    event.stopPropagation();
-  };
+
+  const handleClose = onClose;
+  const handlePickCancel = onClose;
 
   return (
     <div
       className="absolute inset-0 z-50 grid place-items-center p-6"
       data-testid="pipeline-picker"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div className="absolute inset-0 bg-foreground/10 backdrop-blur-[1px]" />
       <div
@@ -40,7 +44,7 @@ export const PipelinePickerDialog = ({
             aria-label={t("jobs.closePipelinePicker")}
             size="icon"
             variant="ghost"
-            onClick={onClose}
+            onClick={handlePickCancel}
           >
             <X className="size-3.5" />
           </Button>
@@ -51,23 +55,28 @@ export const PipelinePickerDialog = ({
               {t("jobs.noPipelines")}
             </p>
           ) : null}
-          {pipelines.map((pipeline) => (
-            <button
-              key={pipeline.id}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-accent/60"
-              data-testid={`pipeline-pick-${pipeline.id}`}
-              type="button"
-              onClick={() => onPick(pipeline)}
-            >
-              <span className="min-w-0 flex-1 truncate font-medium">{pipeline.name}</span>
-              {(routines.some((routine) => routine.pipelineId === pipeline.id) && (
-                <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                  {t("jobs.hasRoutine")}
-                </span>
-              )) ||
-                null}
-            </button>
-          ))}
+          {pipelines.map((pipeline) => {
+            const handlePickPipeline = () => onPick(pipeline);
+
+            return (
+              <Button
+                key={pipeline.id}
+                unstyled
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-accent/60"
+                data-testid={`pipeline-pick-${pipeline.id}`}
+                type="button"
+                onClick={handlePickPipeline}
+              >
+                <span className="min-w-0 flex-1 truncate font-medium">{pipeline.name}</span>
+                {(routines.some((routine) => routine.pipelineId === pipeline.id) && (
+                  <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                    {t("jobs.hasRoutine")}
+                  </span>
+                )) ||
+                  null}
+              </Button>
+            );
+          })}
         </div>
       </div>
     </div>

@@ -28,7 +28,7 @@ const {
   mockPipelinesDao,
   mockAgentRuntimesDao,
   mockMcpInjections,
-  mockMcpServerKey,
+
   mockMcpToolReference,
   mockPipelineRunExecutorRun,
 } = vi.hoisted(() => {

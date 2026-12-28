@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useOne } from "@refinedev/core";
 import { useEffect } from "react";
 import type { ExecutionJob, ExecutionEvent, RunRequestReceipt } from "@repo/schemas";
@@ -16,6 +17,8 @@ export const ExecutionRequestCard = ({
   onJob?: (job: ExecutionJob) => void;
   onEvents?: (events: ExecutionEvent[]) => void;
 }) => {
+  const { t } = useTranslation();
+
   const { result: receipt, query } = useOne<RunRequestReceipt>({
     dataProviderName: "execution",
     resource: "run-requests",
@@ -51,15 +54,19 @@ export const ExecutionRequestCard = ({
       className="space-y-2 rounded-xl border border-border bg-background p-3 text-xs"
       data-testid="execution-request-card"
     >
-      <p className="font-medium">运行请求</p>
-      {query.isLoading && <p role="status">正在确认提交结果…</p>}
-      {query.error && <p role="alert">{query.error.message} 请查询原请求，勿重复提交。</p>}
+      <p className="font-medium">{t("executionUi.runRequest")}</p>
+      {query.isLoading && <p role="status">{t("executionUi.checkingSubmission")}</p>}
+      {query.error && (
+        <p role="alert">
+          {query.error.message} {t("executionUi.checkTheOriginalRequestBeforeSubmittingAgain")}
+        </p>
+      )}
       {receipt?.state === "invalid" && <p role="alert">{receipt.error.message}</p>}
-      {receipt?.state === "rejected" && <p>你已拒绝此次运行。</p>}
-      {receipt?.state === "expired" && <p>此次运行请求已过期。</p>}
+      {receipt?.state === "rejected" && <p>{t("executionUi.youRejectedThisRun")}</p>}
+      {receipt?.state === "expired" && <p>{t("executionUi.thisRunRequestHasExpired")}</p>}
       {query.error && (
         <Button size="sm" variant="outline" onClick={handleRefresh}>
-          查询原请求
+          {t("executionUi.checkOriginalRequest")}
         </Button>
       )}
     </article>

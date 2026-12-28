@@ -41,7 +41,8 @@ export const OperationRunPanel = ({ operationId }: { operationId: string }) => {
   };
   const handleRun = () =>
     void submit(async () => {
-      if (!operation || portError) throw new Error(portError ?? "Operation 尚未加载");
+      if (!operation || portError)
+        throw new Error(portError ?? t("executionUi.operationNotLoaded"));
       await parseOperationRunInputs(ports, drafts);
       const response = await publish({
         url: "execution/publish-operation",
@@ -52,7 +53,7 @@ export const OperationRunPanel = ({ operationId }: { operationId: string }) => {
       const actual = OperationRevisionSchema.parse(response.data.operation);
       setPublishedOperation(actual);
       if (JSON.stringify(ports) !== JSON.stringify(actual.inputPorts))
-        throw new Error("发布后的输入端口已更新，已保留填写内容；请检查端口后再次运行。");
+        throw new Error(t("executionUi.publishedInputsChangedReviewTheRetainedValues"));
       const inputs = await parseOperationRunInputs(actual.inputPorts, drafts);
 
       return {
@@ -74,7 +75,9 @@ export const OperationRunPanel = ({ operationId }: { operationId: string }) => {
         <Card className="mx-4 p-4" variant="surface">
           <div className="space-y-3">
             {ports.length === 0 && !portError && (
-              <p className="text-sm text-muted-foreground">此 Operation 无需外部输入。</p>
+              <p className="text-sm text-muted-foreground">
+                {t("executionUi.thisOperationRequiresNoExternalInputs")}
+              </p>
             )}
             {portError && (
               <p className="text-sm text-destructive" role="alert">
@@ -89,27 +92,29 @@ export const OperationRunPanel = ({ operationId }: { operationId: string }) => {
                 <label key={port.id} className="block space-y-1.5 text-xs font-medium">
                   <span>
                     {port.id} · {port.valueType} · {port.cardinality} ·{" "}
-                    {port.required ? "必填" : "可选"}
+                    {port.required ? t("executionUi.required") : t("executionUi.optional")}
                   </span>
                   <Textarea
-                    aria-label={`输入 ${port.id}`}
+                    aria-label={t("executionUi.inputLabel", { port: port.id })}
                     className="resize-y font-mono text-sm"
                     disabled={locked}
                     placeholder={
                       port.cardinality === "many"
                         ? port.valueType === "text"
-                          ? '["第一项", "第二项"]'
+                          ? t("executionUi.firstItemSecondItem")
                           : '[{"key":"value"}]'
                         : port.valueType === "json"
                           ? '{"key":"value"}'
-                          : "输入文本"
+                          : t("executionUi.enterText")
                     }
                     rows={4}
                     value={drafts[port.id] ?? ""}
                     onChange={handleChange}
                   />
                   {port.cardinality === "many" && (
-                    <span className="text-muted-foreground">用 JSON 数组按顺序填写多项值。</span>
+                    <span className="text-muted-foreground">
+                      {t("executionUi.enterMultipleValuesInOrderAsA")}
+                    </span>
                   )}
                 </label>
               );

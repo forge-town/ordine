@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { createStore } from "zustand/vanilla";
 import { Result } from "neverthrow";
 import { z } from "zod";
@@ -97,7 +98,7 @@ export const createExecutionWorkspaceStore = (initialPipelineId?: string, recove
           phase: "uncertain",
           request,
           receipt: null,
-          error: "发现未确认的请求，请查询原 requestId 恢复。",
+          error: i18n.t("executionUi.restoreRequest"),
         }
       : idleSubmission(),
     pendingAction: null,
@@ -151,7 +152,7 @@ export const newPipeline = (): PipelineDefinition => ({
   apiVersion: 2,
   id: `pipeline-${crypto.randomUUID()}`,
   revision: 0,
-  name: "新 Pipeline",
+  name: i18n.t("executionUi.newPipelineName"),
   description: "",
   sharedContext: "",
   graph: { schemaVersion: 2, inputs: [], nodes: [], edges: [], outputs: [] },
@@ -161,7 +162,7 @@ export const newOperation = (): OperationRevision => ({
   apiVersion: 2,
   id: `operation-${crypto.randomUUID()}`,
   revision: 0,
-  name: "新 Operation",
+  name: i18n.t("executionUi.newOperationName"),
   description: "",
   inputPorts: [
     { id: "input", valueType: "text", cardinality: "one", required: true, allowEmpty: false },

@@ -27,7 +27,7 @@ describe("buildAgentContext", () => {
   it("serializes the default pipeline context", () => {
     expect(buildAgentContext(baseInput)).toEqual({
       anchors: [],
-      project: { pipelineId: "pipeline-1", pipelineName: "Demo" },
+      pipeline: { pipelineId: "pipeline-1", pipelineName: "Demo" },
       runState: undefined,
       selection: [],
       snapshotIncluded: true,
@@ -64,14 +64,14 @@ describe("buildAgentContext", () => {
     expect(payload.threadWindow.enabled).toBe(true);
   });
 
-  it("falls back to the latest failed job and omits an absent project", () => {
+  it("falls back to the latest failed job and omits an absent pipeline", () => {
     const payload = buildAgentContext({
       ...baseInput,
       latestJob: { id: "job-9", status: "failed" },
       pipelineId: null,
     });
 
-    expect(payload.project).toBeUndefined();
+    expect(payload.pipeline).toBeUndefined();
     expect(payload.runState?.jobId).toBe("job-9");
     expect(payload.memory).toBeUndefined();
   });

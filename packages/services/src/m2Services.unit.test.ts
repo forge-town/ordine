@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConflictError, NotFoundError } from "./serviceErrors";
 
-const project = {
-  id: "project-1",
-  name: "Project",
+const workspace = {
+  id: "workspace-1",
+  name: "Workspace",
   description: "",
   createdAt: new Date(0),
   updatedAt: new Date(0),
@@ -30,7 +30,7 @@ const connector = {
 };
 const pipeline = {
   id: "pipeline-1",
-  projectId: null,
+  workspaceId: null,
   name: "Pipeline",
   description: "",
   status: "draft",
@@ -65,11 +65,11 @@ const asset = {
   updatedAt: new Date(0),
 };
 
-const projectsDao = {
-  findMany: vi.fn().mockResolvedValue([project]),
-  findById: vi.fn().mockResolvedValue(project),
-  create: vi.fn().mockResolvedValue(project),
-  update: vi.fn().mockResolvedValue(project),
+const workspacesDao = {
+  findMany: vi.fn().mockResolvedValue([workspace]),
+  findById: vi.fn().mockResolvedValue(workspace),
+  create: vi.fn().mockResolvedValue(workspace),
+  update: vi.fn().mockResolvedValue(workspace),
   delete: vi.fn().mockResolvedValue(undefined),
 };
 const pipelinesDao = {
@@ -107,13 +107,13 @@ vi.mock("@repo/models", () => ({
   createConversationMessagesDao: () => conversationMessagesDao,
   createPipelineAssetsDao: () => pipelineAssetsDao,
   createPipelinesDao: () => pipelinesDao,
-  createProjectsDao: () => projectsDao,
+  createWorkspacesDao: () => workspacesDao,
 }));
 
 import { createConnectorsService } from "./connectorsService";
 import { createConversationMessagesService } from "./conversationMessagesService";
 import { createPipelineAssetsService } from "./pipelineAssetsService";
-import { createProjectsService } from "./projectsService";
+import { createWorkspacesService } from "./workspacesService";
 
 const expectOk = async (resultAsync: unknown) => {
   const result = (await resultAsync) as { isOk(): boolean; value: unknown };
@@ -125,8 +125,8 @@ const expectOk = async (resultAsync: unknown) => {
 describe("M2 services", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    projectsDao.findById.mockResolvedValue(project);
-    projectsDao.update.mockResolvedValue(project);
+    workspacesDao.findById.mockResolvedValue(workspace);
+    workspacesDao.update.mockResolvedValue(workspace);
     pipelinesDao.findMany.mockResolvedValue([]);
     pipelinesDao.findById.mockResolvedValue(pipeline);
     conversationMessagesDao.findById.mockResolvedValue(message);
@@ -139,43 +139,43 @@ describe("M2 services", () => {
     pipelineAssetsDao.incrementRunStats.mockResolvedValue(asset);
   });
 
-  it("projectsService covers CRUD and conflict delete", async () => {
-    const service = createProjectsService({} as never);
+  it("workspacesService covers CRUD and conflict delete", async () => {
+    const service = createWorkspacesService({} as never);
     await expectOk(service.getAll());
-    await expectOk(service.getById("project-1"));
-    await expectOk(service.create({ id: "project-1", name: "Project" }));
-    await expectOk(service.update("project-1", { name: "Updated" }));
-    await expectOk(service.delete("project-1"));
+    await expectOk(service.getById("workspace-1"));
+    await expectOk(service.create({ id: "workspace-1", name: "Workspace" }));
+    await expectOk(service.update("workspace-1", { name: "Updated" }));
+    await expectOk(service.delete("workspace-1"));
 
-    pipelinesDao.findMany.mockResolvedValueOnce([{ ...pipeline, projectId: "project-1" }]);
-    const conflict = await service.delete("project-1");
+    pipelinesDao.findMany.mockResolvedValueOnce([{ ...pipeline, workspaceId: "workspace-1" }]);
+    const conflict = await service.delete("workspace-1");
     expect(conflict.isErr()).toBe(true);
     expect(conflict._unsafeUnwrapErr()).toBeInstanceOf(ConflictError);
   });
 
-  it("projectsService normalizes a foreign-key violation on delete to ConflictError", async () => {
-    projectsDao.delete.mockRejectedValueOnce(
+  it("workspacesService normalizes a foreign-key violation on delete to ConflictError", async () => {
+    workspacesDao.delete.mockRejectedValueOnce(
       Object.assign(new Error("violates foreign key constraint"), { code: "23503" }),
     );
-    const service = createProjectsService({} as never);
-    const result = await service.delete("project-1");
+    const service = createWorkspacesService({} as never);
+    const result = await service.delete("workspace-1");
 
     expect(result.isErr()).toBe(true);
     expect(result._unsafeUnwrapErr()).toBeInstanceOf(ConflictError);
   });
 
-  it("projectsService keeps non-FK delete failures as ServiceError", async () => {
-    projectsDao.delete.mockRejectedValueOnce(new Error("connection reset"));
-    const service = createProjectsService({} as never);
-    const result = await service.delete("project-1");
+  it("workspacesService keeps non-FK delete failures as ServiceError", async () => {
+    workspacesDao.delete.mockRejectedValueOnce(new Error("connection reset"));
+    const service = createWorkspacesService({} as never);
+    const result = await service.delete("workspace-1");
 
     expect(result.isErr()).toBe(true);
     expect(result._unsafeUnwrapErr().name).toBe("ServiceError");
   });
 
-  it("projectsService returns NotFoundError when updating a missing project", async () => {
-    projectsDao.update.mockResolvedValueOnce(undefined);
-    const service = createProjectsService({} as never);
+  it("workspacesService returns NotFoundError when updating a missing workspace", async () => {
+    workspacesDao.update.mockResolvedValueOnce(undefined);
+    const service = createWorkspacesService({} as never);
     const result = await service.update("missing", { name: "Missing" });
 
     expect(result.isErr()).toBe(true);

@@ -5,12 +5,15 @@ describe("instance and runtime process admission", () => {
   it("limits each runtime while allowing unrelated ready work and preserving FIFO", async () => {
     const limiter = createExecutionProcessLimiter({ maxProcesses: 2, maxPerRuntime: 1 });
     const signal = new AbortController().signal;
-    const first = (await limiter.acquire("codex", signal))._unsafeUnwrap();
+    const firstResult = await limiter.acquire("codex", signal);
+    const first = firstResult._unsafeUnwrap();
     const second = limiter.acquire("codex", signal);
-    const other = (await limiter.acquire("python", signal))._unsafeUnwrap();
+    const otherResult = await limiter.acquire("python", signal);
+    const other = otherResult._unsafeUnwrap();
     expect(limiter.snapshot()).toMatchObject({ active: 2, queued: 1 });
     first();
-    const next = (await second)._unsafeUnwrap();
+    const nextResult = await second;
+    const next = nextResult._unsafeUnwrap();
     expect(limiter.snapshot()).toMatchObject({ active: 2, queued: 0 });
     next();
     next();
@@ -19,26 +22,27 @@ describe("instance and runtime process admission", () => {
   });
   it("cancels queued admission without consuming a process slot", async () => {
     const limiter = createExecutionProcessLimiter({ maxProcesses: 1 });
-    const release = (
-      await limiter.acquire("runtime", new AbortController().signal)
-    )._unsafeUnwrap();
+    const releaseResult = await limiter.acquire("runtime", new AbortController().signal);
+    const release = releaseResult._unsafeUnwrap();
     const controller = new AbortController();
     const queued = limiter.acquire("runtime", controller.signal);
     controller.abort();
-    expect((await queued)._unsafeUnwrapErr().code).toBe("CANCELLED");
+    const queuedResult = await queued;
+    expect(queuedResult._unsafeUnwrapErr().code).toBe("CANCELLED");
     release();
     expect(limiter.snapshot()).toMatchObject({ active: 0, queued: 0 });
   });
   it("refuses an unbounded admission queue and frees capacity after release", async () => {
     const limiter = createExecutionProcessLimiter({ maxProcesses: 1, maxQueued: 1 });
     const signal = new AbortController().signal;
-    const release = (await limiter.acquire("a", signal))._unsafeUnwrap();
+    const releaseResult = await limiter.acquire("a", signal);
+    const release = releaseResult._unsafeUnwrap();
     const queued = limiter.acquire("b", signal);
-    expect((await limiter.acquire("c", signal))._unsafeUnwrapErr().code).toBe(
-      "PROCESS_CAPACITY_EXCEEDED",
-    );
+    const acquireResult = await limiter.acquire("c", signal);
+    expect(acquireResult._unsafeUnwrapErr().code).toBe("PROCESS_CAPACITY_EXCEEDED");
     release();
-    (await queued)._unsafeUnwrap()();
+    const queuedResult = await queued;
+    queuedResult._unsafeUnwrap()();
     expect(limiter.snapshot().active).toBe(0);
   });
 });

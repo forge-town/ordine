@@ -7,7 +7,7 @@ export const ResourceName = {
   operations: "operations",
   pipelineAssets: "pipelineAssets",
   pipelines: "pipelines",
-  projects: "projects",
+  workspaces: "workspaces",
   routines: "routines",
   jobs: "jobs",
   githubProjects: "githubProjects",

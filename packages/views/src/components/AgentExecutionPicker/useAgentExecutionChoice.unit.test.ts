@@ -141,3 +141,15 @@ describe("run-scoped execution selection", () => {
     ).toBe(0);
   });
 });
+
+it("only offers verified runtimes in control mode without changing preferences", () => {
+  const { result, rerender } = renderHook(
+    (allowedRuntimeIds: string[]) => useAgentExecutionChoice({ allowedRuntimeIds }),
+    { initialProps: ["runtime-2"] },
+  );
+  expect(result.current.catalog.map((runtime) => runtime.runtimeConfigId)).toEqual(["runtime-2"]);
+  expect(result.current.choice?.runtimeConfigId).toBe("runtime-2");
+  rerender([]);
+  expect(result.current.choice).toBeNull();
+  expect(mocks.update).not.toHaveBeenCalled();
+});

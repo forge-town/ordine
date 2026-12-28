@@ -105,15 +105,16 @@ export const OutputLocalPathNode = ({ id, data, selected }: OutputLocalPathNodeP
   return (
     <div className="group relative w-fit overflow-visible">
       <NodeCard
-        leftPortIds={["input"]}
         leftHandle
         actions={nodeCardActions}
         bodyClassName="space-y-2"
         compact={nodeCardMode === "compact"}
-        detail={
-          managed ? "运行产物" : (data.outputMode ?? t("canvas.nodeTypes.output-local-path.label"))
-        }
         description={t("nodes.outputLocalPathNode.description")}
+        detail={
+          managed
+            ? t("executionUi.runArtifact")
+            : (data.outputMode ?? t("canvas.nodeTypes.output-local-path.label"))
+        }
         dimmed={dimmed}
         icon={HardDrive}
         label={data.label}
@@ -122,22 +123,28 @@ export const OutputLocalPathNode = ({ id, data, selected }: OutputLocalPathNodeP
         leftConnectedPortCount={leftConnectedPortCount}
         leftConnectedPortMask={leftConnectedPortMask}
         leftHandleCount={leftPortCount}
+        leftPortIds={["input"]}
         runStatus={runStatus}
         selected={selected}
         theme="teal"
         onLabelChange={handleLabelChange}
       >
         <Select value={managed ? "artifact" : "local"} onValueChange={handleStorageChange}>
-          <SelectTrigger className="nodrag nopan h-7 text-xs" aria-label="文件保存方式">
+          <SelectTrigger
+            aria-label={t("executionUi.fileStorage")}
+            className="nodrag nopan h-7 text-xs"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="artifact">保存为运行产物</SelectItem>
-            <SelectItem value="local">原目录配置</SelectItem>
+            <SelectItem value="artifact">{t("executionUi.saveAsARunArtifact")}</SelectItem>
+            <SelectItem value="local">{t("executionUi.originalDirectorySettings")}</SelectItem>
           </SelectContent>
         </Select>
         {managed && (
-          <p className="text-[10px] text-muted-foreground">运行成功后从结果面板下载文件。</p>
+          <p className="text-[10px] text-muted-foreground">
+            {t("executionUi.downloadFilesFromTheResultsPanelWhen")}
+          </p>
         )}
         {!managed && (
           <>

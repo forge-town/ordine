@@ -1,4 +1,4 @@
-import type { Job, PipelineAsset, PipelineData, Routine } from "@repo/schemas";
+import type { ExecutionJobSummary, PipelineAsset, PipelineData, Routine } from "@repo/schemas";
 import type { PipelineFilter } from "./_store/pipelinesPageSlice";
 
 export interface PipelineMetrics {
@@ -9,11 +9,14 @@ export interface PipelineMetrics {
   isScheduled: boolean;
 }
 
-const TERMINAL_STATUSES = new Set(["done", "failed", "cancelled", "expired", "skipped"]);
+const TERMINAL_STATUSES = new Set(["succeeded", "failed", "cancelled", "timed_out", "interrupted"]);
 
 export const buildPipelineMetrics = (
   pipelineIds: string[],
-  jobs: Job[],
+  jobs: Pick<
+    ExecutionJobSummary,
+    "pipelineId" | "state" | "startedAt" | "finishedAt" | "sourceOperationId"
+  >[],
   assets: PipelineAsset[],
   routines: Routine[],
 ): Map<string, PipelineMetrics> => {
@@ -37,17 +40,17 @@ export const buildPipelineMetrics = (
     const pipelineId = job.pipelineId;
     if (!pipelineId) continue;
     const value = metrics.get(pipelineId);
-    if (!value || job.type !== "pipeline_run" || job.parentJobId !== null) continue;
+    if (!value || job.sourceOperationId) continue;
 
     value.totalRuns += 1;
-    if (TERMINAL_STATUSES.has(job.status)) {
+    if (TERMINAL_STATUSES.has(job.state)) {
       terminalCounts.set(pipelineId, (terminalCounts.get(pipelineId) ?? 0) + 1);
-      if (job.status === "done") {
+      if (job.state === "succeeded") {
         successCounts.set(pipelineId, (successCounts.get(pipelineId) ?? 0) + 1);
       }
     }
     if (job.startedAt && job.finishedAt) {
-      const duration = job.finishedAt.getTime() - job.startedAt.getTime();
+      const duration = Date.parse(job.finishedAt) - Date.parse(job.startedAt);
       if (duration >= 0) {
         const aggregate = durationTotals.get(pipelineId) ?? { total: 0, count: 0 };
         aggregate.total += duration;
@@ -80,7 +83,7 @@ interface FilterPipelinesOptions {
   metricsByPipeline: Map<string, PipelineMetrics>;
   search: string;
   selectedTags: string[];
-  currentProjectId: string | null;
+  currentWorkspaceId: string;
   activeFilter: PipelineFilter;
 }
 
@@ -89,7 +92,7 @@ export const filterPipelines = ({
   metricsByPipeline,
   search,
   selectedTags,
-  currentProjectId,
+  currentWorkspaceId,
   activeFilter,
 }: FilterPipelinesOptions) => {
   const query = search.trim().toLowerCase();
@@ -101,7 +104,7 @@ export const filterPipelines = ({
       pipeline.description.toLowerCase().includes(query) ||
       pipeline.id.toLowerCase().includes(query);
     const matchesTags = selectedTags.every((tag) => pipeline.tags.includes(tag));
-    const matchesProject = currentProjectId === null || pipeline.projectId === currentProjectId;
+    const matchesWorkspace = pipeline.workspaceId === currentWorkspaceId;
     const metrics = metricsByPipeline.get(pipeline.id);
     const matchesFilter =
       activeFilter === "all" ||
@@ -109,6 +112,6 @@ export const filterPipelines = ({
       (activeFilter === "drafts" && pipeline.status === "draft") ||
       (activeFilter === "scheduled" && metrics?.isScheduled === true);
 
-    return matchesSearch && matchesTags && matchesProject && matchesFilter;
+    return matchesSearch && matchesTags && matchesWorkspace && matchesFilter;
   });
 };

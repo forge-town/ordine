@@ -27,12 +27,14 @@ export const createResourceControlSearchMethod = (
       if (offset.isErr()) return err(offset.error);
       const types = resourceTypes ?? (Object.keys(serviceBindings.daos) as AgentResourceType[]);
       const groups = await Promise.all(
-        types.map(async (type) =>
-          (await (0, serviceBindings.list)(type))
+        types.map(async (type) => {
+          const resources2 = await (0, serviceBindings.list)(type);
+
+          return resources2
             .map((entry) => compactResource(type, entry))
             .filter((entry) => matchesQuery(entry, query))
-            .map((entry) => ({ type, entry })),
-        ),
+            .map((entry) => ({ type, entry }));
+        }),
       );
       const all = groups.flat();
       const page = all.slice(offset.value, offset.value + limit);

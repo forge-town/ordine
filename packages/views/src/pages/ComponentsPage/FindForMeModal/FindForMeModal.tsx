@@ -86,8 +86,10 @@ export const FindForMeModal = ({ open, operations, onOpenChange }: FindForMeModa
     });
   };
 
+  const handleOpenChange = onOpenChange;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
@@ -125,7 +127,7 @@ export const FindForMeModal = ({ open, operations, onOpenChange }: FindForMeModa
         )}
 
         {recommendations && (
-          <div className="space-y-2" aria-live="polite">
+          <div aria-live="polite" className="space-y-2">
             <p className="text-[11px] text-muted-foreground">
               {recommendations.length > 0
                 ? t("components.findForMe.intro")

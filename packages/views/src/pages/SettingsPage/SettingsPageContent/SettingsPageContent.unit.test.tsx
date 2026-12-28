@@ -10,7 +10,7 @@ vi.mock("../sections", () => ({
   LanguageSection: () => <div>LanguageSection</div>,
   NotificationsSection: () => <div>NotificationsSection</div>,
   PagesSection: () => <div>PagesSection</div>,
-  ProjectSection: () => <div>ProjectSection</div>,
+  WorkspaceSection: () => <div>WorkspaceSection</div>,
 }));
 
 describe("SettingsPageContent", () => {
@@ -27,7 +27,7 @@ describe("SettingsPageContent", () => {
     expect(screen.getByText("语言与地区")).toBeTruthy();
     expect(screen.getByText("通知")).toBeTruthy();
     expect(screen.getByText("默认项")).toBeTruthy();
-    expect(screen.getByText("项目")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "工作区" })).toBeTruthy();
   });
 
   it("renders LanguageSection by default", () => {

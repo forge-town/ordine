@@ -114,13 +114,14 @@ export const FolderBrowserDialog = ({
 
         {/* Breadcrumb / Path bar */}
         <div className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-md border bg-muted/50 px-2 py-1.5 text-xs font-mono">
-          <button
+          <Button
+            unstyled
             className="shrink-0 p-0.5 rounded hover:bg-accent"
             type="button"
             onClick={handleGoHome}
           >
             <Home className="h-3.5 w-3.5" />
-          </button>
+          </Button>
           <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
           {pathSegments.map((seg, i) => {
             const fullPath =
@@ -128,13 +129,14 @@ export const FolderBrowserDialog = ({
 
             return (
               <span key={`${seg}-${i}`} className="flex items-center gap-1">
-                <button
+                <Button
+                  unstyled
                   className="shrink-0 truncate max-w-30 rounded px-1 hover:bg-accent hover:text-accent-foreground"
                   type="button"
                   onClick={() => handleSegmentClick(fullPath)}
                 >
                   {seg}
-                </button>
+                </Button>
                 {i < pathSegments.length - 1 && (
                   <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
                 )}
@@ -158,18 +160,20 @@ export const FolderBrowserDialog = ({
           {!query.isLoading && !query.isError && (
             <div className="p-1">
               {currentPath && (
-                <button
+                <Button
+                  unstyled
                   className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-accent"
                   type="button"
                   onClick={handleGoUp}
                 >
                   <ArrowUp className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-muted-foreground">..</span>
-                </button>
+                </Button>
               )}
               {entries.map((entry) => (
-                <button
+                <Button
                   key={entry.path}
+                  unstyled
                   className={cn(
                     "flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-accent",
                     selectedFile === entry.path && "bg-accent ring-1 ring-teal-400",
@@ -183,7 +187,7 @@ export const FolderBrowserDialog = ({
                     <FileCode className="h-3.5 w-3.5 shrink-0 text-orange-500" />
                   )}
                   <span className="min-w-0 truncate">{entry.name}</span>
-                </button>
+                </Button>
               ))}
               {entries.length === 0 && !query.isLoading && (
                 <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">

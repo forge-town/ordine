@@ -25,7 +25,7 @@ export * from "./pipelineAgentProposalsDao";
 export * from "./pipelineAgentSessionsDao";
 export * from "./pipelineRunsDao";
 export * from "./pipelinesDao";
-export * from "./projectsDao";
+export * from "./workspacesDao";
 export * from "./refinementRunsDao";
 export * from "./refinementsDao";
 export * from "./routinesDao";

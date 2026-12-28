@@ -1,7 +1,3 @@
-import { Agent } from "@mastra/core/agent";
-import { Mastra } from "@mastra/core/mastra";
-import { DefaultExporter, Observability } from "@mastra/observability";
-import { PostgresStore } from "@mastra/pg";
 import { logger } from "@repo/logger";
 import { ResultAsync } from "neverthrow";
 
@@ -24,17 +20,6 @@ export interface RunMastraOptions {
   timeoutMs?: number;
   onProgress?: (line: string) => Promise<void> | void;
 }
-
-const buildObservability = (): Observability => {
-  return new Observability({
-    configs: {
-      default: {
-        serviceName: "ordine",
-        exporters: [new DefaultExporter()],
-      },
-    },
-  });
-};
 
 export const runMastra = async ({
   systemPrompt,
@@ -74,6 +59,14 @@ export const runMastra = async ({
     `[Mastra] Starting agent (cwd=${cwd}, model=${typeof resolvedModel === "string" ? resolvedModel : "custom"})...`,
   );
 
+  // Keep the model SDK out of server startup and local CLI runs.
+  const [{ Agent }, { Mastra }, { DefaultExporter, Observability }, { PostgresStore }] =
+    await Promise.all([
+      import("@mastra/core/agent"),
+      import("@mastra/core/mastra"),
+      import("@mastra/observability"),
+      import("@mastra/pg"),
+    ]);
   const agent = new Agent({
     id: "ordine-mastra-agent",
     name: "Ordine Mastra Agent",
@@ -81,7 +74,14 @@ export const runMastra = async ({
     model: resolvedModel,
   });
 
-  const observability = buildObservability();
+  const observability = new Observability({
+    configs: {
+      default: {
+        serviceName: "ordine",
+        exporters: [new DefaultExporter()],
+      },
+    },
+  });
 
   const mastra = new Mastra({
     agents: { "ordine-mastra-agent": agent },

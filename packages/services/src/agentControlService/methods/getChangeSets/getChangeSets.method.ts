@@ -6,8 +6,8 @@ export const createGetChangeSetsMethod = (
 ) =>
   ({
     async getChangeSets(threadId: string) {
-      return (await serviceBindings.changeSetsDao.findManyByThreadId(threadId)).map(
-        toPublicChangeSet,
-      );
+      const threadRecords = await serviceBindings.changeSetsDao.findManyByThreadId(threadId);
+
+      return threadRecords.map(toPublicChangeSet);
     },
   }).getChangeSets;

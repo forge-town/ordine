@@ -1,0 +1,21 @@
+@keyframes ordine-skeleton {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="skeleton"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      100deg,
+      transparent 16%,
+      color-mix(in srgb, var(--foreground) 6%, transparent) 50%,
+      transparent 84%
+    );
+    animation: ordine-skeleton 1.35s ease-in-out infinite;
+  }
+}

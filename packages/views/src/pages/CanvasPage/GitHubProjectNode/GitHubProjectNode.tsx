@@ -88,8 +88,8 @@ export const GitHubProjectNode = ({ id, data, selected }: GitHubProjectNodeProps
         actions={nodeCardActions}
         bodyClassName="space-y-2"
         compact={nodeCardMode === "compact"}
-        detail={data.sourceType ?? t("canvas.nodeTypes.github-project.label")}
         description={t("canvas.nodeTypes.github-project.label")}
+        detail={data.sourceType ?? t("canvas.nodeTypes.github-project.label")}
         dimmed={dimmed}
         icon={SiGitHubIcon}
         label={data.label}

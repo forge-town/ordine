@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCreate } from "@refinedev/core";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
@@ -13,6 +14,8 @@ import { TextField } from "./TextField";
 import { JsonField } from "./JsonField";
 import { InputAssetDetails } from "./InputAssetDetails";
 export const RunInputs = () => {
+  const { t } = useTranslation();
+
   const { pipeline, state, store, act, busy } = useWorkspaceData();
   const { mutateAsync } = useCreate<ExecutionInputAsset>({ mutationOptions: { retry: false } });
   if (!pipeline) return null;
@@ -22,7 +25,9 @@ export const RunInputs = () => {
   return (
     <div className="space-y-4">
       {pipeline.graph.inputs.length === 0 && (
-        <p className="text-sm text-muted-foreground">此 Pipeline 未定义外部输入。</p>
+        <p className="text-sm text-muted-foreground">
+          {t("executionUi.thisPipelineDefinesNoExternalInputs")}
+        </p>
       )}
       {pipeline.graph.inputs.map((port) => {
         const values = state.inputs[port.id] ?? [];
@@ -33,17 +38,17 @@ export const RunInputs = () => {
               ? [value]
               : [...(store.getState().inputs[port.id] ?? []), value],
           );
-        const handleClick6: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+        const handleAddInput: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
           append(
             port.valueType === "json" ? { kind: "json", value: {} } : { kind: "text", value: "" },
           );
-        const handleChange7: NonNullable<React.ComponentProps<typeof Input>["onChange"]> = (
+        const handleFileChange: NonNullable<React.ComponentProps<typeof Input>["onChange"]> = (
           event,
         ) => {
           const file = event.target.files?.[0];
           if (!file) return;
           void act(
-            "导入文件",
+            t("executionUi.importFile"),
             async () => {
               const input = await encodeExecutionFile(file);
 
@@ -59,22 +64,29 @@ export const RunInputs = () => {
           );
           event.target.value = "";
         };
-        const handleClick8: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+        const handleAddArtifact: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
           append({ kind: "artifact", artifactId: "" });
 
         return (
           <div key={port.id} className="space-y-3 rounded-lg bg-surface-2 p-3">
             <div>
               <h3 className="font-medium">
-                {port.id} {port.required ? "· 必填" : "· 可选"}
+                {port.id}{" "}
+                {port.required ? t("executionUi.requiredLabel") : t("executionUi.optionalLabel")}
               </h3>
               <p className="text-xs text-muted-foreground">
-                {port.valueType} · {port.cardinality === "many" ? "多值，按列表顺序传递" : "单值"} ·{" "}
-                {port.allowEmpty ? "允许空值" : "不可为空"}
+                {port.valueType} ·{" "}
+                {port.cardinality === "many"
+                  ? t("executionUi.multipleValuesInListOrder")
+                  : t("executionUi.singleValue")}{" "}
+                ·{" "}
+                {port.allowEmpty
+                  ? t("executionUi.emptyAllowed")
+                  : t("executionUi.cannotBeEmptyLabel")}
               </p>
             </div>
             {values.map((value, index) => {
-              const handleChange1: NonNullable<
+              const handleTextChange: NonNullable<
                 React.ComponentProps<typeof TextField>["onChange"]
               > = (text) =>
                 setValues(
@@ -83,7 +95,7 @@ export const RunInputs = () => {
                     current === index ? { kind: "text", value: text } : entry,
                   ),
                 );
-              const handleCommit2: NonNullable<
+              const handleJsonCommit: NonNullable<
                 React.ComponentProps<typeof JsonField>["onCommit"]
               > = (json) =>
                 setValues(
@@ -94,7 +106,7 @@ export const RunInputs = () => {
                       : entry,
                   ),
                 );
-              const handleChange3: NonNullable<
+              const handleArtifactChange: NonNullable<
                 React.ComponentProps<typeof TextField>["onChange"]
               > = (artifactId) =>
                 setValues(
@@ -103,14 +115,14 @@ export const RunInputs = () => {
                     current === index ? { kind: "artifact", artifactId } : entry,
                   ),
                 );
-              const handleClick4: NonNullable<
+              const handleRemoveInput: NonNullable<
                 React.ComponentProps<typeof Button>["onClick"]
               > = () =>
                 setValues(
                   port.id,
                   values.filter((_, current) => current !== index),
                 );
-              const handleClick5: NonNullable<
+              const handleReorderInput: NonNullable<
                 React.ComponentProps<typeof Button>["onClick"]
               > = () => {
                 const reordered = [...values];
@@ -126,34 +138,39 @@ export const RunInputs = () => {
                   {value.kind === "text" ? (
                     <TextField
                       multiline
-                      label={`文本 ${index + 1}`}
+                      label={t("executionUi.textLabel", { index: index + 1 })}
                       value={value.value}
-                      onChange={handleChange1}
+                      onChange={handleTextChange}
                     />
                   ) : value.kind === "json" ? (
                     <JsonField
-                      label={`JSON 输入 ${index + 1}`}
+                      label={t("executionUi.jsonInput", { index: index + 1 })}
                       schema={ExecutionJsonValueSchema.shape.value}
                       value={value.value}
-                      onCommit={handleCommit2}
+                      onCommit={handleJsonCommit}
                     />
                   ) : (
                     <>
                       <TextField
                         label="Artifact ID"
                         value={value.artifactId}
-                        onChange={handleChange3}
+                        onChange={handleArtifactChange}
                       />
                       <InputAssetDetails id={value.artifactId} />
                     </>
                   )}
                   <div className="flex gap-2">
-                    <Button disabled={busy} size="sm" variant="ghost" onClick={handleClick4}>
-                      移除此值
+                    <Button disabled={busy} size="sm" variant="ghost" onClick={handleRemoveInput}>
+                      {t("executionUi.removeThisValue")}
                     </Button>
                     {index > 0 && (
-                      <Button disabled={busy} size="sm" variant="ghost" onClick={handleClick5}>
-                        上移
+                      <Button
+                        disabled={busy}
+                        size="sm"
+                        variant="ghost"
+                        onClick={handleReorderInput}
+                      >
+                        {t("executionUi.moveUp")}
                       </Button>
                     )}
                   </div>
@@ -162,22 +179,26 @@ export const RunInputs = () => {
             })}
             {(port.cardinality === "many" || values.length === 0) &&
               port.valueType !== "artifact" && (
-                <Button disabled={busy} size="sm" variant="outline" onClick={handleClick6}>
-                  添加{port.valueType === "json" ? " JSON" : "文本"}输入
+                <Button disabled={busy} size="sm" variant="outline" onClick={handleAddInput}>
+                  {t("executionUi.add")}
+                  {port.valueType === "json" ? " JSON" : t("executionUi.text")}
+                  {t("executionUi.inputLabel")}
                 </Button>
               )}
             {port.valueType === "artifact" && (
               <div className="space-y-2">
-                <Label htmlFor={`upload-${port.id}`}>导入本地文件（最大 8 MiB）</Label>
+                <Label htmlFor={`upload-${port.id}`}>
+                  {t("executionUi.importLocalFileUpTo8Mib")}
+                </Label>
                 <Input
                   accept={port.mimeTypes?.join(",")}
                   disabled={busy}
                   id={`upload-${port.id}`}
                   type="file"
-                  onChange={handleChange7}
+                  onChange={handleFileChange}
                 />
-                <Button disabled={busy} size="sm" variant="ghost" onClick={handleClick8}>
-                  使用已有 Artifact ID
+                <Button disabled={busy} size="sm" variant="ghost" onClick={handleAddArtifact}>
+                  {t("executionUi.useExistingArtifactId")}
                 </Button>
               </div>
             )}

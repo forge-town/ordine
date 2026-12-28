@@ -329,7 +329,7 @@ export const processOperationNode = async (
   // (some CI/container mounts), a file written during the run can get an mtime truncated
   // below the millisecond-precision startedAt and be missed entirely. The slack is far
   // smaller than the stale-residue horizon (60s in practice), so attribution is unaffected.
-  const exec = { startedAt: Date.now() - 1_000, succeeded: false };
+  const exec = { startedAt: Date.now() - 1000, succeeded: false };
 
   if (loopEnabled && conditionPrompt) {
     const loopState = { currentInput: input };

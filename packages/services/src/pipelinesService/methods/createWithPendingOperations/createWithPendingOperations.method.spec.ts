@@ -118,28 +118,6 @@ vi.mock("../../../capabilityCatalogService", () => ({
 import { createPipelinesService } from "../..";
 
 describe("createPipelinesService", () => {
-  const snapshot = {
-    nodes: [
-      {
-        id: "folder-1",
-        type: "folder",
-        position: { x: 0, y: 0 },
-        data: { nodeType: "folder", label: "Folder 1", folderPath: "/tmp/source" },
-      },
-    ],
-    edges: [],
-  } as never;
-  const compoundSnapshot = {
-    nodes: [
-      {
-        id: "compound-1",
-        type: "compound",
-        position: { x: 0, y: 0 },
-        data: { nodeType: "compound", label: "Group 1", childNodeIds: [] },
-      },
-    ],
-    edges: [],
-  } as never;
   const resetCommonMocks = () => {
     mockDao.findMany.mockClear();
     mockDao.findById.mockClear();
@@ -217,7 +195,7 @@ describe("createPipelinesService", () => {
           ...mockOperationsDao,
           create: vi.fn(async (operation: { id: string }) => stagedOperationIds.push(operation.id)),
           findById: vi.fn(async (id: string) =>
-            stagedOperationIds.includes(id) ? { id } : undefined,
+            stagedOperationIds.includes(id) ? { id, workspaceId: "default" } : undefined,
           ),
         },
         pipelinesDao: {
@@ -282,7 +260,7 @@ describe("createPipelinesService", () => {
           ...mockOperationsDao,
           create: vi.fn(async (operation: { id: string }) => stagedOperationIds.push(operation.id)),
           findById: vi.fn(async (id: string) =>
-            stagedOperationIds.includes(id) ? { id } : undefined,
+            stagedOperationIds.includes(id) ? { id, workspaceId: "default" } : undefined,
           ),
         },
         pipelinesDao: {

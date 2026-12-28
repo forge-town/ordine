@@ -5,16 +5,16 @@ import { buildProposeUserPrompt, PROPOSE_SYSTEM_PROMPT } from "./buildProposePro
  * Snapshot baseline for the propose prompts. Fixed fixtures, so any change
  * to the prompt assembly shows up in the snapshot diff.
  */
+const promptNode = (id: string, label: string) => ({
+  id,
+  type: "prompt" as const,
+  position: { x: 0, y: 0 },
+  data: { label, nodeType: "prompt" as const, prompt: "do something" },
+});
+
 describe("buildProposePrompt snapshots", () => {
   it("system prompt is stable", () => {
     expect(PROPOSE_SYSTEM_PROMPT).toMatchSnapshot();
-  });
-
-  const promptNode = (id: string, label: string) => ({
-    id,
-    type: "prompt" as const,
-    position: { x: 0, y: 0 },
-    data: { label, nodeType: "prompt" as const, prompt: "do something" },
   });
 
   it("user prompt — minimal request (empty graph, no catalog)", () => {

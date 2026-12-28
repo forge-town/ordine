@@ -8,7 +8,7 @@ import type {
   createOperationsDao,
   createPipelineAssetsDao,
   createPipelinesDao,
-  createProjectsDao,
+  createWorkspacesDao,
   createRoutinesDao,
   createSkillsDao,
   DbConnection,
@@ -24,7 +24,7 @@ import {
   AgentPatchSchema,
   AgentSchema,
   CreateConnectorSchema,
-  CreateProjectSchema,
+  CreateWorkspaceSchema,
   CreateRoutineSchema,
   CreateSkillSchema,
   DistillationConfigSchema,
@@ -33,7 +33,7 @@ import {
   OperationSchema,
   PipelineStatusSchema,
   UpdateConnectorSchema,
-  UpdateProjectSchema,
+  UpdateWorkspaceSchema,
   UpdateRoutineSchema,
   UpdateSkillSchema,
   type AgentResourceRef,
@@ -49,7 +49,7 @@ import type { createDistillationsService } from "../distillationsService";
 import type { createOperationsService } from "../operationsService";
 import type { createPipelineAssetsService } from "../pipelineAssetsService";
 import type { createPipelinesService } from "../pipelinesService";
-import type { createProjectsService } from "../projectsService";
+import type { createWorkspacesService } from "../workspacesService";
 import type { createRoutinesService } from "../routinesService";
 import type { createSkillsService } from "../skillsService";
 import type {
@@ -166,7 +166,7 @@ export const PipelineMetadataCreateSchema = z
       .string()
       .min(1)
       .default(() => randomUUID()),
-    projectId: z.string().min(1).nullable().optional(),
+    workspaceId: z.string().min(1).optional(),
     name: z.string().min(1),
     description: z.string().default(""),
     sharedContext: z.string().default(""),
@@ -216,7 +216,7 @@ export const PipelineAssetUpdateSchema = PipelineAssetCreateSchema.omit({
   .partial()
   .strict();
 export const createSchemas = {
-  project: CreateProjectSchema.extend({
+  workspace: CreateWorkspaceSchema.extend({
     id: z
       .string()
       .min(1)
@@ -249,7 +249,7 @@ export const createSchemas = {
   "pipeline-asset": PipelineAssetCreateSchema,
 } as const;
 export const updateSchemas = {
-  project: UpdateProjectSchema.strict(),
+  workspace: UpdateWorkspaceSchema.strict(),
   pipeline: PipelineMetadataUpdateSchema,
   operation: OperationUpdateSchema,
   skill: UpdateSkillSchema.strict(),
@@ -262,7 +262,7 @@ export const updateSchemas = {
 export interface ResourceControlBindings {
   db: DbConnection;
   daos: {
-    project: ReturnType<typeof createProjectsDao>;
+    workspace: ReturnType<typeof createWorkspacesDao>;
     pipeline: ReturnType<typeof createPipelinesDao>;
     operation: ReturnType<typeof createOperationsDao>;
     skill: ReturnType<typeof createSkillsDao>;
@@ -274,7 +274,7 @@ export interface ResourceControlBindings {
     job: ReturnType<typeof createJobsDao>;
   };
   services: {
-    project: ReturnType<typeof createProjectsService>;
+    workspace: ReturnType<typeof createWorkspacesService>;
     pipeline: ReturnType<typeof createPipelinesService>;
     operation: ReturnType<typeof createOperationsService>;
     skill: ReturnType<typeof createSkillsService>;
@@ -325,7 +325,7 @@ export interface CanvasControlBindings {
   }) => Promise<{
     pipeline: {
       id: string;
-      projectId: string | null;
+      workspaceId: string | null;
       name: string;
       description: string;
       sharedContext: string;

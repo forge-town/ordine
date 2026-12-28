@@ -4,7 +4,7 @@ import { buildAgentControlPrompt } from "../../src/routes/agentControlPrompt";
 
 const context: AgentContextEnvelope = {
   route: { pathname: "/canvas", label: "Canvas" },
-  projectId: "project-1",
+  workspaceId: "workspace-1",
   pipelineId: "pipeline-1",
   selectedResources: [{ type: "pipeline", id: "pipeline-1", label: "Large graph" }],
   selectedNodeIds: ["selected-node"],
@@ -27,7 +27,7 @@ const promptWithAccidentalSnapshot = (nodeCount: number) =>
 describe("buildAgentControlPrompt", () => {
   it("keeps the initial prompt independent of a 200 or 2,000 node Canvas snapshot", () => {
     const small = promptWithAccidentalSnapshot(200);
-    const large = promptWithAccidentalSnapshot(2_000);
+    const large = promptWithAccidentalSnapshot(2000);
 
     expect(large).toEqual(small);
     expect(large.prompt).not.toContain('"nodes":');

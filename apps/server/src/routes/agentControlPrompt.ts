@@ -2,7 +2,7 @@ import type { AgentContextEnvelope } from "@repo/schemas";
 
 const contextReferences = (context: AgentContextEnvelope): AgentContextEnvelope => ({
   route: context.route,
-  projectId: context.projectId,
+  workspaceId: context.workspaceId,
   pipelineId: context.pipelineId,
   selectedResources: context.selectedResources,
   selectedNodeIds: context.selectedNodeIds,

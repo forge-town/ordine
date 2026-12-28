@@ -1,3 +1,4 @@
+import { activeWorkspaceId } from "../../hooks/useWorkspace";
 import { useRef, type ChangeEvent } from "react";
 import { useCreate, useUpdate } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
@@ -88,6 +89,7 @@ export const useCanvasWorkspacePersistence = ({
       {
         resource: ResourceName.pipelines,
         values: {
+          workspaceId: activeWorkspaceId(),
           id: newId,
           name: displayPipelineName,
           description: "",

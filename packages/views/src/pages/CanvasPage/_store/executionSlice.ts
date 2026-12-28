@@ -53,7 +53,7 @@ const persist = (pipelineId: string, state: SubmissionState) =>
     () => new Error("无法保存本次请求标识，尚未提交运行。"),
   )();
 const restore = (pipelineId: string | null): SubmissionState => {
-  if (!pipelineId || typeof sessionStorage === "undefined") return idleSubmission();
+  if (!pipelineId) return idleSubmission();
   const result = Result.fromThrowable(
     () =>
       RunRequestInputSchema.parse(
@@ -212,15 +212,12 @@ export const createCanvasExecutionSlice = (
           ),
         );
         if (!provider.custom) throw new Error("Canvas 发布服务不可用。");
-        const published = PublishedCanvasSchema.parse(
-          (
-            await provider.custom({
-              url: "execution/publish-canvas",
-              method: "post",
-              payload: { pipelineId: state.pipelineId, executionOverrides },
-            })
-          ).data,
-        );
+        const publication = await provider.custom({
+          url: "execution/publish-canvas",
+          method: "post",
+          payload: { pipelineId: state.pipelineId, executionOverrides },
+        });
+        const published = PublishedCanvasSchema.parse(publication.data);
         const request = RunRequestInputSchema.parse({
           apiVersion: 2,
           requestId: crypto.randomUUID(),

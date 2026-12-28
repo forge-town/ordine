@@ -101,9 +101,9 @@ export const processDecisionNode = async (args: ProcessDecisionNodeArgs): Promis
     })
     .then(
       (value) => ({ ok: true as const, value }),
-      (cause: unknown) => ({
+      (error: unknown) => ({
         ok: false as const,
-        message: cause instanceof Error ? cause.message : String(cause),
+        message: error instanceof Error ? error.message : String(error),
       }),
     );
   if (!decision.ok) {

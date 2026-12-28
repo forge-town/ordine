@@ -355,9 +355,9 @@ const buildArtifactsBlock = (attachments: ProposeAttachment[]): string[] => {
     const header =
       `Artifact ${index + 1}: ${attachment.name}` +
       `${attachment.type ? ` (${attachment.type}` : " ("}${
-        attachment.size !== undefined
-          ? `${attachment.type ? ", " : ""}${attachment.size} bytes)`
-          : ")"
+        attachment.size === undefined
+          ? ")"
+          : `${attachment.type ? ", " : ""}${attachment.size} bytes)`
       }`;
 
     if (attachment.content === undefined || attachment.content.length === 0) {

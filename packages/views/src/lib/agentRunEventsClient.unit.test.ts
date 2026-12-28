@@ -36,8 +36,13 @@ describe("consumeAgentRunEventStream", () => {
         new Response(
           new ReadableStream<Uint8Array>({
             start(controller) {
-              for (let offset = 0; offset < bytes.length; offset += 5) {
-                controller.enqueue(bytes.slice(offset, offset + 5));
+              const chunkSize = 5;
+              const offsets = Array.from(
+                { length: Math.ceil(bytes.length / chunkSize) },
+                (_, index) => index * chunkSize,
+              );
+              for (const offset of offsets) {
+                controller.enqueue(bytes.slice(offset, offset + chunkSize));
               }
               controller.close();
             },

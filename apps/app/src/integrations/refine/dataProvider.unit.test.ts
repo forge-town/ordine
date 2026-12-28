@@ -42,11 +42,11 @@ beforeEach(() => {
 describe("dataProvider resource registry", () => {
   it("wraps standard resource responses", async () => {
     const list = await dataProvider.getList!({ resource: ResourceName.agents });
-    const one = await dataProvider.getOne!({ resource: ResourceName.projects, id: 7 });
+    const one = await dataProvider.getOne!({ resource: ResourceName.workspaces, id: 7 });
 
     expect(list).toMatchObject({ total: 2 });
     expect(one.data).toEqual({ id: "one" });
-    expect(calls.at(-1)).toMatchObject({ path: "projects.getById", args: { id: "7" } });
+    expect(calls.at(-1)).toMatchObject({ path: "workspaces.getById", args: { id: "7" } });
   });
 
   it("converts list filters for COD-122 resources", async () => {

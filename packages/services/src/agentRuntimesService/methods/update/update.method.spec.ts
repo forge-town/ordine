@@ -48,14 +48,7 @@ describe("createAgentRuntimesService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-  const runtimeRecord = (id: string) => ({
-    id,
-    name: id,
-    type: "claude-code",
-    connection: { mode: "local" },
-    createdAt: new Date(0),
-    updatedAt: new Date(0),
-  });
+
   it("update delegates to dao.update", async () => {
     const svc = createAgentRuntimesService({} as never);
     await svc.update("rt-1", { name: "Updated" });

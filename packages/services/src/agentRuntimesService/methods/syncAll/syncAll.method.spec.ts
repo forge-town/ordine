@@ -44,18 +44,20 @@ vi.mock("@repo/models", () => ({
 
 import { createAgentRuntimesService } from "../../agentRuntimes.service";
 
+const runtimeRecord = (id: string) => ({
+  id,
+  name: id,
+  type: "claude-code",
+  connection: { mode: "local" },
+  createdAt: new Date(0),
+  updatedAt: new Date(0),
+});
+
 describe("createAgentRuntimesService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-  const runtimeRecord = (id: string) => ({
-    id,
-    name: id,
-    type: "claude-code",
-    connection: { mode: "local" },
-    createdAt: new Date(0),
-    updatedAt: new Date(0),
-  });
+
   it("syncAll creates new and updates existing runtimes without deleting omitted entries", async () => {
     // existing: rt-1
     mockDao.findMany

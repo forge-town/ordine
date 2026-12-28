@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { HomePage } from "@repo/views/HomePage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_layout/")({
   head: () => ({
     meta: [{ title: "Ordine Studio" }],
   }),
-  component: HomePage,
+  beforeLoad: () => {
+    throw redirect({ to: "/pipelines", replace: true });
+  },
 });

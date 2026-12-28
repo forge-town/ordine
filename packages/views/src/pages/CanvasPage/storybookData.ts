@@ -16,18 +16,20 @@ import type {
   UpdateParams,
   UpdateResponse,
 } from "@refinedev/core";
-import type {
-  AgentRuntimeConfig,
-  Connector,
-  GithubProject,
-  Job,
-  JobTrace,
-  Operation,
-  PipelineAsset,
-  PipelineData,
-  Project,
-  Routine,
-  Skill,
+import {
+  AgentSchema,
+  DistillationSchema,
+  type AgentRuntimeConfig,
+  type Connector,
+  type GithubProject,
+  type Job,
+  type JobTrace,
+  type Operation,
+  type PipelineAsset,
+  type PipelineData,
+  type Workspace,
+  type Routine,
+  type Skill,
 } from "@repo/schemas";
 import { getCronOccurrenceBuckets } from "@repo/utils/cron";
 import { ResourceName } from "../../constants";
@@ -202,9 +204,9 @@ const canvasStorySettings = [
   },
 ];
 
-const canvasStoryProjects: Project[] = [
+const canvasStoryWorkspaces: Workspace[] = [
   {
-    id: "project-story",
+    id: "workspace-story",
     name: "Ordine Workspace",
     description: "Shared automation pipelines and reusable operations.",
     createdAt: new Date("2026-04-08T16:00:00.000Z"),
@@ -355,7 +357,7 @@ export const canvasStoryJobs: Job[] = [
     error: null,
     startedAt: minutesAgo(58),
     finishedAt: minutesAgo(51),
-    totalTokens: 8_790,
+    totalTokens: 8790,
     triggeredBy: "routine",
   },
   {
@@ -381,7 +383,7 @@ export const canvasStoryJobs: Job[] = [
     error: null,
     startedAt: minutesAgo(91),
     finishedAt: null,
-    totalTokens: 4_520,
+    totalTokens: 4520,
   },
   {
     id: "job-queued-story",
@@ -405,7 +407,7 @@ export const canvasStoryJobs: Job[] = [
     error: "Validation failed at the deployment gate.",
     startedAt: minutesAgo(126),
     finishedAt: minutesAgo(119),
-    totalTokens: 6_870,
+    totalTokens: 6870,
   },
 ];
 
@@ -433,7 +435,7 @@ export const canvasStoryRoutines: Routine[] = [
     enabled: true,
     lastRunAt: null,
     nextRunAt: null,
-    createdAt: minutesAgo(8_000),
+    createdAt: minutesAgo(8000),
     updatedAt: minutesAgo(200),
   },
 ];
@@ -551,10 +553,33 @@ const getFilterValue = (params: GetListParams, field: string): unknown => {
 };
 
 const getCanvasStoryRecords = (resource: string, params?: GetListParams): BaseRecord[] => {
+  if (resource === ResourceName.agents)
+    return [
+      AgentSchema.parse({
+        id: "story-agent",
+        name: "Code reviewer",
+        tags: ["review"],
+        systemPrompt: "Review changes and summarize the findings.",
+      }),
+    ];
+  if (resource === ResourceName.distillations)
+    return [
+      DistillationSchema.parse({
+        id: "story-distillation",
+        title: "Review summary",
+        sourceType: "manual",
+        sourceId: null,
+        mode: "pipeline",
+        status: "draft",
+        inputSnapshot: { topic: "Code review" },
+        result: null,
+        config: { objective: "Summarize review findings." },
+      }),
+    ];
   if (resource === ResourceName.settings) return canvasStorySettings;
   if (resource === ResourceName.agentRuntimes) return canvasStoryAgentRuntimes;
   if (resource === ResourceName.connectors) return canvasStoryConnectors;
-  if (resource === ResourceName.projects) return canvasStoryProjects;
+  if (resource === ResourceName.workspaces) return canvasStoryWorkspaces;
   if (resource === ResourceName.operations) return canvasStoryOperations;
   if (resource === ResourceName.pipelineAssets) return canvasStoryPipelineAssets;
   if (resource === ResourceName.githubProjects) return canvasStoryGithubProjects;

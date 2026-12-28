@@ -27,39 +27,47 @@ export const DesktopLifecycleProvider = ({ children }: { children: ReactNode }) 
   });
   // Native IPC observation only. React never creates, restarts, or terminates a process.
   useEffect(() => {
-    const subscription: { closed: boolean; unlisten?: UnlistenFn } = { closed: false };
+    const subscription: { closed: boolean; unlisten?: UnlistenFn; instanceId?: string } = {
+      closed: false,
+    };
     const receive = (status: DesktopStatus) => {
       if (subscription.closed) return;
-      setSession((current) => ({
-        status,
-        credentials:
-          status.phase === "ready" && current.credentials?.instanceId === status.instanceId
-            ? current.credentials
-            : null,
-      }));
-      if (status.phase === "ready") {
-        void readNativeCredentials().match(
-          (credentials) => {
-            if (subscription.closed) return;
-            setSession((current) =>
-              current.status.phase === "ready" &&
-              current.status.instanceId === credentials.instanceId
-                ? { ...current, credentials }
-                : current,
-            );
-          },
-          () => undefined,
-        );
+      if (status.phase !== "ready") {
+        subscription.instanceId = undefined;
+        setSession({ status, credentials: null });
+
+        return;
       }
+      if (subscription.instanceId === status.instanceId) return;
+      subscription.instanceId = status.instanceId;
+      setSession((current) =>
+        current.status.instanceId === status.instanceId && current.status.phase === "failed"
+          ? current
+          : { status, credentials: null },
+      );
+      const unavailable = () => {
+        if (subscription.closed || subscription.instanceId !== status.instanceId) return;
+        subscription.instanceId = undefined;
+        setSession({ status: { ...status, phase: "failed", error: null }, credentials: null });
+      };
+      void readNativeCredentials().match((credentials) => {
+        if (subscription.closed || subscription.instanceId !== status.instanceId) return;
+        if (
+          credentials.instanceId !== status.instanceId ||
+          credentials.workspaceId !== status.workspaceId
+        )
+          return unavailable();
+        setSession({ status, credentials });
+      }, unavailable);
     };
     const refresh = () =>
       void readNativeStatus().match(receive, (error) => {
-        if (!subscription.closed)
-          setSession((current) => ({
-            ...current,
-            credentials: null,
-            status: { ...current.status, phase: "failed", error: error.message },
-          }));
+        if (subscription.closed) return;
+        subscription.instanceId = undefined;
+        setSession((current) => ({
+          credentials: null,
+          status: { ...current.status, phase: "failed", error: error.message },
+        }));
       });
     void ResultAsync.fromPromise(
       listen("execution-state", (event) => {

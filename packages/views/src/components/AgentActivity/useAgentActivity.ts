@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import type { AgentRunEventsTransport } from "../../lib/agentRunEventsClient";
 import {
   acquireAgentActivity,
+  createIdleActivityStore,
   getAgentActivityEntry,
   selectAgentActivityViewModel,
 } from "./agentActivityStore";
@@ -24,10 +25,8 @@ export const useAgentActivity = ({
     return acquireAgentActivity(entry);
   }, [entry]);
 
-  const viewModel = useStore(
-    entry?.store ?? getAgentActivityEntry("__empty__", platform).store,
-    selectAgentActivityViewModel,
-  );
+  const store = useMemo(() => entry?.store ?? createIdleActivityStore(platform), [entry, platform]);
+  const viewModel = useStore(store, selectAgentActivityViewModel);
 
   return entry ? viewModel : { ...viewModel, runId: null };
 };

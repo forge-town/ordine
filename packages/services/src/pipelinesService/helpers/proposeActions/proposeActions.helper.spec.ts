@@ -72,18 +72,6 @@ const snapshot = {
   edges: [],
 } as never;
 
-const makeContext = (runState?: {
-  jobId: string;
-  nodeStatuses: Record<string, string>;
-  status: string;
-}) => ({
-  anchors: [],
-  selection: [],
-  snapshotIncluded: false,
-  threadWindow: { enabled: false, limit: 10 },
-  ...(runState ? { runState } : {}),
-});
-
 describe("proposeActions", () => {
   beforeEach(() => {
     mockRunProposeAgent.mockReset();

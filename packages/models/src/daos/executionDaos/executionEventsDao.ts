@@ -1,8 +1,29 @@
-import { and, asc, desc, eq, gt } from "drizzle-orm";
+import { and, asc, desc, eq, gt, or, sql } from "drizzle-orm";
 import { executionEventsTable as table } from "@repo/db-schema";
 import type { DbExecutor } from "../../types";
 
 export const createExecutionEventsDao = (executor: DbExecutor) => ({
+  async listAttemptDiagnostics(jobId: string) {
+    return executor
+      .select({
+        jobId: table.jobId,
+        nodeId: table.nodeId,
+        attemptId: table.attemptId,
+        type: table.type,
+        payload: table.payload,
+      })
+      .from(table)
+      .where(
+        and(
+          eq(table.jobId, jobId),
+          or(
+            eq(table.type, "process_result"),
+            and(eq(table.type, "runtime_event"), sql`${table.payload}->>'type' = 'session'`),
+          ),
+        ),
+      )
+      .orderBy(asc(table.id));
+  },
   async latestNodeStates(jobId: string) {
     return executor
       .selectDistinctOn([table.nodeId])

@@ -185,11 +185,22 @@ export const Composer = ({
     }
   };
 
+  const handleFocusRef = onFocusRef;
+  const handleRemoveRef = onRemoveRef;
+  const handleSendOrStop = () => {
+    if (isSending) {
+      void onStop?.();
+
+      return;
+    }
+    void handleSubmit();
+  };
+
   return (
     <div data-testid="agent-composer">
       <ContextStrip context={agentContext} defaultOpen={contextDefaultOpen} />
       <div className="p-3 pt-2">
-        <RefChips refs={refs} onFocusRef={onFocusRef} onRemoveRef={onRemoveRef} />
+        <RefChips refs={refs} onFocusRef={handleFocusRef} onRemoveRef={handleRemoveRef} />
         {attachments.length > 0 ? (
           <div className="flex flex-wrap gap-1.5 pb-1.5">
             {attachments.map((attachment) => (
@@ -199,13 +210,14 @@ export const Composer = ({
                 data-testid="agent-composer-attachment-chip"
               >
                 <span className="truncate">{attachment.name}</span>
-                {attachment.size !== undefined ? (
+                {attachment.size === undefined ? null : (
                   <span className="shrink-0 text-muted-foreground/70">
                     {formatBytes(attachment.size)}
                   </span>
-                ) : null}
+                )}
                 {canRemoveAttachments ? (
-                  <button
+                  <Button
+                    unstyled
                     aria-label={t("workspace.agentBar.composer.removeAttachment", {
                       name: attachment.name,
                     })}
@@ -214,7 +226,7 @@ export const Composer = ({
                     onClick={() => handleAttachmentRemoveClick(attachment.name)}
                   >
                     <Icon icon={X} size={9} />
-                  </button>
+                  </Button>
                 ) : null}
               </span>
             ))}
@@ -246,14 +258,7 @@ export const Composer = ({
             disabled={isSending ? !canStop : !canSend}
             size="icon"
             type="button"
-            onClick={() => {
-              if (isSending) {
-                void onStop?.();
-
-                return;
-              }
-              void handleSubmit();
-            }}
+            onClick={handleSendOrStop}
           >
             {isSending ? (
               <Square className="h-3.5 w-3.5 fill-current" />

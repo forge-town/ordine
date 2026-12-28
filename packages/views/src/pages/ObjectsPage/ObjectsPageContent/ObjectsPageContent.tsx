@@ -27,12 +27,7 @@ export const ObjectsPageContent = () => {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <PageHeader
-        eyebrow={t("nav.groups.assembly")}
-        icon={<Box className="h-4 w-4 text-primary" />}
-        sub={t("objects.subtitle")}
-        title={t("objects.title")}
-      />
+      <PageHeader icon={<Box className="h-4 w-4 text-primary" />} title={t("objects.title")} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
         <div className="grid gap-3">

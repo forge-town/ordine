@@ -142,18 +142,6 @@ describe("createPipelinesService", () => {
     edges: [],
   } as never;
 
-  const compoundSnapshot = {
-    nodes: [
-      {
-        id: "compound-1",
-        type: "compound",
-        position: { x: 0, y: 0 },
-        data: { nodeType: "compound", label: "Group 1", childNodeIds: [] },
-      },
-    ],
-    edges: [],
-  } as never;
-
   const resetCommonMocks = () => {
     mockDao.findMany.mockClear();
     mockDao.findById.mockClear();

@@ -142,8 +142,8 @@ describe("desktop dataProvider", () => {
     expect(desktopRequest).not.toHaveBeenCalled();
 
     desktopRequest.mockResolvedValueOnce(new Response(null, { status: 503 }));
-    await expect(dataProvider.getList!({ resource: "projects" })).rejects.toThrow(
-      "Failed to list projects: 503",
+    await expect(dataProvider.getList!({ resource: "workspaces" })).rejects.toThrow(
+      "Failed to list workspaces: 503",
     );
   });
 
@@ -344,9 +344,9 @@ describe("desktop dataProvider", () => {
   it("does not parse 204 responses as JSON", async () => {
     desktopRequest.mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(
-      dataProvider.deleteOne!({ resource: "projects", id: "project-1" }),
+      dataProvider.deleteOne!({ resource: "workspaces", id: "workspace-1" }),
     ).resolves.toEqual({
-      data: { id: "project-1" },
+      data: { id: "workspace-1" },
     });
 
     desktopRequest.mockResolvedValueOnce(new Response(null, { status: 204 }));

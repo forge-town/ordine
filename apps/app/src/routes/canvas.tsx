@@ -11,7 +11,7 @@ import { webPlatform } from "@/integrations/platform";
 import { requireAuthenticatedSession } from "./-requireAuthenticatedSession";
 import { createMaterializeGeneratedPipeline } from "@repo/views/lib/materializeGeneratedPipeline";
 import { createPipelineAgentSessionsClient } from "@repo/views/lib/pipelineAgentSessionsClient";
-import { toastStore } from "@/store/toastStore";
+import { toastStore } from "@repo/views/store/toastStore";
 import { sidebarStore as sharedSidebarStore } from "@repo/views/store/sidebarStore";
 
 const pipelineAgentSessionsClient = createPipelineAgentSessionsClient(webPlatform);
@@ -30,7 +30,7 @@ const CanvasRouteComponent = () => {
       const result = await ResultAsync.fromPromise(
         materializeGeneratedPipeline(
           generatedPipelineId,
-          sharedSidebarStore.getState().currentProjectId,
+          sharedSidebarStore.getState().currentWorkspaceId,
         ),
         (error) => (error instanceof Error ? error : new Error(String(error))),
       );
@@ -69,7 +69,7 @@ const CanvasRouteComponent = () => {
   }
 
   return (
-    <AppLayout>
+    <AppLayout canvasMode>
       <CanvasPage
         embedded
         id={id}

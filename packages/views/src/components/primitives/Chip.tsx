@@ -1,3 +1,4 @@
+import { Button } from "@repo/ui/button";
 import type { ReactNode } from "react";
 import { cn } from "@repo/ui/lib/utils";
 
@@ -38,7 +39,8 @@ export const Chip = ({ active = false, children, className, count, onClick }: Ch
 
   if (onClick) {
     return (
-      <button
+      <Button
+        unstyled
         aria-label={accessibleLabel}
         aria-pressed={active}
         className={classes}
@@ -46,7 +48,7 @@ export const Chip = ({ active = false, children, className, count, onClick }: Ch
         onClick={handleClick}
       >
         {content}
-      </button>
+      </Button>
     );
   }
 

@@ -7,6 +7,7 @@ import { getServerEnv } from "@/integrations/server-env";
 import { getProposeProgress, setProposeProgress } from "@repo/services";
 import { unwrapResult } from "./result";
 import {
+  WorkspaceFilterSchema,
   AgentContextPayloadSchema,
   PipelineGraphSnapshotSchema,
   PipelineSchema,
@@ -32,7 +33,9 @@ export const pipelinesRouter = router({
 
       return unwrapResult(await canvasExecutionPublisher.publish(input));
     }),
-  getMany: publicProcedure.query(() => pipelinesService.getAll()),
+  getMany: publicProcedure
+    .input(WorkspaceFilterSchema)
+    .query(({ input }) => pipelinesService.getAll(input?.workspaceId)),
 
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
@@ -69,12 +72,19 @@ export const pipelinesRouter = router({
     .input(
       z.object({
         id: z.string(),
-        patch: PipelineSchema.omit({ createdAt: true, updatedAt: true }).partial().extend({
-          description: z.string().optional(),
-          sharedContext: z.string().optional(),
-          edges: PipelineGraphSnapshotSchema.shape.edges.optional(),
-          nodes: PipelineGraphSnapshotSchema.shape.nodes.optional(),
-        }),
+        patch: PipelineSchema.omit({
+          id: true,
+          workspaceId: true,
+          createdAt: true,
+          updatedAt: true,
+        })
+          .partial()
+          .extend({
+            description: z.string().optional(),
+            sharedContext: z.string().optional(),
+            edges: PipelineGraphSnapshotSchema.shape.edges.optional(),
+            nodes: PipelineGraphSnapshotSchema.shape.nodes.optional(),
+          }),
       }),
     )
     .mutation(async ({ input }) =>

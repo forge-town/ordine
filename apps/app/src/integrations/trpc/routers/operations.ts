@@ -4,7 +4,12 @@ import { authedProcedure, publicProcedure, router } from "../init";
 import { operationsService, operationExecutionPublisher } from "../services";
 import { TRPCError } from "@trpc/server";
 import { getServerEnv } from "@/integrations/server-env";
-import { ObjectNodeTypeSchema, StrictOperationConfigSchema } from "@repo/schemas";
+import {
+  WorkspaceFilterSchema,
+  WorkspaceIdSchema,
+  ObjectNodeTypeSchema,
+  StrictOperationConfigSchema,
+} from "@repo/schemas";
 import { unwrapResult } from "./result";
 
 export const operationsRouter = router({
@@ -18,7 +23,9 @@ export const operationsRouter = router({
 
       return unwrapResult(await operationExecutionPublisher.publish(input));
     }),
-  getMany: publicProcedure.query(() => operationsService.getAll()),
+  getMany: publicProcedure
+    .input(WorkspaceFilterSchema)
+    .query(({ input }) => operationsService.getAll(input?.workspaceId)),
 
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
@@ -30,6 +37,7 @@ export const operationsRouter = router({
         id: z.string(),
         name: z.string(),
         description: z.string().nullable().default(null),
+        workspaceId: WorkspaceIdSchema.optional(),
         config: StrictOperationConfigSchema.optional(),
         acceptedObjectTypes: z
           .array(ObjectNodeTypeSchema)

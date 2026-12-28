@@ -1,3 +1,4 @@
+import { executionText } from "@repo/views/locales/execution";
 import { expect, afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 import * as matchers from "@testing-library/jest-dom/matchers";
@@ -9,7 +10,10 @@ import zh from "@/locales/zh.json";
 import en from "@/locales/en.json";
 
 i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, zh: { translation: zh } },
+  resources: {
+    en: { translation: { ...en, executionUi: executionText.en } },
+    zh: { translation: { ...zh, executionUi: executionText.zh } },
+  },
   lng: "zh",
   fallbackLng: "zh",
   interpolation: { escapeValue: false },

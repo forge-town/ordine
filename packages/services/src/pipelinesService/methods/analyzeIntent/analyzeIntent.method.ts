@@ -1,7 +1,7 @@
 import "../../../text-imports.d.ts";
 
 import { logger } from "@repo/logger";
-import type { AgentRuntime } from "@repo/schemas";
+import { DEFAULT_WORKSPACE_ID, type AgentRuntime } from "@repo/schemas";
 
 import { runStructuredAgent } from "../../../pipelineRunnerService/helpers/runStructuredAgent/runStructuredAgent.helper";
 import { normalizeSettingsRecord } from "../../../settingsService/helpers/normalizeSettingsRecord";
@@ -12,6 +12,7 @@ import type { PipelinesServiceBindings } from "../../contracts";
 export const createAnalyzeIntentMethod =
   (serviceBindings: Pick<PipelinesServiceBindings, "settingsDao" | "operationsDao">) =>
   async (opts: {
+    workspaceId?: string;
     name: string;
     description: string;
     runtimeType?: AgentRuntime;
@@ -33,7 +34,9 @@ export const createAnalyzeIntentMethod =
     }
 
     const settings = normalizeSettingsRecord(await serviceBindings.settingsDao.get());
-    const operations = await serviceBindings.operationsDao.findMany();
+    const operations = await serviceBindings.operationsDao.findMany(
+      opts.workspaceId ?? DEFAULT_WORKSPACE_ID,
+    );
 
     const userPromptText = [
       "=== PIPELINE GOAL ===",

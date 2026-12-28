@@ -53,6 +53,7 @@ export const ExecutionActorLimitsSchema = z.strictObject({
 });
 export type ExecutionActorLimits = z.infer<typeof ExecutionActorLimitsSchema>;
 export const ScriptProcessReportSchema = z.object({
+  verificationMs: z.number().int().nonnegative().optional(),
   pid: z.number().int().positive().optional(),
   startedAt: z.string(),
   endedAt: z.string(),

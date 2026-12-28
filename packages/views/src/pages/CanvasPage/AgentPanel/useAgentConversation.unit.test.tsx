@@ -1,3 +1,4 @@
+import { deferred } from "../../../test/deferred";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,15 +66,16 @@ const Harness = () => {
   const { conversationState, stopConversation, streamingAssistantText, submitMessage } =
     useAgentConversation({ pipelineId: "pipe-1" });
 
+  const handleSubmitMessage = () =>
+    void submitMessage({ content: "Tighten graph", runtimeId: "runtime-1" });
+  const handleStop = () => void stopConversation();
+
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => void submitMessage({ content: "Tighten graph", runtimeId: "runtime-1" })}
-      >
+      <button type="button" onClick={handleSubmitMessage}>
         Send
       </button>
-      <button type="button" onClick={() => void stopConversation()}>
+      <button type="button" onClick={handleStop}>
         Stop
       </button>
       <span data-testid="state">{conversationState}</span>
@@ -87,12 +89,15 @@ const EnsureSessionHarness = () => {
   const [sessionA, setSessionA] = useState("");
   const [sessionB, setSessionB] = useState("");
 
+  const handleEnsureFirst = () => void ensureSession().then(setSessionA);
+  const handleEnsureSecond = () => void ensureSession().then(setSessionB);
+
   return (
     <div>
-      <button type="button" onClick={() => void ensureSession().then(setSessionA)}>
+      <button type="button" onClick={handleEnsureFirst}>
         Ensure A
       </button>
-      <button type="button" onClick={() => void ensureSession().then(setSessionB)}>
+      <button type="button" onClick={handleEnsureSecond}>
         Ensure B
       </button>
       <span data-testid="session-a">{sessionA}</span>
@@ -129,9 +134,11 @@ const ApplyGenerateProposalHarness = ({
     });
   }, [agentBarStore]);
 
+  const handleApplyProposal = () => void applyProposal("runtime-1");
+
   return (
     <div>
-      <button type="button" onClick={() => void applyProposal("runtime-1")}>
+      <button type="button" onClick={handleApplyProposal}>
         Apply
       </button>
       <span data-testid="apply-state">{conversationState}</span>
@@ -164,15 +171,13 @@ describe("useAgentConversation", () => {
   });
 
   it("transitions idle to thinking to streaming to done while processing SSE events", async () => {
-    let emit: ((event: PipelineAgentPlanEvent) => void) | null = null;
-    let finishStream: (() => void) | null = null;
+    const emit = vi.fn<(event: PipelineAgentPlanEvent) => void>();
+    const stream = deferred<void>();
     mocks.planSessionStream.mockImplementation(
       async (_sessionId: string, input: { onEvent: (event: PipelineAgentPlanEvent) => void }) => {
-        emit = input.onEvent;
+        emit.mockImplementation(input.onEvent);
         input.onEvent({ phase: "planning", type: "phase" });
-        await new Promise<void>((resolve) => {
-          finishStream = resolve;
-        });
+        await stream.promise;
       },
     );
 
@@ -182,14 +187,14 @@ describe("useAgentConversation", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("thinking"));
 
-    act(() => emit?.({ text: "Drafting", type: "assistant_chunk" }));
+    act(() => emit({ text: "Drafting", type: "assistant_chunk" }));
     expect(screen.getByTestId("state")).toHaveTextContent("streaming");
     expect(screen.getByTestId("stream")).toHaveTextContent("Drafting");
 
-    act(() => emit?.({ question: "Which branch?", type: "question" }));
+    act(() => emit({ question: "Which branch?", type: "question" }));
     await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("done"));
 
-    act(() => finishStream?.());
+    act(() => stream.resolve());
     await waitFor(() => {
       expect(mocks.sendMessage).toHaveBeenCalledWith({
         content: "Which branch?",
@@ -264,13 +269,8 @@ describe("useAgentConversation", () => {
   });
 
   it("shares one session creation across concurrent callers", async () => {
-    let resolveSession: ((session: { id: string }) => void) | null = null;
-    mocks.createSession.mockImplementation(
-      () =>
-        new Promise<{ id: string }>((resolve) => {
-          resolveSession = resolve;
-        }),
-    );
+    const pending = deferred<{ id: string }>();
+    mocks.createSession.mockReturnValue(pending.promise);
 
     render(<EnsureSessionHarness />, { wrapper: Wrapper });
     await userEvent.click(screen.getByRole("button", { name: "Ensure A" }));
@@ -278,7 +278,7 @@ describe("useAgentConversation", () => {
 
     expect(mocks.createSession).toHaveBeenCalledTimes(1);
     act(() =>
-      resolveSession?.({
+      pending.resolve({
         id: "session-1",
       }),
     );
@@ -332,16 +332,11 @@ describe("useAgentConversation", () => {
   });
 
   it("shows a specific generation status and clears it before opening the created pipeline", async () => {
-    let resolveGeneration: ((value: { pipelineId: string }) => void) | null = null;
-    mocks.generatePipelineFromApprovedProposal.mockImplementation(
-      () =>
-        new Promise<{ pipelineId: string }>((resolve) => {
-          resolveGeneration = resolve;
-        }),
-    );
-    const onGeneratedPipeline = vi.fn();
+    const pending = deferred<{ pipelineId: string }>();
+    mocks.generatePipelineFromApprovedProposal.mockReturnValue(pending.promise);
+    const handleGeneratedPipeline = vi.fn();
 
-    render(<ApplyGenerateProposalHarness onGeneratedPipeline={onGeneratedPipeline} />, {
+    render(<ApplyGenerateProposalHarness onGeneratedPipeline={handleGeneratedPipeline} />, {
       wrapper: Wrapper,
     });
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
@@ -353,11 +348,11 @@ describe("useAgentConversation", () => {
       );
     });
 
-    act(() => resolveGeneration?.({ pipelineId: "pipeline-new" }));
+    act(() => pending.resolve({ pipelineId: "pipeline-new" }));
     await waitFor(() => {
       expect(screen.getByTestId("apply-state")).toHaveTextContent("done");
       expect(screen.getByTestId("apply-progress")).toBeEmptyDOMElement();
-      expect(onGeneratedPipeline).toHaveBeenCalledWith("pipeline-new");
+      expect(handleGeneratedPipeline).toHaveBeenCalledWith("pipeline-new");
     });
   });
 });

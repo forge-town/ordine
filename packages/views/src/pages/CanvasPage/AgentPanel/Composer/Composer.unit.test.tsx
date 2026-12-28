@@ -6,7 +6,7 @@ import { Composer } from "./Composer";
 
 const context: AgentContextPayload = {
   anchors: [],
-  project: { pipelineId: "pipeline-1", pipelineName: "Demo pipeline" },
+  pipeline: { pipelineId: "pipeline-1", pipelineName: "Demo pipeline" },
   selection: [{ label: "Review", refId: "review-node", type: "node" }],
   snapshotIncluded: true,
   threadWindow: { enabled: true, limit: 20 },
@@ -23,17 +23,21 @@ const refs: WorkspaceCanvasRef[] = [
   },
 ];
 
-const renderComposer = (props: Partial<React.ComponentProps<typeof Composer>> = {}) =>
-  render(
+const renderComposer = (props: Partial<React.ComponentProps<typeof Composer>> = {}) => {
+  const handleAttach = vi.fn();
+  const handleRemoveRef = vi.fn();
+
+  return render(
     <Composer
       agentContext={context}
-      onAttach={vi.fn()}
-      onRemoveRef={vi.fn()}
       refs={refs}
       runtimeId="runtime-1"
+      onAttach={handleAttach}
+      onRemoveRef={handleRemoveRef}
       {...props}
     />,
   );
+};
 
 describe("Agent Bar Composer", () => {
   it("submits multiline text with current canvas references and clears the draft", async () => {
@@ -90,7 +94,7 @@ describe("Agent Bar Composer", () => {
     expect(screen.queryByTestId("agent-context-items")).not.toBeInTheDocument();
     await user.click(screen.getByTestId("agent-context-toggle"));
     expect(screen.getByTestId("agent-context-items")).toBeInTheDocument();
-    expect(screen.getByTestId("agent-context-item-project")).toHaveAttribute(
+    expect(screen.getByTestId("agent-context-item-pipeline")).toHaveAttribute(
       "data-context-on",
       "true",
     );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useCreate, useList } from "@refinedev/core";
 import { Card } from "@repo/ui/card";
@@ -9,6 +10,8 @@ import { ArtifactList } from "./ArtifactList";
 import { ChoiceField } from "./ChoiceField";
 import { mergeExecutionEvents } from "../../execution/events";
 export const JobDetails = () => {
+  const { t } = useTranslation();
+
   const { jobId, job, result, live } = useJobData();
   const { act, busy } = useWorkspaceData();
   const { mutateAsync } = useCreate<ExecutionJob>({ mutationOptions: { retry: false } });
@@ -40,46 +43,46 @@ export const JobDetails = () => {
   if (job.query.isLoading)
     return (
       <Card className="p-5" role="status" variant="surface">
-        读取 Job…
+        {t("executionUi.loadingJob")}
       </Card>
     );
-  const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = refresh;
+  const handleRetry: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = refresh;
   if (job.query.error || !job.result)
     return (
       <Card className="p-5" variant="surface">
         <p className="text-destructive" role="alert">
-          {job.query.error?.message ?? "Job 不可用"}
+          {job.query.error?.message ?? t("executionUi.jobUnavailable")}
         </p>
-        <Button variant="outline" onClick={handleClick1}>
-          重试
+        <Button variant="outline" onClick={handleRetry}>
+          {t("executionUi.retry")}
         </Button>
       </Card>
     );
   const current = job.result;
-  const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handlePause: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void act(
-      "暂停 Job",
+      t("executionUi.pauseJob"),
       () => mutateAsync({ resource: "job-control", values: { jobId, action: "pause" } }),
       refresh,
     );
-  const handleClick3: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleResume: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void act(
-      "恢复 Job",
+      t("executionUi.resumeJob"),
       () => mutateAsync({ resource: "job-control", values: { jobId, action: "resume" } }),
       refresh,
     );
-  const handleClick4: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleCancel: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void act(
-      "取消 Job",
+      t("executionUi.cancelJob"),
       () => mutateAsync({ resource: "job-control", values: { jobId, action: "cancel" } }),
       refresh,
     );
-  const handleClick5: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = refresh;
-  const handleChange6: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> =
+  const handleRefresh: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = refresh;
+  const handleCheckpointChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> =
     setCheckpoint;
-  const handleClick7: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleConfirmCheckpoint: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void act(
-      "确认 Checkpoint",
+      t("executionUi.confirmCheckpoint"),
       () =>
         mutateAsync({
           resource: "checkpoint-ack",
@@ -87,7 +90,7 @@ export const JobDetails = () => {
         }),
       refresh,
     );
-  const handleClick8: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
+  const handleLoadMore: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
     setPreviousEvents(events);
     setCursor(events.at(-1)?.sequence ?? cursor);
   };
@@ -97,7 +100,11 @@ export const JobDetails = () => {
       <Card className="space-y-4 p-5" variant="surface">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">{jobLabels[current.state]}</h2>
+            <h2 className="text-lg font-semibold">
+              {t("executionUi.jobState." + current.state, {
+                defaultValue: jobLabels[current.state],
+              })}
+            </h2>
             <p className="break-all text-xs text-muted-foreground">
               Job {current.id} · revision {current.revision}
             </p>
@@ -107,17 +114,17 @@ export const JobDetails = () => {
               disabled={busy || !["queued", "running"].includes(current.state)}
               size="sm"
               variant="outline"
-              onClick={handleClick2}
+              onClick={handlePause}
             >
-              暂停
+              {t("executionUi.pause")}
             </Button>
             <Button
               disabled={busy || current.state !== "paused"}
               size="sm"
               variant="outline"
-              onClick={handleClick3}
+              onClick={handleResume}
             >
-              恢复
+              {t("executionUi.resume")}
             </Button>
             <Button
               disabled={
@@ -125,22 +132,30 @@ export const JobDetails = () => {
               }
               size="sm"
               variant="outline"
-              onClick={handleClick4}
+              onClick={handleCancel}
             >
-              取消
+              {t("executionUi.cancel")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={handleClick5}>
-              刷新
+            <Button size="sm" variant="ghost" onClick={handleRefresh}>
+              {t("executionUi.refresh")}
             </Button>
           </div>
         </div>
         <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-3">
-          <p>创建 {new Date(current.createdAt).toLocaleString()}</p>
           <p>
-            开始 {current.startedAt ? new Date(current.startedAt).toLocaleString() : "尚未开始"}
+            {t("executionUi.created")} {new Date(current.createdAt).toLocaleString()}
           </p>
           <p>
-            结束 {current.finishedAt ? new Date(current.finishedAt).toLocaleString() : "尚未结束"}
+            {t("executionUi.started")}{" "}
+            {current.startedAt
+              ? new Date(current.startedAt).toLocaleString()
+              : t("executionUi.notStarted")}
+          </p>
+          <p>
+            {t("executionUi.finished")}{" "}
+            {current.finishedAt
+              ? new Date(current.finishedAt).toLocaleString()
+              : t("executionUi.notFinished")}
           </p>
         </div>
         {current.error && (
@@ -156,41 +171,51 @@ export const JobDetails = () => {
           .filter((warning, index, all) => all.indexOf(warning) === index)
           .map((warning, index) => (
             <p key={index} className="text-sm text-muted-foreground">
-              警告：{warning}
+              {t("executionUi.warning")}
+              {warning}
             </p>
           ))}
         {current.state === "waiting_for_input" && (
           <div className="space-y-3 rounded-lg bg-surface-2 p-3">
-            <h3 className="font-medium">等待执行检查点确认</h3>
+            <h3 className="font-medium">{t("executionUi.waitingForCheckpointConfirmation")}</h3>
             <p className="text-xs text-muted-foreground">
-              这是运行过程中的确认，与 RunRequest 用户审批分别处理。
+              {t("executionUi.thisCheckpointRequiresConfirmationDuringExecutionSeparate")}
             </p>
             <ChoiceField
-              label="等待确认的节点"
+              label={t("executionUi.nodesAwaitingConfirmation")}
               options={[
                 {
                   value: "none",
-                  label: waiting.length > 0 ? "选择检查点节点" : "等待节点事件，请刷新",
+                  label:
+                    waiting.length > 0
+                      ? t("executionUi.selectCheckpointNode")
+                      : t("executionUi.waitingForNodeEventsRefreshToCheck"),
                 },
                 ...waiting.map((id) => ({ value: id, label: id })),
               ]}
               value={checkpoint}
-              onChange={handleChange6}
+              onChange={handleCheckpointChange}
             />
-            <Button disabled={busy || !waiting.includes(checkpoint)} onClick={handleClick7}>
-              确认此检查点
+            <Button
+              disabled={busy || !waiting.includes(checkpoint)}
+              onClick={handleConfirmCheckpoint}
+            >
+              {t("executionUi.confirmThisCheckpoint")}
             </Button>
           </div>
         )}
       </Card>
       <Card className="space-y-3 p-5" variant="surface">
-        <h3 className="font-semibold">实际输出</h3>
+        <h3 className="font-semibold">{t("executionUi.actualOutput")}</h3>
         {result.query.error && (
           <p className="text-sm text-destructive" role="alert">
-            结果读取失败：{result.query.error.message}
+            {t("executionUi.couldNotReadResult")}
+            {result.query.error.message}
           </p>
         )}
-        {!result.result?.outputs && <p className="text-sm text-muted-foreground">尚无最终输出。</p>}
+        {!result.result?.outputs && (
+          <p className="text-sm text-muted-foreground">{t("executionUi.noFinalOutputYet")}</p>
+        )}
         {Object.entries(result.result?.outputs ?? {}).map(([port, values]) => (
           <div key={port} className="space-y-2 rounded-lg bg-surface-2 p-3">
             <p className="font-medium">{port}</p>
@@ -211,7 +236,7 @@ export const JobDetails = () => {
       </Card>
       <ArtifactList />
       <Card className="space-y-4 p-5" variant="surface">
-        <h3 className="font-semibold">Node Attempts 与运行时事件</h3>
+        <h3 className="font-semibold">{t("executionUi.nodeAttemptsAndRuntimeEvents")}</h3>
         <div className="flex flex-wrap gap-2">
           {[...attempts].map(([id, event]) => (
             <span key={id} className="rounded-lg bg-surface-2 px-3 py-2 text-xs">
@@ -221,10 +246,13 @@ export const JobDetails = () => {
         </div>
         {eventsQuery.query.error && (
           <p className="text-sm text-destructive" role="alert">
-            事件读取失败：{eventsQuery.query.error.message}
+            {t("executionUi.couldNotReadEvents")}
+            {eventsQuery.query.error.message}
           </p>
         )}
-        {events.length === 0 && <p className="text-sm text-muted-foreground">尚无持久化事件。</p>}
+        {events.length === 0 && (
+          <p className="text-sm text-muted-foreground">{t("executionUi.noPersistedEventsYet")}</p>
+        )}
         <div className="max-h-96 space-y-2 overflow-auto">
           {events.map((event) => (
             <details key={event.sequence} className="rounded-lg bg-surface-2 p-3">
@@ -239,8 +267,8 @@ export const JobDetails = () => {
           ))}
         </div>
         {eventsQuery.result.data.length >= 1000 && (
-          <Button variant="outline" onClick={handleClick8}>
-            加载后续事件
+          <Button variant="outline" onClick={handleLoadMore}>
+            {t("executionUi.loadMoreEvents")}
           </Button>
         )}
       </Card>

@@ -160,8 +160,9 @@ export const NotificationCenter = ({ className, variant = "sidebar" }: Notificat
                 const meta = KIND_ICON[notification.kind];
 
                 return (
-                  <button
+                  <Button
                     key={notification.id}
+                    unstyled
                     className={cn(
                       "flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-accent/60",
                       notification.read && "opacity-60",
@@ -182,7 +183,7 @@ export const NotificationCenter = ({ className, variant = "sidebar" }: Notificat
                     {notification.read ? null : (
                       <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-foreground" />
                     )}
-                  </button>
+                  </Button>
                 );
               })
             )}

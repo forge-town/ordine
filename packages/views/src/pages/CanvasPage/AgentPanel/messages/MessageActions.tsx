@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Button } from "@repo/ui/button";
+import { useCopyText } from "../../../../hooks/useCopyText";
 import { Check, Copy, PencilLine, RotateCcw, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@repo/ui/lib/utils";
@@ -34,26 +35,19 @@ export const MessageActions = ({
   onRetry,
 }: MessageActionsProps) => {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    if (!navigator.clipboard) {
-      return;
-    }
-
-    void navigator.clipboard.writeText(content).then(() => {
-      setCopied(true);
-      globalThis.setTimeout(() => setCopied(false), 1500);
-    });
-  };
+  const { copyState, handleCopy } = useCopyText(content);
+  const copied = copyState === "copied";
 
   const entries: ActionEntry[] = [
     {
       icon: copied ? Check : Copy,
       id: "copy",
-      labelKey: copied
-        ? "canvas.agentPanel.messageActions.copied"
-        : "canvas.agentPanel.messageActions.copy",
+      labelKey:
+        copyState === "failed"
+          ? "executionUi.couldNotCopyToTheClipboard"
+          : copied
+            ? "canvas.agentPanel.messageActions.copied"
+            : "canvas.agentPanel.messageActions.copy",
       onClick: handleCopy,
     },
     ...(onEdit
@@ -82,25 +76,30 @@ export const MessageActions = ({
     <div
       className={cn(
         "flex items-center gap-0.5 transition-opacity duration-150 group-hover/turn:opacity-100 group-focus-within/turn:opacity-100",
-        alwaysVisible ? "opacity-100" : "opacity-0",
+        alwaysVisible ? "opacity-100" : "sm:[@media(hover:hover)]:opacity-0",
         align === "right" ? "justify-end" : "justify-start",
       )}
       data-testid="agent-message-actions"
     >
-      {entries.map((entry) => (
-        <button
-          key={entry.id}
-          aria-label={t(entry.labelKey)}
-          className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-          data-testid={`agent-message-action-${entry.id}`}
-          disabled={disabled && entry.id !== "copy"}
-          title={t(entry.labelKey)}
-          type="button"
-          onClick={entry.onClick}
-        >
-          <entry.icon className="h-3 w-3" />
-        </button>
-      ))}
+      {entries.map((entry) => {
+        const handleMessageAction = entry.onClick;
+
+        return (
+          <Button
+            key={entry.id}
+            unstyled
+            aria-label={t(entry.labelKey)}
+            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+            data-testid={`agent-message-action-${entry.id}`}
+            disabled={disabled && entry.id !== "copy"}
+            title={t(entry.labelKey)}
+            type="button"
+            onClick={handleMessageAction}
+          >
+            <entry.icon className="h-3 w-3" />
+          </Button>
+        );
+      })}
     </div>
   );
 };

@@ -69,6 +69,8 @@ export const ResizeHandle = ({
     onDelta(side === "right" ? -direction * step : direction * step);
   };
 
+  const handleCollapse = onCollapse;
+
   return (
     <div
       aria-label={ariaLabel}
@@ -80,7 +82,7 @@ export const ResizeHandle = ({
       data-testid={`resize-handle-${side}`}
       role="separator"
       tabIndex={0}
-      onDoubleClick={onCollapse}
+      onDoubleClick={handleCollapse}
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
     >

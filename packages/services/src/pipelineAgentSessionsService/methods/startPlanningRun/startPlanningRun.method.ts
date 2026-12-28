@@ -49,7 +49,7 @@ export const createStartPlanningRunMethod =
       serviceBindings.messagesDao.findManyBySessionId(sessionId),
       serviceBindings.contextArtifactsDao.findManyBySessionId(sessionId),
       serviceBindings.settingsDao.get(),
-      serviceBindings.operationsDao.findMany(),
+      serviceBindings.operationsDao.findMany(session.workspaceId),
       serviceBindings.agentRuntimesDao.findMany(),
     ]);
     (0, serviceBindings.assertActivityActive)(sessionId, activity);

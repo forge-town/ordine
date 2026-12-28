@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import type { ElementType } from "react";
 import { useTranslation } from "react-i18next";
 import { useList } from "@refinedev/core";
@@ -55,6 +56,7 @@ export const CanvasNodeCreationPalette = ({
   const handleCreateOperationNode = useStore(store, (state) => state.handleCreateOperationNode);
 
   const { result: operationsResult } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
   const operations = operationsResult.data;

@@ -11,7 +11,7 @@ import { jobsRouter } from "./routers/jobs";
 import { pipelineAssetsRouter } from "./routers/pipelineAssets";
 import { operationsRouter } from "./routers/operations";
 import { pipelinesRouter } from "./routers/pipelines";
-import { projectsRouter } from "./routers/projects";
+import { workspacesRouter } from "./routers/workspaces";
 import { refinementsRouter } from "./routers/refinements";
 import { routinesRouter } from "./routers/routines";
 import { settingsRouter } from "./routers/settings";
@@ -30,7 +30,7 @@ export const appRouter = router({
   operations: operationsRouter,
   pipelineAssets: pipelineAssetsRouter,
   pipelines: pipelinesRouter,
-  projects: projectsRouter,
+  workspaces: workspacesRouter,
   settings: settingsRouter,
   githubProjects: githubProjectsRouter,
   skills: skillsRouter,

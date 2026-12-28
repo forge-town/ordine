@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useId } from "react";
 import { Label } from "@repo/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/select";
@@ -20,8 +21,10 @@ export const ChoiceField = ({
   disabled?: boolean;
   hint?: string;
 }) => {
+  const { t } = useTranslation();
+
   const id = useId();
-  const handleValueChange1: NonNullable<React.ComponentProps<typeof Select>["onValueChange"]> = (
+  const handleValueChange: NonNullable<React.ComponentProps<typeof Select>["onValueChange"]> = (
     next,
   ) => {
     if (next !== null) onChange(String(next));
@@ -30,10 +33,11 @@ export const ChoiceField = ({
   return (
     <div className="min-w-0 space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Select value={value} onValueChange={handleValueChange1}>
+      <Select value={value} onValueChange={handleValueChange}>
         <SelectTrigger className="w-full" disabled={disabled} id={id}>
           <SelectValue>
-            {options.find((option) => option.value === value)?.label ?? (value || "请选择")}
+            {options.find((option) => option.value === value)?.label ??
+              (value || t("executionUi.chooseAnOption"))}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

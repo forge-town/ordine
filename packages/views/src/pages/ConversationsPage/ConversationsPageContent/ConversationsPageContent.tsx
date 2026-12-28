@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight, MessageSquare, Trash2 } from "lucide-react";
@@ -23,6 +24,7 @@ export const ConversationsPageContent = () => {
     resource: ResourceName.conversationMessages,
   });
   const { result: pipelinesResult } = useList<PipelineData>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.pipelines,
   });
   const { mutateAsync: clearAll, mutation: clearAllMutation } = useCustomMutation();
@@ -36,29 +38,23 @@ export const ConversationsPageContent = () => {
   );
 
   const groups = useMemo<ConversationGroup[]>(() => {
-    const byPipeline = new Map<string, ConversationMessage[]>();
+    const byPipeline = new Map<string, ConversationGroup>();
     for (const message of messages) {
-      const list = byPipeline.get(message.pipelineId) ?? [];
-      list.push(message);
-      byPipeline.set(message.pipelineId, list);
+      const { pipelineId } = message;
+      const group = byPipeline.get(pipelineId);
+      const latest = group?.lastMessage;
+      byPipeline.set(pipelineId, {
+        pipelineId,
+        messageCount: (group?.messageCount ?? 0) + 1,
+        lastMessage:
+          latest && new Date(latest.createdAt) > new Date(message.createdAt) ? latest : message,
+      });
     }
 
-    return [...byPipeline.entries()]
-      .map(([pipelineId, list]) => {
-        const sorted = [...list].sort(
-          (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-        );
-
-        return {
-          pipelineId,
-          messageCount: sorted.length,
-          lastMessage: sorted[sorted.length - 1],
-        };
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime(),
-      );
+    return [...byPipeline.values()].sort(
+      (a, b) =>
+        new Date(b.lastMessage.createdAt).getTime() - new Date(a.lastMessage.createdAt).getTime(),
+    );
   }, [messages]);
 
   const handleOpenGroup = (group: ConversationGroup) => () => {
@@ -87,7 +83,6 @@ export const ConversationsPageContent = () => {
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
           icon={<MessageSquare className="h-4 w-4 text-primary" />}
-          sub={t("conversations.subtitle")}
           title={t("conversations.title")}
         />
         <PageLoadingState variant="list" />
@@ -114,7 +109,6 @@ export const ConversationsPageContent = () => {
           ) : undefined
         }
         icon={<MessageSquare className="h-4 w-4 text-primary" />}
-        sub={t("conversations.subtitle")}
         title={t("conversations.title")}
       />
 
@@ -131,8 +125,9 @@ export const ConversationsPageContent = () => {
             data-testid="conversations-list"
           >
             {groups.map((group) => (
-              <button
+              <Button
                 key={group.pipelineId}
+                unstyled
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/50"
                 data-testid={`conversation-${group.pipelineId}`}
                 type="button"
@@ -153,7 +148,7 @@ export const ConversationsPageContent = () => {
                   {new Date(group.lastMessage.createdAt).toLocaleString()}
                 </span>
                 <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-              </button>
+              </Button>
             ))}
           </div>
         )}

@@ -130,30 +130,6 @@ vi.mock("../../../capabilityCatalogService", () => ({
 import { createPipelinesService } from "../..";
 
 describe("createPipelinesService", () => {
-  const snapshot = {
-    nodes: [
-      {
-        id: "folder-1",
-        type: "folder",
-        position: { x: 0, y: 0 },
-        data: { nodeType: "folder", label: "Folder 1", folderPath: "/tmp/source" },
-      },
-    ],
-    edges: [],
-  } as never;
-
-  const compoundSnapshot = {
-    nodes: [
-      {
-        id: "compound-1",
-        type: "compound",
-        position: { x: 0, y: 0 },
-        data: { nodeType: "compound", label: "Group 1", childNodeIds: [] },
-      },
-    ],
-    edges: [],
-  } as never;
-
   const resetCommonMocks = () => {
     mockDao.findMany.mockClear();
     mockDao.findById.mockClear();
@@ -221,7 +197,7 @@ describe("createPipelinesService", () => {
   });
 
   it("saves a Pipeline when all referenced Operations exist", async () => {
-    mockOperationsDao.findById.mockResolvedValueOnce({ id: "op-existing" });
+    mockOperationsDao.findById.mockResolvedValueOnce({ id: "op-existing", workspaceId: "default" });
     const svc = createPipelinesService({} as never);
     const data = {
       id: "pipeline-valid",

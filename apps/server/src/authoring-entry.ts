@@ -1,4 +1,5 @@
 import { serve } from "@hono/node-server";
+import { initializeLocalRuntimes } from "./routes/agentRuntimes";
 import { app } from "./app";
 import { getEnv } from "./integrations/env";
 
@@ -13,8 +14,12 @@ if (
   console.error(
     "Configure the authoring API token, execution target and Agent credential file before starting the product API.",
   );
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  if (process.env.RUNTIME_SCAN_MODE === "local" || process.env.ORDINE_LOCAL_MODE === "true") {
+    await initializeLocalRuntimes();
+  }
+  serve({ hostname: "127.0.0.1", port: env.PORT ?? 9433, fetch: app.fetch }, () => {
+    console.log(`ORDINE authoring API listening on 127.0.0.1:${env.PORT ?? 9433}`);
+  });
 }
-serve({ hostname: "127.0.0.1", port: env.PORT ?? 9433, fetch: app.fetch }, () => {
-  console.log(`ORDINE authoring API listening on 127.0.0.1:${env.PORT ?? 9433}`);
-});

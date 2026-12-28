@@ -67,7 +67,8 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
       className="group relative min-h-64 overflow-hidden p-4 focus-within:ring-2 focus-within:ring-ring"
       variant="surface"
     >
-      <button
+      <Button
+        unstyled
         aria-label={t("pipelines.openPipeline", { name: pipeline.name })}
         className="absolute inset-0 z-0 cursor-pointer"
         type="button"
@@ -75,7 +76,7 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
       />
 
       <div className="pointer-events-none relative z-10 flex h-full flex-col">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
             <GitBranch className="h-4 w-4" />
           </div>
@@ -83,6 +84,42 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
             <Clock className="h-3 w-3 shrink-0" />
             <span className="truncate">{relativeTime}</span>
           </span>
+          <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+            {onSchedule ? (
+              <Button
+                aria-label={t("pipelines.schedulePipeline", {
+                  name: pipeline.name,
+                })}
+                className="size-7 text-muted-foreground"
+                size="icon"
+                type="button"
+                variant="ghost"
+                onClick={handleSchedule}
+              >
+                <CalendarClock className="h-3.5 w-3.5" />
+              </Button>
+            ) : null}
+            <Button
+              aria-label={t("pipelines.deletePipeline", { name: pipeline.name })}
+              className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              size="icon"
+              type="button"
+              variant="ghost"
+              onClick={handleDelete}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              aria-label={t("pipelines.viewDetails", { name: pipeline.name })}
+              className="size-7 text-muted-foreground"
+              nativeButton={false}
+              render={<Link params={{ pipelineId: pipeline.id }} to="/pipelines/$pipelineId" />}
+              size="icon"
+              variant="ghost"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
 
         <h3 className="mt-3 truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
@@ -133,43 +170,6 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
             <ArrowRight className="h-3 w-3" />
           </span>
         </div>
-      </div>
-
-      <div className="absolute right-3 top-3 z-20 flex items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-        {onSchedule ? (
-          <Button
-            aria-label={t("pipelines.schedulePipeline", {
-              name: pipeline.name,
-            })}
-            className="size-7 text-muted-foreground"
-            size="icon"
-            type="button"
-            variant="ghost"
-            onClick={handleSchedule}
-          >
-            <CalendarClock className="h-3.5 w-3.5" />
-          </Button>
-        ) : null}
-        <Button
-          aria-label={t("pipelines.deletePipeline", { name: pipeline.name })}
-          className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-          size="icon"
-          type="button"
-          variant="ghost"
-          onClick={handleDelete}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          aria-label={t("pipelines.viewDetails", { name: pipeline.name })}
-          className="size-7 text-muted-foreground"
-          nativeButton={false}
-          render={<Link params={{ pipelineId: pipeline.id }} to="/pipelines/$pipelineId" />}
-          size="icon"
-          variant="ghost"
-        >
-          <ExternalLink className="h-3.5 w-3.5" />
-        </Button>
       </div>
     </Card>
   );

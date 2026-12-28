@@ -5,7 +5,7 @@ import {
   GlobalAgentPanel,
   useOptionalAgentControlStore,
 } from "../../../components/GlobalAgentControl";
-import { setAgentHistoryGateway, useCanvasPageStore } from "../_store";
+import { useCanvasPageStore } from "../_store";
 
 export const CanvasAgentControlBridge = () => {
   const agentStore = useOptionalAgentControlStore();
@@ -51,7 +51,7 @@ export const CanvasAgentControlBridge = () => {
         canvasStore.getState().rollbackAgentChangeSet(changeSetId),
       commitChangeSet: (input) => canvasStore.getState().commitAgentChangeSet(input),
     });
-    setAgentHistoryGateway({
+    canvasStore.getState().setAgentHistoryGateway({
       revert: (changeSetId, expectedVersion) =>
         agentStore.getState().revertChangeSet(changeSetId, expectedVersion),
       redo: (changeSetId, expectedVersion) =>
@@ -64,7 +64,7 @@ export const CanvasAgentControlBridge = () => {
     return () => {
       unsubscribe();
       agentStore.getState().registerCanvasSurface(null);
-      setAgentHistoryGateway(null);
+      canvasStore.getState().setAgentHistoryGateway(null);
       agentStore.getState().updateContext({
         pipelineId: null,
         selectedNodeIds: [],

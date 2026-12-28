@@ -1,3 +1,5 @@
+import { activeWorkspaceId } from "../hooks/useWorkspace";
+import { browserStorage } from "@repo/ui/lib/browserStorage";
 import { Result } from "neverthrow";
 import { z } from "zod/v4";
 import type { PlatformCapabilities } from "../platform";
@@ -172,7 +174,7 @@ const activeAgentRunStorageKey = (sessionId: string) =>
   `ordine.pipeline-agent.active-run.${sessionId}`;
 const readActiveAgentRun = (sessionId: string) => {
   if (globalThis.window === undefined) return null;
-  const raw = globalThis.window.localStorage.getItem(activeAgentRunStorageKey(sessionId));
+  const raw = browserStorage.getItem(activeAgentRunStorageKey(sessionId));
   if (!raw) return null;
   const parsed = Result.fromThrowable(
     () => ActiveAgentRunSchema.parse(JSON.parse(raw)),
@@ -184,14 +186,14 @@ const readActiveAgentRun = (sessionId: string) => {
 export const getStoredActiveAgentRun = (sessionId: string) => readActiveAgentRun(sessionId);
 const writeActiveAgentRun = (sessionId: string, runId: string, lastSequence: number) => {
   if (globalThis.window === undefined) return;
-  globalThis.window.localStorage.setItem(
+  browserStorage.setItem(
     activeAgentRunStorageKey(sessionId),
     JSON.stringify({ runId, lastSequence }),
   );
 };
 const clearActiveAgentRun = (sessionId: string) => {
   if (globalThis.window === undefined) return;
-  globalThis.window.localStorage.removeItem(activeAgentRunStorageKey(sessionId));
+  browserStorage.removeItem(activeAgentRunStorageKey(sessionId));
 };
 
 const parseEventPayload = (raw: string): Record<string, unknown> | null =>
@@ -315,7 +317,7 @@ export const createPipelineAgentSessionsClient = (platform: PipelineAgentSession
       const response = await platform.request(pipelineAgentSessionsBaseUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, workspaceId: activeWorkspaceId() }),
         signal: options?.signal,
       });
 

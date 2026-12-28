@@ -12,17 +12,9 @@ import type { DbConnection } from "../../types";
 import { createExecutionRepository } from "./executionRepository";
 import { executionFixture } from "./executionFixtures";
 import { hashExecutionJson, hashPreparedRun } from "./executionHash";
+import { isolatedExecutionDatabase } from "./isolatedExecutionDatabase";
 
-const databaseUrl = process.env.ORDINE_EXECUTION_TEST_DATABASE_URL;
-if (!databaseUrl)
-  throw new Error("Set ORDINE_EXECUTION_TEST_DATABASE_URL to the explicitly isolated R5 database");
-const target = new URL(databaseUrl);
-if (
-  target.hostname !== "127.0.0.1" ||
-  target.port !== "36435" ||
-  target.pathname !== "/ordine_pipeline_v2_r5"
-)
-  throw new Error("Refusing unapproved execution integration database");
+const databaseUrl = isolatedExecutionDatabase(process.env.ORDINE_EXECUTION_TEST_DATABASE_URL);
 const namespace = `execution_r5_${randomUUID().replaceAll("-", "")}`;
 const sql = postgres(databaseUrl, {
   max: 24,

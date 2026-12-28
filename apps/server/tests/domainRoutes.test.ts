@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   jobsResume: vi.fn(),
   pipelineAssetsGetAll: vi.fn(),
   pipelineAssetsGetUsageCount: vi.fn(),
-  projectsGetAll: vi.fn(),
+  workspacesGetAll: vi.fn(),
   routinesGetByPipelineId: vi.fn(),
   routinesGetAll: vi.fn(),
   routinesGetOccurrences: vi.fn(),
@@ -50,7 +50,7 @@ vi.mock("../src/services.js", () => ({
     resumeRun: mocks.jobsResume,
   },
   pipelinesService: {},
-  projectsService: { getAll: mocks.projectsGetAll },
+  workspacesService: { getAll: mocks.workspacesGetAll },
   routinesService: {
     getAll: mocks.routinesGetAll,
     getByPipelineId: mocks.routinesGetByPipelineId,
@@ -89,7 +89,7 @@ beforeEach(() => {
   mocks.jobsResume.mockResolvedValue(ok({ jobId: "job-1", resumed: true }));
   mocks.pipelineAssetsGetAll.mockResolvedValue(ok([]));
   mocks.pipelineAssetsGetUsageCount.mockResolvedValue(ok({ assetId: "asset-1", count: 1 }));
-  mocks.projectsGetAll.mockResolvedValue(ok([]));
+  mocks.workspacesGetAll.mockResolvedValue(ok([]));
   mocks.routinesGetAll.mockResolvedValue([]);
   mocks.routinesGetByPipelineId.mockResolvedValue([]);
   mocks.routinesGetOccurrences.mockResolvedValue({
@@ -107,7 +107,7 @@ describe("domain REST routes", () => {
     ["/api/connectors", mocks.connectorsGetAll],
     ["/api/conversations", mocks.conversationsGetAll],
     ["/api/pipeline-assets", mocks.pipelineAssetsGetAll],
-    ["/api/projects", mocks.projectsGetAll],
+    ["/api/workspaces", mocks.workspacesGetAll],
     ["/api/routines", mocks.routinesGetAll],
   ])("registers GET %s", async (path, serviceCall) => {
     const response = await request(path, {

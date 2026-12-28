@@ -57,7 +57,7 @@ describe("__root beforeLoad", () => {
 
     const result = await Route.options.beforeLoad?.({} as never);
 
-    expect(result).toEqual({ session: null, isLocalMode: false });
+    expect(result).toEqual({ session: null, isLocalMode: false, language: "zh" });
     expect(getSession).toHaveBeenCalledTimes(1);
   });
 });

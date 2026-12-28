@@ -1,3 +1,4 @@
+import { workspacesTable } from "./workspaces_table";
 import { jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import type {
   AgentContextEnvelope,
@@ -12,6 +13,10 @@ import { pipelinesTable } from "./pipelines_table";
 
 export const pipelineAgentSessionsTable = pgTable("pipeline_agent_sessions", {
   id: text("id").primaryKey(),
+  workspaceId: text("workspace_id")
+    .notNull()
+    .default("default")
+    .references(() => workspacesTable.id),
   title: text("title").notNull().default("New agent thread"),
   actor: text("actor").$type<AgentControlActor>().notNull().default("local-owner"),
   threadStatus: text("thread_status").$type<AgentThreadStatus>().notNull().default("active"),

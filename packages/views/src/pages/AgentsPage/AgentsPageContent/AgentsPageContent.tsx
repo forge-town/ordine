@@ -16,6 +16,7 @@ import { AgentsDataTable } from "../AgentsDataTable";
 export const AgentsPageContent = () => {
   const { result: agentsResult, query: agentsQuery } = useList<Agent>({
     resource: ResourceName.agents,
+    queryOptions: { retry: false },
   });
   const agents = agentsResult.data;
   const { t } = useTranslation();
@@ -34,15 +35,29 @@ export const AgentsPageContent = () => {
     return matchesSearch;
   });
 
+  const handleRetry = () => void agentsQuery.refetch();
+
+  if (agentsQuery?.isError && !agentsQuery.data) {
+    return (
+      <div className="flex h-full flex-col overflow-hidden">
+        <PageHeader icon={<Bot className="h-4 w-4 text-primary" />} title={t("agents.title")} />
+        <PageState
+          action={
+            <Button size="sm" variant="outline" onClick={handleRetry}>
+              {t("common.retry")}
+            </Button>
+          }
+          className="m-4 sm:mx-7"
+          title={t("common.loadFailed")}
+        />
+      </div>
+    );
+  }
+
   if (agentsQuery?.isLoading) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader
-          eyebrow={t("nav.groups.capabilities")}
-          icon={<Bot className="h-4 w-4 text-primary" />}
-          sub={t("agents.subtitle")}
-          title={t("agents.title")}
-        />
+        <PageHeader icon={<Bot className="h-4 w-4 text-primary" />} title={t("agents.title")} />
         <PageLoadingState variant="grid" />
       </div>
     );
@@ -62,9 +77,7 @@ export const AgentsPageContent = () => {
             {filtered.length}
           </span>
         }
-        eyebrow={t("nav.groups.capabilities")}
         icon={<Bot className="h-4 w-4 text-primary" />}
-        sub={t("agents.subtitle")}
         title={t("agents.title")}
       />
 

@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useTranslation } from "react-i18next";
 import {
@@ -49,6 +50,7 @@ const TYPE_ICONS: Record<string, React.ElementType> = {
 export const NodeContextMenu = () => {
   const { t } = useTranslation();
   const { result: operationsResult } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
   const operations = operationsResult.data;

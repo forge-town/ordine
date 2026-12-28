@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import type { PlatformCapabilities } from "@repo/views/platform";
 import type { DesktopCredentials } from "./sidecar/server";
 
@@ -49,6 +50,11 @@ export const createDesktopRequest = (
 export const createDesktopPlatform = (
   credentials: Pick<DesktopCredentials, "baseUrl" | "appToken">,
 ): PlatformCapabilities => ({
+  localUsername: async () => {
+    const username = await invoke<unknown>("local_username");
+
+    return typeof username === "string" ? username.trim() || null : null;
+  },
   apiBaseUrl: `${credentials.baseUrl.replace(/\/+$/, "")}/api`,
   request: createDesktopRequest(credentials),
   copyText: async (text) => {

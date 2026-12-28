@@ -5,6 +5,7 @@ import { useStore } from "zustand";
 import type { AgentRuntimeCatalogEntry } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Skeleton } from "@repo/ui/skeleton";
+import { useOptionalAgentControlStore } from "../../../components/GlobalAgentControl/GlobalAgentControlProvider";
 import { PageHeader } from "../../../components/PageHeader";
 import { PageState } from "../../../components/PageState";
 import { getAgentRuntimeCatalogData } from "../../../components/AgentExecutionPicker";
@@ -26,6 +27,7 @@ export const RuntimesPageContent = () => {
     store,
     (state) => state.handleConnectionTestOpenChange,
   );
+  const control = useOptionalAgentControlStore();
   const handleRescanButtonClick = useStore(store, (state) => state.handleRescanButtonClick);
   const { result, query: catalogQuery } = useCustom<AgentRuntimeCatalogEntry[]>({
     method: "get",
@@ -51,7 +53,7 @@ export const RuntimesPageContent = () => {
         url: "agentRuntimes/rescanCatalog",
         values: {},
       });
-      await catalogQuery.refetch();
+      await Promise.all([catalogQuery.refetch(), control?.getState().bootstrap(true)]);
 
       return response.data as AgentRuntimeCatalogEntry[];
     });
@@ -88,9 +90,7 @@ export const RuntimesPageContent = () => {
             </span>
           )
         }
-        eyebrow={t("nav.groups.capabilities")}
         icon={<Cpu className="size-[18px] text-muted-foreground" />}
-        sub={t("localAgents.subtitle")}
         title={t("localAgents.title")}
       />
 

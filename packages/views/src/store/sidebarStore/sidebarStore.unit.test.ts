@@ -37,20 +37,20 @@ describe("sidebarStore", () => {
     expect(store.getState().searchOpen).toBe(false);
   });
 
-  it("persists and validates the current project", () => {
+  it("persists and validates the current workspace", () => {
     const store = createSidebarStore();
 
-    store.getState().setCurrentProjectId("project-2");
-    expect(store.getState().currentProjectId).toBe("project-2");
-    expect(localStorage.getItem("ordine.sidebar.currentProjectId")).toBe("project-2");
+    store.getState().setCurrentWorkspaceId("workspace-2");
+    expect(store.getState().currentWorkspaceId).toBe("workspace-2");
+    expect(localStorage.getItem("ordine.sidebar.currentWorkspaceId")).toBe("workspace-2");
 
-    store.getState().syncCurrentProjectId(["project-1", "project-3"]);
-    expect(store.getState().currentProjectId).toBeNull();
-    expect(localStorage.getItem("ordine.sidebar.currentProjectId")).toBeNull();
+    store.getState().syncCurrentWorkspaceId(["workspace-1", "workspace-3"]);
+    expect(store.getState().currentWorkspaceId).toBe("workspace-1");
+    expect(localStorage.getItem("ordine.sidebar.currentWorkspaceId")).toBe("workspace-1");
 
-    store.getState().setCurrentProjectId("project-3");
-    store.getState().syncCurrentProjectId([]);
-    expect(store.getState().currentProjectId).toBeNull();
-    expect(localStorage.getItem("ordine.sidebar.currentProjectId")).toBeNull();
+    store.getState().setCurrentWorkspaceId("workspace-3");
+    store.getState().syncCurrentWorkspaceId([]);
+    expect(store.getState().currentWorkspaceId).toBe("default");
+    expect(localStorage.getItem("ordine.sidebar.currentWorkspaceId")).toBe("default");
   });
 });

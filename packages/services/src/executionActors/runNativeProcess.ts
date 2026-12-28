@@ -302,7 +302,16 @@ export const runNativeProcess = async (input: {
       if (!windows) signalGroup("SIGKILL");
     });
     child.on("close", finish);
-    child.stdin.on("error", () => {
+    child.stdin.on("error", (error: NodeJS.ErrnoException) => {
+      // A source step can exit successfully before the parent writes its empty input envelope.
+      if (
+        error.code === "EPIPE" &&
+        context.operation.executor.kind === "script" &&
+        context.operation.inputPorts.length === 0 &&
+        !context.sharedContext &&
+        Object.keys(context.inputs).length === 0
+      )
+        return;
       if (!state.done && !state.error)
         stop("SCRIPT_STDIN_FAILED", "Structured input could not be delivered to the script.");
     });

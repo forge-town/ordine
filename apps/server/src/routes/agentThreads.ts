@@ -533,7 +533,7 @@ agentThreadsRoutes.post("/:threadId/runs", async (context) => {
     threadResult.value.activeContext ??
     AgentContextEnvelopeSchema.parse({
       route: { pathname: "/" },
-      projectId: null,
+      workspaceId: null,
       pipelineId: null,
       selectedResources: [],
       selectedNodeIds: [],
@@ -642,7 +642,7 @@ agentThreadsRoutes.post("/:threadId/approvals/:approvalId/approve", async (conte
         ? thread.value.activeContext
         : AgentContextEnvelopeSchema.parse({
             route: { pathname: "/" },
-            projectId: null,
+            workspaceId: null,
             pipelineId: null,
             selectedResources: [],
             selectedNodeIds: [],

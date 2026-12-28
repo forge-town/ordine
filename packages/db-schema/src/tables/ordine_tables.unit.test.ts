@@ -20,13 +20,13 @@ describe("COD-115 database schema", () => {
   it("exports exactly the five new domain tables", () => {
     expect(
       [
-        "projectsTable",
+        "workspacesTable",
         "conversationMessagesTable",
         "routinesTable",
         "connectorsTable",
         "pipelineAssetsTable",
       ].map((name) => tableConfig(name).name),
-    ).toEqual(["projects", "conversation_messages", "routines", "connectors", "pipeline_assets"]);
+    ).toEqual(["workspaces", "conversation_messages", "routines", "connectors", "pipeline_assets"]);
     expect(exportsByName.annotationsTable).toBeUndefined();
   });
 
@@ -56,12 +56,12 @@ describe("COD-115 database schema", () => {
 
   it("extends pipelines and jobs with the reviewed persistent fields", () => {
     expect(columnNames(pipelinesTable)).toEqual(
-      expect.arrayContaining(["project_id", "status", "version"]),
+      expect.arrayContaining(["workspace_id", "status", "version"]),
     );
     expect(columnNames(jobsTable)).toEqual(
       expect.arrayContaining([
         "pipeline_id",
-        "project_id",
+        "workspace_id",
         "total_tokens",
         "triggered_by",
         "node_statuses",

@@ -75,9 +75,16 @@ const rescanCatalog = async () => {
       },
     ];
   });
+  if (configs.length === 0) return getCatalog();
   const runtimes = await agentRuntimesService.syncAll(configs);
 
   return resolveRuntimeCatalogFromConfigs(catalog, runtimes);
+};
+
+export const initializeLocalRuntimes = async () => {
+  const runtimes = await agentRuntimesService.getAll();
+  if (runtimes.length > 0) return;
+  await rescanCatalog();
 };
 
 agentRuntimesRoutes.get("/catalog", async (context) => context.json(await getCatalog()));

@@ -1,3 +1,5 @@
+import { browserStorage } from "@repo/ui/lib/browserStorage";
+import { SETTINGS_STORAGE_KEY } from "../../../lib/i18n";
 import type { StateCreator } from "zustand";
 import type { AppSettings, SettingsPageState } from "./settingsPageStore";
 
@@ -7,8 +9,6 @@ export interface SettingsPageMetaSlice {
   save: () => void;
   resetSaved: () => void;
 }
-
-const STORAGE_KEY = "ordine_settings_v1";
 
 export const createSettingsPageMetaSlice: StateCreator<
   SettingsPageState,
@@ -20,21 +20,17 @@ export const createSettingsPageMetaSlice: StateCreator<
 
   updateSection: (section, patch) =>
     set((state) => ({
+      saved: false,
       [section]: { ...state[section], ...patch },
     })),
 
   save: () => {
-    if (typeof globalThis.localStorage === "undefined") return;
-
-    const {
-      saved: _saved,
-      updateSection: _updateSection,
-      save: _save,
-      resetSaved: _resetSaved,
-      ...settings
-    } = get();
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    set({ saved: true });
+    const { language } = get();
+    const saved = browserStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ language } satisfies AppSettings),
+    );
+    set({ saved });
   },
 
   resetSaved: () => set({ saved: false }),

@@ -201,6 +201,7 @@ export const result = {
   jobId: job.id,
   state: job.state,
   outputs: {},
+  sessions: [],
   artifacts: [artifact],
   warnings: [],
 };

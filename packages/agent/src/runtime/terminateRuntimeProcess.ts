@@ -45,7 +45,7 @@ export const terminateRuntimeProcess = async (
     if (groupSignal.isErr() || !groupSignal.value) child.kill("SIGTERM");
   }
   if (!isAlive(pid)) return;
-  await wait(3_000);
+  await wait(3000);
   if (!isAlive(pid)) return;
   if (platform === "win32") {
     await runTaskkill(pid, true);

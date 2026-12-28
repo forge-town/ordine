@@ -78,16 +78,6 @@ const mockAgentRunsService = {
   wait: vi.fn(),
 };
 const mockExtractJsonFromText = vi.fn((raw: string) => raw);
-const createDeferred = <T>() => {
-  const state: { resolve: (value: T | PromiseLike<T>) => void } = {
-    resolve: () => undefined,
-  };
-  const promise = new Promise<T>((resolvePromise) => {
-    state.resolve = resolvePromise;
-  });
-
-  return { promise, resolve: (value: T) => state.resolve(value) };
-};
 
 vi.mock("@repo/models", () => ({
   createAgentRuntimesDao: () => mockAgentRuntimesDao,

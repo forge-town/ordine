@@ -1,54 +1,21 @@
 import { describe, expect, it } from "vitest";
-import type { Job, PipelineAsset, PipelineData, Routine } from "@repo/schemas";
+import type { PipelineAsset, PipelineData, Routine } from "@repo/schemas";
 import { buildPipelineMetrics, filterPipelines } from "./pipelineMetrics";
 
 describe("buildPipelineMetrics", () => {
   it("aggregates only top-level pipeline runs and enabled routines", () => {
-    const base = {
-      title: "run",
-      type: "pipeline_run" as const,
-      parentJobId: null,
-      projectId: null,
-      totalTokens: null,
-      nodeStatuses: null,
-      triggeredBy: "manual" as const,
-      error: null,
-    };
+    const base = { pipelineId: "pipeline-1", startedAt: new Date(0).toISOString() };
     const jobs = [
+      { ...base, state: "succeeded", finishedAt: new Date(1000).toISOString() },
+      { ...base, state: "failed", finishedAt: new Date(3000).toISOString() },
+      { ...base, state: "running", finishedAt: null },
       {
         ...base,
-        id: "done",
-        pipelineId: "pipeline-1",
-        status: "done" as const,
-        startedAt: new Date(0),
-        finishedAt: new Date(1000),
+        state: "succeeded",
+        sourceOperationId: "op",
+        finishedAt: new Date(20_000).toISOString(),
       },
-      {
-        ...base,
-        id: "failed",
-        pipelineId: "pipeline-1",
-        status: "failed" as const,
-        startedAt: new Date(0),
-        finishedAt: new Date(3000),
-      },
-      {
-        ...base,
-        id: "running",
-        pipelineId: "pipeline-1",
-        status: "running" as const,
-        startedAt: new Date(0),
-        finishedAt: null,
-      },
-      {
-        ...base,
-        id: "child",
-        pipelineId: "pipeline-1",
-        parentJobId: "done",
-        status: "done" as const,
-        startedAt: new Date(0),
-        finishedAt: new Date(20_000),
-      },
-    ] satisfies Job[];
+    ] satisfies Parameters<typeof buildPipelineMetrics>[1];
 
     const result = buildPipelineMetrics(
       ["pipeline-1"],
@@ -79,22 +46,22 @@ describe("buildPipelineMetrics", () => {
     });
   });
 
-  it("combines project, text, tag, and category filters", () => {
+  it("combines workspace, text, tag, and category filters", () => {
     const assignedPipeline = {
       id: "pipeline-1",
       name: "Release",
       description: "Publish artifacts",
       tags: ["shipping"],
-      projectId: "project-1",
+      workspaceId: "workspace-1",
       status: "draft",
     } as PipelineData;
-    const unassignedPipeline = {
+    const defaultPipeline = {
       ...assignedPipeline,
       id: "pipeline-2",
-      name: "Legacy release",
-      projectId: null,
+      name: "Default release",
+      workspaceId: "default",
     } as PipelineData;
-    const pipelines = [assignedPipeline, unassignedPipeline];
+    const pipelines = [assignedPipeline, defaultPipeline];
     const metricsByPipeline = buildPipelineMetrics(
       pipelines.map((pipeline) => pipeline.id),
       [],
@@ -108,7 +75,7 @@ describe("buildPipelineMetrics", () => {
         metricsByPipeline,
         search: "publish",
         selectedTags: ["shipping"],
-        currentProjectId: "project-1",
+        currentWorkspaceId: "workspace-1",
         activeFilter: "drafts",
       }),
     ).toEqual([assignedPipeline]);
@@ -118,7 +85,7 @@ describe("buildPipelineMetrics", () => {
         metricsByPipeline,
         search: "",
         selectedTags: [],
-        currentProjectId: "project-2",
+        currentWorkspaceId: "workspace-2",
         activeFilter: "all",
       }),
     ).toEqual([]);
@@ -128,9 +95,9 @@ describe("buildPipelineMetrics", () => {
         metricsByPipeline,
         search: "",
         selectedTags: [],
-        currentProjectId: null,
+        currentWorkspaceId: "default",
         activeFilter: "all",
       }),
-    ).toEqual(pipelines);
+    ).toEqual([defaultPipeline]);
   });
 });

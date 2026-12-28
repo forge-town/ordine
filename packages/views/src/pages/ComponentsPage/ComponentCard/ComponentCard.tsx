@@ -32,6 +32,9 @@ export const ComponentCard = ({ item, onDelete, onEdit }: ComponentCardProps) =>
   const { t } = useTranslation();
   const isPipelineSkill = item.category === "pipeline-skill";
 
+  const handleEdit = () => onEdit(item);
+  const handleDelete = () => onDelete(item);
+
   return (
     <article
       className={cn(
@@ -63,7 +66,7 @@ export const ComponentCard = ({ item, onDelete, onEdit }: ComponentCardProps) =>
                 aria-label={t("components.actions.editNamed", { name: item.name })}
                 size="icon-sm"
                 variant="ghost"
-                onClick={() => onEdit(item)}
+                onClick={handleEdit}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
@@ -74,7 +77,7 @@ export const ComponentCard = ({ item, onDelete, onEdit }: ComponentCardProps) =>
                 className="hover:bg-destructive/10 hover:text-destructive"
                 size="icon-sm"
                 variant="ghost"
-                onClick={() => onDelete(item)}
+                onClick={handleDelete}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>

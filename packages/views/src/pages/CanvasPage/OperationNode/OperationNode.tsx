@@ -1,17 +1,7 @@
-import {
-  Zap,
-  CheckCircle2,
-  XCircle,
-  Circle,
-  Brain,
-  Repeat,
-  Clock,
-  UserCircle2,
-  SkipForward,
-  Ban,
-} from "lucide-react";
-import { type ElementType, type SyntheticEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { Input } from "@repo/ui/input";
+import { Textarea } from "@repo/ui/textarea";
+import { Button } from "@repo/ui/button";
+import { Zap, Brain, Repeat } from "lucide-react";
 import { cn } from "@repo/ui/lib/utils";
 import {
   Select,
@@ -21,123 +11,30 @@ import {
   SelectLabel,
   SelectTrigger,
 } from "@repo/ui/select";
-import { useStore } from "zustand";
-import { useShallow } from "zustand/shallow";
-import { useCanvasPageStore, selectNodeRunState, selectNodePortCounts } from "../_store";
-import type {
-  OperationNodeData,
-  NodeRunStatus,
-  Operation,
-  AgentRuntimeConfig,
-} from "@repo/schemas";
-import { useList } from "@refinedev/core";
-import { ResourceName } from "../../../constants";
+import type { OperationNodeData } from "@repo/schemas";
 import { AgentActivitySurface } from "../../../components/AgentActivity";
-import { usePlatform } from "../../../platform";
-import { NodeCard, useNodeCardActions } from "../NodeCard";
+import { NodeCard } from "../NodeCard";
 import { semanticConnectedMask } from "../NodeCard/semanticPorts";
+import { useOperationNode } from "./useOperationNode";
 
 export interface OperationNodeProps {
   id: string;
   data: OperationNodeData;
   selected?: boolean;
 }
-
-const statusConfig: Record<NodeRunStatus, { icon: ElementType; color: string; labelKey: string }> =
-  {
-    idle: {
-      icon: Circle,
-      color: "text-muted-foreground",
-      labelKey: "nodes.operation.statusIdle",
-    },
-    queued: {
-      icon: Clock,
-      color: "text-muted-foreground",
-      labelKey: "nodes.operation.statusQueued",
-    },
-    running: {
-      icon: Circle,
-      color: "fill-current text-blue-500 dark:text-blue-400",
-      labelKey: "nodes.operation.statusRunning",
-    },
-    waitingForUser: {
-      icon: UserCircle2,
-      color: "text-amber-500 dark:text-amber-400",
-      labelKey: "nodes.operation.statusWaitingForUser",
-    },
-    retrying: {
-      icon: Repeat,
-      color: "animate-spin text-blue-500 dark:text-blue-400",
-      labelKey: "nodes.operation.statusRetrying",
-    },
-    done: {
-      icon: CheckCircle2,
-      color: "text-emerald-500 dark:text-emerald-400",
-      labelKey: "nodes.operation.statusDone",
-    },
-    failed: {
-      icon: XCircle,
-      color: "text-red-500 dark:text-red-400",
-      labelKey: "nodes.operation.statusFailed",
-    },
-    skipped: {
-      icon: SkipForward,
-      color: "text-muted-foreground",
-      labelKey: "nodes.operation.statusSkipped",
-    },
-    cancelled: {
-      icon: Ban,
-      color: "text-amber-500 dark:text-amber-400",
-      labelKey: "nodes.operation.statusCancelled",
-    },
-  };
-
-const stopCanvasInteraction = (event: SyntheticEvent) => event.stopPropagation();
-
-export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
-  const { t } = useTranslation();
-  const platform = usePlatform();
-  const store = useCanvasPageStore();
-  const nodeCardActions = useNodeCardActions(id);
-  const { runStatus: nodeRunStatus, dimmed } = useStore(store, useShallow(selectNodeRunState(id)));
-  const nodeCardMode = useStore(store, (s) => s.nodeCardMode);
-  const { result: operationsResult } = useList<Operation>({
-    resource: ResourceName.operations,
-  });
-  const { result: runtimesResult } = useList<AgentRuntimeConfig>({
-    resource: ResourceName.agentRuntimes,
-  });
-  const operations = operationsResult.data;
-  const runtimes = runtimesResult.data;
+export const OperationNode = (props: OperationNodeProps) => {
+  const operationNode = useOperationNode(props);
+  const { id, data, selected } = props;
   const {
-    isTestRunning,
-    nodeAgentRunIds,
-    nodeLlmContent,
-    operationAgentDropdownNodeId,
-    handleOperationLabelChange,
-    handleOperationRuntimeChange,
-    handleOperationLoopToggle,
+    t,
+    platform,
+    nodeCardActions,
+    nodeRunStatus,
+    dimmed,
+    nodeCardMode,
+    runtimes,
     handleOperationMaxLoopChange,
     handleOperationConditionChange,
-    handleOperationCardClick,
-    handleOperationAgentDropdownOpenChange,
-  } = useStore(
-    store,
-    useShallow((s) => ({
-      isTestRunning: s.isTestRunning,
-      nodeAgentRunIds: s.nodeAgentRunIds,
-      nodeLlmContent: s.nodeLlmContent,
-      operationAgentDropdownNodeId: s.operationAgentDropdownNodeId,
-      handleOperationLabelChange: s.handleOperationLabelChange,
-      handleOperationRuntimeChange: s.handleOperationRuntimeChange,
-      handleOperationLoopToggle: s.handleOperationLoopToggle,
-      handleOperationMaxLoopChange: s.handleOperationMaxLoopChange,
-      handleOperationConditionChange: s.handleOperationConditionChange,
-      handleOperationCardClick: s.handleOperationCardClick,
-      handleOperationAgentDropdownOpenChange: s.handleOperationAgentDropdownOpenChange,
-    })),
-  );
-  const {
     leftActivePortCount,
     leftActivePortMask,
     leftConnectedPortCount,
@@ -146,58 +43,30 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
     rightActivePortMask,
     rightConnectedPortCount,
     rightPortCount,
-  } = useStore(store, useShallow(selectNodePortCounts(id)));
-  const agentOpen = operationAgentDropdownNodeId === id;
-
-  const effectiveStatus = nodeRunStatus ?? data.status ?? "idle";
-  const { icon: StatusIcon, color, labelKey } = statusConfig[effectiveStatus];
-  const statusLabel = t(labelKey);
-
-  const operation = operations.find((op: Operation) => op.id === data.operationId);
-  const semanticEdges = useStore(store, (state) => state.edges);
-  const inputPortIds =
-    operation?.config.inputs?.flatMap((port) => (port.id ? [port.id] : [])) ?? [];
-  const outputPortIds =
-    operation?.config.outputs?.flatMap((port) => (port.id ? [port.id] : [])) ?? [];
-  const hasLegacyRuntime = Boolean(data.agentId || data.agentRuntime);
-  const selectedRuntimeId = data.executionOverrides?.runtimeConfigId ?? "";
-  const selectedRuntime = runtimes.find((runtime) => runtime.id === selectedRuntimeId);
-  const selectedRuntimeLabel = hasLegacyRuntime
-    ? "旧 Agent 配置，请重新选择运行时"
-    : selectedRuntimeId
-      ? (selectedRuntime?.name ?? `${selectedRuntimeId}（未找到）`)
-      : "继承运行配置";
-
-  const hasLlmContent = !!nodeLlmContent[id];
-  const activeRunId = nodeAgentRunIds[id]?.at(-1) ?? null;
-  const canInspect = isTestRunning || hasLlmContent || !!nodeAgentRunIds[id]?.length;
-  const objectTypeLabels: Record<string, string> = {
-    file: t("nodes.operation.objectTypes.file"),
-    folder: t("nodes.operation.objectTypes.folder"),
-    project: t("nodes.operation.objectTypes.project"),
-  };
-  const canvasInteractionHandlers = {
-    onPointerDown: stopCanvasInteraction,
-    onMouseDown: stopCanvasInteraction,
-    onClick: stopCanvasInteraction,
-    onKeyDown: stopCanvasInteraction,
-  };
-  const handleCardClick = () => {
-    handleOperationCardClick(id);
-  };
-  const handleLabelChange = (value: string) => {
-    handleOperationLabelChange(id, value);
-  };
-  const handleAgentDropdownChange = (open: boolean) => {
-    handleOperationAgentDropdownOpenChange(id, open);
-  };
-  const handleAgentValueChange = (value: string | null) => {
-    handleOperationRuntimeChange(id, value);
-  };
-  const handleLoopButtonClick = (event: SyntheticEvent) => {
-    stopCanvasInteraction(event);
-    handleOperationLoopToggle(id);
-  };
+    agentOpen,
+    effectiveStatus,
+    StatusIcon,
+    color,
+    statusLabel,
+    operation,
+    semanticEdges,
+    inputPortIds,
+    outputPortIds,
+    hasLegacyRuntime,
+    selectedRuntimeId,
+    selectedRuntime,
+    selectedRuntimeLabel,
+    hasLlmContent,
+    activeRunId,
+    canInspect,
+    objectTypeLabels,
+    canvasInteractionHandlers,
+    handleCardClick,
+    handleLabelChange,
+    handleAgentDropdownChange,
+    handleAgentValueChange,
+    handleLoopButtonClick,
+  } = operationNode;
 
   return (
     <div
@@ -288,7 +157,7 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
         <div className="nodrag nopan space-y-1.5" {...canvasInteractionHandlers}>
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             <Brain className="mr-1 inline-block h-3 w-3" />
-            运行时
+            {t("executionUi.runtime")}
           </p>
           <Select
             open={agentOpen}
@@ -297,7 +166,7 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
             onValueChange={handleAgentValueChange}
           >
             <SelectTrigger
-              aria-label="运行时"
+              aria-label={t("executionUi.runtime")}
               className="nodrag nopan h-8 w-full min-w-0 px-2.5 text-xs"
             >
               <span className="truncate">{selectedRuntimeLabel}</span>
@@ -309,16 +178,19 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
               sideOffset={6}
             >
               <SelectGroup>
-                <SelectLabel>运行时</SelectLabel>
-                <SelectItem value="__default__">继承运行配置</SelectItem>
+                <SelectLabel>{t("executionUi.runtime")}</SelectLabel>
+                <SelectItem value="__default__">
+                  {t("executionUi.inheritRunConfiguration")}
+                </SelectItem>
                 {hasLegacyRuntime && (
                   <SelectItem disabled value="__legacy__">
-                    旧 Agent 配置，请重新选择运行时
+                    {t("executionUi.selectARuntimeToReplaceTheLegacy")}
                   </SelectItem>
                 )}
                 {!hasLegacyRuntime && selectedRuntimeId && !selectedRuntime && (
                   <SelectItem disabled value={selectedRuntimeId}>
-                    {selectedRuntimeId}（未找到）
+                    {selectedRuntimeId}
+                    {t("executionUi.notFound")}
                   </SelectItem>
                 )}
                 {runtimes.map((runtime) => (
@@ -348,7 +220,8 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
         )}
 
         <div className="nodrag nopan space-y-1.5" {...canvasInteractionHandlers}>
-          <button
+          <Button
+            unstyled
             className={cn(
               "nodrag nopan flex h-8 w-full items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition-colors",
               data.loopEnabled
@@ -360,7 +233,7 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
           >
             <Repeat className="h-3 w-3 shrink-0" />
             {data.loopEnabled ? t("nodes.operation.loopEnabled") : t("nodes.operation.enableLoop")}
-          </button>
+          </Button>
 
           {data.loopEnabled && (
             <div className="space-y-2 rounded-md border border-border bg-surface-2 p-2.5">
@@ -368,7 +241,8 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
                 <span className="whitespace-nowrap text-[11px] font-medium text-muted-foreground">
                   {t("nodes.operation.maxLoopCount")}
                 </span>
-                <input
+                <Input
+                  unstyled
                   aria-label={t("nodes.operation.maxLoopCountAria")}
                   className="nodrag nopan h-7 w-16 rounded border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   max={20}
@@ -385,7 +259,8 @@ export const OperationNode = ({ id, data, selected }: OperationNodeProps) => {
                 <span className="text-[11px] font-medium text-muted-foreground">
                   {t("nodes.operation.acceptanceCondition")}
                 </span>
-                <textarea
+                <Textarea
+                  unstyled
                   aria-label={t("nodes.operation.loopConditionAria")}
                   className="nodrag nopan min-h-16 w-full rounded border border-border bg-background px-2 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   name={`${id}-loopCondition`}

@@ -183,7 +183,7 @@ export const createExecuteRunHelper =
 
     const handleEvent = async (
       event: RuntimeEvent,
-      emitMeta: AgentRunEventEmitMeta = { coalesced: false, deltaCount: 1 },
+      emitMeta?: AgentRunEventEmitMeta,
     ): Promise<void> => {
       if (event.type === "terminal") return;
       const now = new Date();
@@ -213,7 +213,7 @@ export const createExecuteRunHelper =
         runId,
         event,
         patch,
-        emitMeta.coalesced ? { coalescedEventCount: 1 } : {},
+        emitMeta?.coalesced ? { coalescedEventCount: 1 } : {},
       );
     };
     const eventCoalescer = createAgentRunEventCoalescer(handleEvent);
@@ -230,19 +230,19 @@ export const createExecuteRunHelper =
     const normalizedSpeed = request.speed ?? null;
     const resumeMismatch = previous
       ? [
-          previous.ownerType !== request.owner.type ? "owner" : null,
-          previous.ownerId !== request.owner.id ? "owner" : null,
-          previous.runtimeConfigId !== request.runtimeConfigId ? "runtime_config" : null,
-          previous.executableFingerprint !== resolvedRuntime.fingerprint
-            ? "executable_fingerprint"
-            : null,
-          previous.model !== normalizedModel ? "model" : null,
-          previous.reasoningEffort !== normalizedReasoningEffort ? "reasoning_effort" : null,
-          previous.speed !== normalizedSpeed ? "speed" : null,
-          resolve(previous.cwd) !== resolve(request.cwd) ? "cwd" : null,
-          previous.status !== "completed" ? "terminal_status" : null,
-          !previous.nativeSessionId ? "native_session" : null,
-          !resolvedRuntime.supportsResume ? "resume_capability" : null,
+          previous.ownerType === request.owner.type ? null : "owner",
+          previous.ownerId === request.owner.id ? null : "owner",
+          previous.runtimeConfigId === request.runtimeConfigId ? null : "runtime_config",
+          previous.executableFingerprint === resolvedRuntime.fingerprint
+            ? null
+            : "executable_fingerprint",
+          previous.model === normalizedModel ? null : "model",
+          previous.reasoningEffort === normalizedReasoningEffort ? null : "reasoning_effort",
+          previous.speed === normalizedSpeed ? null : "speed",
+          resolve(previous.cwd) === resolve(request.cwd) ? null : "cwd",
+          previous.status === "completed" ? null : "terminal_status",
+          previous.nativeSessionId ? null : "native_session",
+          resolvedRuntime.supportsResume ? null : "resume_capability",
         ].filter((value): value is string => value !== null)
       : request.resumeFromRunId
         ? ["source_run"]

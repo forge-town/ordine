@@ -2,8 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useInvalidate, useList, useUpdate } from "@refinedev/core";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import type { Agent } from "@repo/schemas";
-import { AGENT_RUNTIME_ENUM, type AgentRuntimeConfig } from "@repo/schemas";
+import { type Agent, AGENT_RUNTIME_ENUM, type AgentRuntimeConfig } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@repo/ui/form";
@@ -63,8 +62,11 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
     await onUpdated();
   };
 
+  const handleOpenChange = onOpenChange;
+  const handleCancel = () => onOpenChange(false);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("agents.editTitle")}</DialogTitle>
@@ -109,20 +111,24 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
                     <FormLabel>{t("agents.form.defaultRuntime")}</FormLabel>
                     <FormControl>
                       <div className="grid grid-cols-2 gap-2">
-                        {Object.values(AGENT_RUNTIME_ENUM).map((runtime) => (
-                          <Button
-                            key={runtime}
-                            className={cn(
-                              "justify-start",
-                              field.value === runtime && "border-primary bg-primary/5",
-                            )}
-                            type="button"
-                            variant="outline"
-                            onClick={() => field.onChange(runtime)}
-                          >
-                            {runtime}
-                          </Button>
-                        ))}
+                        {Object.values(AGENT_RUNTIME_ENUM).map((runtime) => {
+                          const handleRuntimeChange = () => field.onChange(runtime);
+
+                          return (
+                            <Button
+                              key={runtime}
+                              className={cn(
+                                "justify-start",
+                                field.value === runtime && "border-primary bg-primary/5",
+                              )}
+                              type="button"
+                              variant="outline"
+                              onClick={handleRuntimeChange}
+                            >
+                              {runtime}
+                            </Button>
+                          );
+                        })}
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -149,40 +155,44 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
               <FormField
                 control={form.control}
                 name="defaultModel"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("agents.form.defaultModel")}</FormLabel>
-                    <Select
-                      value={field.value || "__default__"}
-                      onValueChange={(value) =>
-                        field.onChange(value === "__default__" ? "" : value)
-                      }
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue
-                            placeholder={
-                              modelOptions.length > 0
-                                ? t("agents.form.defaultModelPlaceholder")
-                                : t("localAgents.modelsNotDetected")
-                            }
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="__default__">
-                          {t("agents.form.runtimeDefaultModel")}
-                        </SelectItem>
-                        {modelOptions.map((model) => (
-                          <SelectItem key={model.id} value={model.id}>
-                            {model.displayName}
+                render={({ field }) => {
+                  const handleModelChange: NonNullable<
+                    React.ComponentProps<typeof Select>["onValueChange"]
+                  > = (value) => field.onChange(value === "__default__" ? "" : value);
+
+                  return (
+                    <FormItem>
+                      <FormLabel>{t("agents.form.defaultModel")}</FormLabel>
+                      <Select
+                        value={field.value || "__default__"}
+                        onValueChange={handleModelChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue
+                              placeholder={
+                                modelOptions.length > 0
+                                  ? t("agents.form.defaultModelPlaceholder")
+                                  : t("localAgents.modelsNotDetected")
+                              }
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="__default__">
+                            {t("agents.form.runtimeDefaultModel")}
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                          {modelOptions.map((model) => (
+                            <SelectItem key={model.id} value={model.id}>
+                              {model.displayName}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
               <FormField
                 control={form.control}
@@ -199,7 +209,7 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
               />
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" onClick={handleCancel}>
                 {t("agents.form.cancel")}
               </Button>
               <Button type="submit">{t("agents.form.save")}</Button>

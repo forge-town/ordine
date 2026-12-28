@@ -1,3 +1,4 @@
+import { WorkspaceIdSchema } from "../workspace";
 import { z } from "zod/v4";
 import { PipelineGraphSnapshotSchema } from "../pipeline/PipelineGraphSnapshotSchema";
 import { PipelineAgentEntrypointSchema } from "./PipelineAgentEntrypointSchema";
@@ -6,6 +7,7 @@ import { PipelineAgentSessionStatusSchema } from "./PipelineAgentSessionStatusSc
 
 export const PipelineAgentSessionSchema = z.object({
   id: z.string().min(1),
+  workspaceId: WorkspaceIdSchema,
   entrypoint: PipelineAgentEntrypointSchema,
   mode: PipelineAgentModeSchema,
   status: PipelineAgentSessionStatusSchema,

@@ -5,8 +5,8 @@ describe("resourceControlFindById", () => {
   it("retains the Agent Control contract boundary", async () => {
     expect(
       await createResourceControlFindByIdHelper({
-        daos: { project: { findById: vi.fn().mockResolvedValue(undefined) } },
-      } as never)("project", "missing"),
+        daos: { workspace: { findById: vi.fn().mockResolvedValue(undefined) } },
+      } as never)("workspace", "missing"),
     ).toBeNull();
   });
 });

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import type { DbConnection } from "@repo/models";
 
 const mockDao = {
   get: vi.fn().mockResolvedValue({
@@ -22,9 +21,6 @@ vi.mock("@repo/models", () => ({
 }));
 
 import { createSettingsService } from "../../settings.service";
-
-// The DAO factory is mocked above, so the service only needs a typed db token.
-const mockDb = {} as DbConnection;
 
 describe("createSettingsService", () => {
   it("normalizes invalid stored agent runtime", async () => {

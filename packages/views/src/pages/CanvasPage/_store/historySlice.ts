@@ -79,12 +79,6 @@ export type AgentHistoryGateway = {
   reportError: (message: string) => void;
 };
 
-let agentHistoryGateway: AgentHistoryGateway | null = null;
-
-export const setAgentHistoryGateway = (gateway: AgentHistoryGateway | null) => {
-  agentHistoryGateway = gateway;
-};
-
 // ─── The canvas sub-state that history operates on ───────────────────────────
 
 export interface CanvasHistoryState {
@@ -95,6 +89,9 @@ export interface CanvasHistoryState {
 // ─── Slice interface ──────────────────────────────────────────────────────────
 
 export interface HistorySlice {
+  _agentHistoryGateway: AgentHistoryGateway | null;
+  _pendingHistory: symbol | null;
+  setAgentHistoryGateway: (gateway: AgentHistoryGateway | null) => void;
   /** Past entries – index 0 is the oldest */
   _history: HistoryEntry[];
   /** Entries cleared by undo, available for redo */
@@ -139,6 +136,64 @@ const sortNodesAfterHistoryPatch = (nodes: PipelineNode[]): PipelineNode[] => {
   return sortedNodes;
 };
 
+const replayAgentChange = async (
+  direction: "revert" | "redo",
+  entry: HistoryEntry,
+  set: Parameters<CanvasPageStoreSlice>[0],
+  get: Parameters<CanvasPageStoreSlice>[1],
+) => {
+  const {
+    _agentHistoryGateway: gateway,
+    _pendingHistory,
+    _history,
+    _future,
+    pipelineId,
+    pipelineVersion,
+  } = get();
+  const { remote } = entry;
+  if (!gateway || !remote || _pendingHistory) return;
+
+  const request = Symbol(direction);
+  set({ _pendingHistory: request });
+  const result = await ResultAsync.fromPromise(
+    gateway[direction](remote.changeSetId, remote.version),
+    (error) => (error instanceof Error ? error : new Error(String(error))),
+  );
+  const state = get();
+  if (state._pendingHistory !== request) return;
+  if (
+    state.pipelineId !== pipelineId ||
+    state.pipelineVersion !== pipelineVersion ||
+    state._history !== _history ||
+    state._future !== _future
+  ) {
+    set({ _pendingHistory: null });
+
+    return;
+  }
+  if (result.isErr()) {
+    set({ _pendingHistory: null });
+    gateway.reportError(result.error.message);
+
+    return;
+  }
+
+  const { snapshot, newVersion } = result.value;
+  const moved = { ...entry, remote: { ...remote, version: newVersion } };
+  const undo = direction === "revert";
+  const history = undo ? _history.slice(0, -1) : [..._history, moved];
+  const future = undo ? [moved, ..._future] : _future.slice(1);
+  set({
+    ...toCanvasHistoryState(snapshot),
+    pipelineVersion: newVersion,
+    _pendingHistory: null,
+    _history: history,
+    _future: future,
+    canUndo: history.length > 0,
+    canRedo: future.length > 0,
+  });
+};
+
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
 export const createHistorySlice = (
@@ -148,6 +203,11 @@ export const createHistorySlice = (
   _history: [],
   _future: [],
   _maxHistory: 100,
+  _agentHistoryGateway: null,
+  _pendingHistory: null,
+  setAgentHistoryGateway(gateway) {
+    set({ _agentHistoryGateway: gateway, _pendingHistory: null });
+  },
 
   canUndo: false,
   canRedo: false,
@@ -259,26 +319,7 @@ export const createHistorySlice = (
     const entry = _history.at(-1);
     if (!entry) return;
     if (entry.remote) {
-      if (!agentHistoryGateway) return;
-      void ResultAsync.fromPromise(
-        agentHistoryGateway.revert(entry.remote.changeSetId, entry.remote.version),
-        (error) => (error instanceof Error ? error : new Error(String(error))),
-      ).match(
-        ({ snapshot, newVersion }) => {
-          const history = get()._history.slice(0, -1);
-          const futureEntry = { ...entry, remote: { ...entry.remote!, version: newVersion } };
-          const snapshotState = toCanvasHistoryState(snapshot);
-          set({
-            ...snapshotState,
-            pipelineVersion: newVersion,
-            _history: history,
-            _future: [futureEntry, ...get()._future],
-            canUndo: history.length > 0,
-            canRedo: true,
-          });
-        },
-        (error) => agentHistoryGateway?.reportError(error.message),
-      );
+      void replayAgentChange("revert", entry, set, get);
 
       return;
     }
@@ -308,25 +349,7 @@ export const createHistorySlice = (
 
     const entry = _future[0];
     if (entry.remote) {
-      if (!agentHistoryGateway) return;
-      void ResultAsync.fromPromise(
-        agentHistoryGateway.redo(entry.remote.changeSetId, entry.remote.version),
-        (error) => (error instanceof Error ? error : new Error(String(error))),
-      ).match(
-        ({ snapshot, newVersion }) => {
-          const historyEntry = { ...entry, remote: { ...entry.remote!, version: newVersion } };
-          const future = get()._future.slice(1);
-          set({
-            ...toCanvasHistoryState(snapshot),
-            pipelineVersion: newVersion,
-            _history: [...get()._history, historyEntry],
-            _future: future,
-            canUndo: true,
-            canRedo: future.length > 0,
-          });
-        },
-        (error) => agentHistoryGateway?.reportError(error.message),
-      );
+      void replayAgentChange("redo", entry, set, get);
 
       return;
     }
@@ -351,7 +374,7 @@ export const createHistorySlice = (
   },
 
   clearHistory() {
-    set({ _history: [], _future: [], canUndo: false, canRedo: false });
+    set({ _pendingHistory: null, _history: [], _future: [], canUndo: false, canRedo: false });
   },
 });
 

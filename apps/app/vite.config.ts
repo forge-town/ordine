@@ -28,7 +28,7 @@ export default defineConfig({
     },
     ...(!IS_STORYBOOK ? [nitro()] : []),
     tailwindcss(),
-    ...(!IS_STORYBOOK ? [tanstackStart()] : []),
+    ...(!IS_STORYBOOK ? [tanstackStart({ router: { routeFileIgnorePattern: "\\.test\\." } })] : []),
     viteReact(),
   ],
   resolve: {
@@ -36,6 +36,41 @@ export default defineConfig({
   },
   server: {
     strictPort: true,
+  },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            strictExecutionOrder: true,
+            codeSplitting: {
+              includeDependenciesRecursively: false,
+              groups: [
+                { name: "framework", test: /node_modules\/(react|react-dom|scheduler|react-is)\// },
+                { name: "data", test: /node_modules\/(@tanstack|@refinedev|@trpc|@remix-run)\// },
+                {
+                  name: "motion",
+                  test: /node_modules\/(framer-motion|motion|motion-dom|motion-utils|@animate-ui)\//,
+                },
+                {
+                  name: "controls",
+                  test: /node_modules\/(@base-ui|@floating-ui|@radix-ui|react-hook-form|@hookform)\//,
+                },
+                { name: "validation", test: /node_modules\/(zod)\// },
+                {
+                  name: "markdown",
+                  test: /node_modules\/(react-markdown|remark-[^/]+|micromark[^/]*|mdast-[^/]+|unified|hast-[^/]+|unist-[^/]+)\//,
+                },
+                {
+                  name: "locales",
+                  test: /node_modules\/(i18next|react-i18next|i18next-browser-languagedetector)\//,
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
   },
   build: {
     target: "esnext",

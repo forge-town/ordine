@@ -4,7 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PipelineAgentSessionsClient } from "@repo/views/lib/pipelineAgentSessionsClient";
 import { NewPipelineDialog } from "./NewPipelineDialog";
-import { SidebarStoreContext, createSidebarStore, type SidebarStore } from "@/store/sidebarStore";
+import {
+  SidebarStoreContext,
+  createSidebarStore,
+  type SidebarStore,
+} from "@repo/views/store/sidebarStore";
 
 const mockCreateSession = vi.fn();
 const mockAppendMessage = vi.fn();
@@ -52,12 +56,6 @@ vi.mock("@refinedev/core", async (importOriginal) => ({
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useNavigate: () => mockNavigate,
-}));
-
-// app 侧 sidebarStore 的 dialog slice 引了 @/router(会拉起整条 routeTree → db),
-// 测试里挡掉;画布跳转断言走上面的 useNavigate mock。
-vi.mock("@/router", () => ({
-  router: { navigate: (...args: unknown[]) => mockNavigate(...args) },
 }));
 
 vi.mock("@repo/views/platform", async (importOriginal) => ({
@@ -565,7 +563,10 @@ describe("NewPipelineDialog", () => {
       expect(screen.getByText("newPipelineDialog.pipelineReady")).toBeInTheDocument();
     });
     expect(screen.getByText("newPipelineDialog.openInCanvas")).toBeInTheDocument();
-    expect(screen.getByText("newPipelineDialog.runNow")).toBeInTheDocument();
+    expect(screen.queryByText("newPipelineDialog.runNow")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText("newPipelineDialog.openInCanvas"));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/canvas", search: { id: "pipe-1" } });
+    expect(mockRunMutate).not.toHaveBeenCalled();
   });
 
   it("falls back to polling the session when generate request fails but session completion is observable", async () => {

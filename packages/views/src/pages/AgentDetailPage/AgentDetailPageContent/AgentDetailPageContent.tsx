@@ -1,3 +1,4 @@
+import { usePlatform } from "../../../platform";
 import { useState } from "react";
 import { ResultAsync } from "neverthrow";
 import { useDelete, useOne } from "@refinedev/core";
@@ -22,7 +23,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
 import { Badge } from "@repo/ui/badge";
 import { Separator } from "@repo/ui/separator";
-import { Skeleton } from "@repo/ui/skeleton";
+import { AgentDetailSkeleton } from "./AgentDetailSkeleton";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { cn } from "@repo/ui/lib/utils";
 import type { Agent } from "@repo/schemas";
@@ -37,10 +38,11 @@ const s = "agents";
 
 export const AgentDetailPageContent = () => {
   const { t } = useTranslation();
+  const { copyText } = usePlatform();
   const { agentId } = useParams({ strict: false }) as { agentId: string };
   const navigate = useNavigate();
   const { mutateAsync: deleteAgent } = useDelete();
-  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showEditDialog, handleDialogOpenChange] = useState(false);
   const { result, query: agentQuery } = useOne<Agent>({
     resource: ResourceName.agents,
     id: agentId,
@@ -54,6 +56,11 @@ export const AgentDetailPageContent = () => {
   const handleCopyIdButtonClick = useStore(store, (s) => s.handleCopyIdButtonClick);
 
   const agent = result ?? null;
+  const handleEdit = () => handleDialogOpenChange(true);
+  const handleUpdated = async () => {
+    await agentQuery.refetch();
+    handleDialogOpenChange(false);
+  };
   const handleAgentRetry = () => void agentQuery.refetch();
   const handleDeleteAgentButtonClick = (id: string) => {
     void handleDeleteButtonClick(id, {
@@ -68,7 +75,7 @@ export const AgentDetailPageContent = () => {
   const handleCopyAgentIdButtonClick = (id: string) => {
     void handleCopyIdButtonClick(id, (agentIdToCopy) =>
       ResultAsync.fromPromise(
-        navigator.clipboard.writeText(agentIdToCopy),
+        copyText(agentIdToCopy),
         () => "clipboard-copy-failed" as const,
       ).match(
         () => true,
@@ -85,20 +92,7 @@ export const AgentDetailPageContent = () => {
           icon={<Bot className="h-4 w-4 text-primary" />}
           title={t(`${s}.title`)}
         />
-        <div className="flex-1 p-6">
-          <div className="grid gap-6 md:grid-cols-[320px_minmax(0,1fr)]">
-            <div className={cn(surfaceCardVariants(), "space-y-4 p-5")}>
-              <Skeleton className="mx-auto h-12 w-12 rounded-lg" />
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-            <div className={surfaceCardVariants()}>
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="m-4 h-40 w-full" />
-            </div>
-          </div>
-        </div>
+        <AgentDetailSkeleton />
       </div>
     );
   }
@@ -158,11 +152,15 @@ export const AgentDetailPageContent = () => {
       <PageHeader
         actions={
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => setShowEditDialog(true)}>
+            <Button size="sm" variant="outline" onClick={handleEdit}>
               <Pencil className="mr-1.5 h-3.5 w-3.5" />
               {t(`${s}.editTitle`)}
             </Button>
             <Button
+              aria-label={t(
+                deleteConfirm ? "executionUi.confirmDeleteAgent" : "executionUi.deleteAgent",
+                { name: agent.name },
+              )}
               size="icon"
               variant={deleteConfirm ? "destructive" : "ghost"}
               onBlur={handleDeleteButtonBlur}
@@ -224,6 +222,7 @@ export const AgentDetailPageContent = () => {
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] text-muted-foreground">{agent.id}</span>
               <Button
+                aria-label={t(copied ? "executionUi.copied" : "executionUi.copyAgentId")}
                 className="h-6 w-6"
                 size="icon"
                 variant="ghost"
@@ -331,11 +330,8 @@ export const AgentDetailPageContent = () => {
       <AgentEditDialog
         agent={agent}
         open={showEditDialog}
-        onOpenChange={setShowEditDialog}
-        onUpdated={async () => {
-          await agentQuery.refetch();
-          setShowEditDialog(false);
-        }}
+        onOpenChange={handleDialogOpenChange}
+        onUpdated={handleUpdated}
       />
     </div>
   );

@@ -1,23 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import type {
-  BaseRecord,
-  CreateParams,
-  CreateResponse,
-  CustomParams,
-  CustomResponse,
-  DataProvider,
-  DeleteOneParams,
-  DeleteOneResponse,
-  GetListParams,
-  GetListResponse,
-  GetManyParams,
-  GetManyResponse,
-  GetOneParams,
-  GetOneResponse,
-  UpdateParams,
-  UpdateResponse,
+import {
+  Refine,
+  type BaseRecord,
+  type CreateParams,
+  type CreateResponse,
+  type CustomParams,
+  type CustomResponse,
+  type DataProvider,
+  type DeleteOneParams,
+  type DeleteOneResponse,
+  type GetListParams,
+  type GetListResponse,
+  type GetManyParams,
+  type GetManyResponse,
+  type GetOneParams,
+  type GetOneResponse,
+  type UpdateParams,
+  type UpdateResponse,
 } from "@refinedev/core";
-import { Refine } from "@refinedev/core";
+
 import { SkillToOperationDialog } from "./SkillToOperationDialog";
 
 const getSkillToOperationOne = <TData extends BaseRecord = BaseRecord>(

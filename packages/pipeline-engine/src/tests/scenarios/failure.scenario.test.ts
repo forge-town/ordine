@@ -234,19 +234,19 @@ describe("pipeline scenario: failure flow", () => {
   });
 });
 
-describe("pipeline scenario: fail-closed run control", () => {
-  const makeOperations = () =>
-    new Map<string, OperationInfo>([
-      [
-        "guarded-op",
-        {
-          id: "guarded-op",
-          name: "Guarded Operation",
-          config: { executor: { type: "agent", agentMode: "prompt", prompt: "Go" } },
-        },
-      ],
-    ]);
+const makeOperations = () =>
+  new Map<string, OperationInfo>([
+    [
+      "guarded-op",
+      {
+        id: "guarded-op",
+        name: "Guarded Operation",
+        config: { executor: { type: "agent", agentMode: "prompt", prompt: "Go" } },
+      },
+    ],
+  ]);
 
+describe("pipeline scenario: fail-closed run control", () => {
   it("fails when a pause is requested but no resume handler is wired", async () => {
     const deps = makeTestDeps();
     const result = await executeScenario({

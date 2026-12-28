@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useOne } from "@refinedev/core";
 import type { PipelineData } from "@repo/schemas";
 import { CanvasLayout } from "../../components/CanvasLayout";
@@ -25,6 +26,8 @@ export const CanvasPage = ({
   onGeneratedPipeline: handleGeneratedPipeline,
   showCanvasMiniSidebar = true,
 }: CanvasPageProps) => {
+  const { t } = useTranslation();
+
   const { result: pipelineResult, query: pipelineQuery } = useOne<PipelineData>({
     resource: ResourceName.pipelines,
     id: id ?? "",
@@ -54,18 +57,22 @@ export const CanvasPage = ({
         <CanvasPublishedPipeline id={id} />
       </CanvasLayout>
     );
+  const handleRetry = () => void pipelineQuery.refetch();
+
   if (id && (!pipeline || pipelineQuery?.error))
     return (
       <CanvasLayout embedded={embedded}>
         <div className="p-4">
           <PageState
-            title="无法读取作者草稿"
-            description={pipelineQuery?.error?.message ?? "服务器没有明确返回草稿记录，请重试。"}
             action={
-              <Button variant="outline" onClick={() => void pipelineQuery.refetch()}>
-                重试读取
+              <Button variant="outline" onClick={handleRetry}>
+                {t("executionUi.retryLoading")}
               </Button>
             }
+            description={
+              pipelineQuery?.error?.message ?? t("executionUi.theServerDidNotReturnADraft")
+            }
+            title={t("executionUi.couldNotLoadTheDraft")}
           />
         </div>
       </CanvasLayout>

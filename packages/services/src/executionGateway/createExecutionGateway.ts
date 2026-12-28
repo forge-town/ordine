@@ -34,6 +34,11 @@ export class ExecutionGatewayError extends Error {
   }
 }
 
+const result = <T>(action: () => Promise<T>) =>
+  ResultAsync.fromPromise(action(), (cause) =>
+    cause instanceof Error ? cause : new Error("执行服务请求失败。"),
+  );
+
 export const createExecutionGateway = (options: {
   target?: string;
   readToken: () => Promise<string>;
@@ -57,7 +62,8 @@ export const createExecutionGateway = (options: {
         !["127.0.0.1", "localhost", "[::1]"].includes(target.hostname))
     )
       throw new Error("执行服务地址无效。");
-    const token = (await options.readToken()).trim();
+    const rawToken = await options.readToken();
+    const token = rawToken.trim();
     if (token.length < 32) throw new Error("执行服务的 Agent 凭据未配置。");
     const sent = await ResultAsync.fromPromise(
       (options.fetcher ?? fetch)(new URL(`/api/v2${path}`, target), {
@@ -91,12 +97,14 @@ export const createExecutionGateway = (options: {
 
     return responseSchema.parse(payload);
   };
-  const result = <T>(action: () => Promise<T>) =>
-    ResultAsync.fromPromise(action(), (cause) =>
-      cause instanceof Error ? cause : new Error("执行服务请求失败。"),
-    );
+
   const getPipeline = (id: string) =>
     call("GET", `/pipelines/${encodeURIComponent(id)}`, PipelineDefinitionSchema);
+  const getPipelineRevision = async (id: string) => {
+    const pipeline = await getPipeline(id);
+
+    return pipeline.revision;
+  };
   const getRequest = async (requestId: string) => {
     ExecutionRequestIdSchema.parse(requestId);
     const receipt = await call(
@@ -185,7 +193,7 @@ export const createExecutionGateway = (options: {
 
         return recover(parsed.requestId, { kind: "pipeline", ...parsed }, async () => {
           const revision =
-            parsed.expectedRevision ?? (await getPipeline(parsed.pipelineId)).revision;
+            parsed.expectedRevision ?? (await getPipelineRevision(parsed.pipelineId));
 
           return RunRequestInputSchema.parse({
             apiVersion: 2,

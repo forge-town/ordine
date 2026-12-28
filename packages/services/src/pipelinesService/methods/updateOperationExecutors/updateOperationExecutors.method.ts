@@ -19,6 +19,7 @@ export const createUpdateOperationExecutorsMethod =
       operationId: string;
       executor: AssignedOperationExecutorConfig;
     }>,
+    workspaceId?: string,
   ) => {
     const seen = new Set<string>();
     const duplicate = updates.find(({ operationId }) => {
@@ -35,7 +36,8 @@ export const createUpdateOperationExecutorsMethod =
       Promise.all(
         updates.map(async (update) => {
           const operation = await serviceBindings.operationsDao.findById(update.operationId);
-          if (!operation) throw new NotFoundError("Operation", update.operationId);
+          if (!operation || (workspaceId !== undefined && operation.workspaceId !== workspaceId))
+            throw new NotFoundError("Operation", update.operationId);
 
           const parsedConfig = StrictOperationConfigSchema.safeParse(operation.config);
           if (!parsedConfig.success) {

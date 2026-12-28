@@ -14,6 +14,7 @@
     "./GlobalAgentControl": "./src/components/GlobalAgentControl/index.ts",
     "./primitives": "./src/components/primitives/index.ts",
     "./PipelineCreationWorkspace": "./src/components/PipelineCreationWorkspace/index.ts",
+    "./lib/i18n": "./src/lib/i18n.ts",
     "./lib/pipelineAgentSessionsClient": "./src/lib/pipelineAgentSessionsClient.ts",
     "./lib/materializeGeneratedPipeline": "./src/lib/materializeGeneratedPipeline.ts",
     "./HomePage": "./src/pages/HomePage/index.ts",
@@ -59,9 +60,11 @@
     "./store/notificationStore": "./src/store/notificationStore/index.ts",
     "./store/autonomyStore": "./src/store/autonomyStore/index.ts",
     "./execution": "./src/execution/index.ts",
-    "./ExecutionWorkspacePage": "./src/pages/ExecutionWorkspacePage/index.ts"
+    "./ExecutionWorkspacePage": "./src/pages/ExecutionWorkspacePage/index.ts",
+    "./locales/execution": "./src/locales/execution.ts"
   },
   "scripts": {
+    "lint": "oxlint --config ../oxlint-config/.oxlintrc.json --deny-warnings src/",
     "test": "vitest run",
     "check-types": "tsc --noEmit -p tsconfig.check.json"
   },
@@ -80,6 +83,7 @@
     "@xyflow/react": "^12.10.2",
     "@xyflow/system": "^0.0.76",
     "i18next": "^26.0.3",
+    "i18next-browser-languagedetector": "^8.2.1",
     "immer": "^11.1.4",
     "jszip": "^3.10.1",
     "lucide-react": "^1.7.0",

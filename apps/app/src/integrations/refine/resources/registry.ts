@@ -67,7 +67,8 @@ export const resourceHandlers: Partial<Record<string, ResourceHandlers>> = {
       trpcClient.filesystem.browse.query({ path: filters.string("path") }),
   },
   [ResourceName.operations]: {
-    getList: () => trpcClient.operations.getMany.query(),
+    getList: (_params, filters) =>
+      trpcClient.operations.getMany.query({ workspaceId: filters.string("workspaceId") }),
     getOne: (id) => trpcClient.operations.getById.query({ id }),
     create: (variables) =>
       trpcClient.operations.create.mutate(
@@ -94,7 +95,8 @@ export const resourceHandlers: Partial<Record<string, ResourceHandlers>> = {
     deleteOne: (id) => trpcClient.pipelineAssets.delete.mutate({ id }),
   },
   [ResourceName.pipelines]: {
-    getList: () => trpcClient.pipelines.getMany.query(),
+    getList: (_params, filters) =>
+      trpcClient.pipelines.getMany.query({ workspaceId: filters.string("workspaceId") }),
     getOne: (id) => trpcClient.pipelines.getById.query({ id }),
     create: (variables) => {
       const { pendingOperations, ...pipelineData } = asRecord(variables);
@@ -112,18 +114,18 @@ export const resourceHandlers: Partial<Record<string, ResourceHandlers>> = {
       >[0]),
     deleteOne: (id) => trpcClient.pipelines.delete.mutate({ id }),
   },
-  [ResourceName.projects]: {
-    getList: () => trpcClient.projects.getMany.query(),
-    getOne: (id) => trpcClient.projects.getById.query({ id }),
+  [ResourceName.workspaces]: {
+    getList: () => trpcClient.workspaces.getMany.query(),
+    getOne: (id) => trpcClient.workspaces.getById.query({ id }),
     create: (variables) =>
-      trpcClient.projects.create.mutate(
-        variables as Parameters<typeof trpcClient.projects.create.mutate>[0],
+      trpcClient.workspaces.create.mutate(
+        variables as Parameters<typeof trpcClient.workspaces.create.mutate>[0],
       ),
     update: (id, variables) =>
-      trpcClient.projects.update.mutate({ id, patch: asRecord(variables) } as Parameters<
-        typeof trpcClient.projects.update.mutate
+      trpcClient.workspaces.update.mutate({ id, patch: asRecord(variables) } as Parameters<
+        typeof trpcClient.workspaces.update.mutate
       >[0]),
-    deleteOne: (id) => trpcClient.projects.delete.mutate({ id }),
+    deleteOne: (id) => trpcClient.workspaces.delete.mutate({ id }),
   },
   [ResourceName.routines]: {
     getList: (_params, filters) =>

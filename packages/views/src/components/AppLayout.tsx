@@ -1,4 +1,4 @@
-import { SidebarInset, SidebarProvider } from "@repo/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@repo/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { ToastContainer } from "./ToastContainer";
 import { toastStore, ToastStoreProvider } from "../store/toastStore";
@@ -20,10 +20,15 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
               <ToastNotificationBridge toastStore={toastStore} />
               <SidebarProvider widthStorageKey="ordine.sidebar.width">
                 <AppSidebar />
-                <SidebarInset>{children}</SidebarInset>
+                <SidebarInset className="h-svh min-w-0 overflow-hidden">
+                  <div className="flex h-12 shrink-0 items-center border-b px-3 md:hidden">
+                    <SidebarTrigger />
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+                  <GlobalAgentSurface />
+                </SidebarInset>
                 <ToastContainer />
                 <SearchPipelineDialog />
-                <GlobalAgentSurface />
               </SidebarProvider>
             </SidebarStoreProvider>
           </ToastStoreProvider>

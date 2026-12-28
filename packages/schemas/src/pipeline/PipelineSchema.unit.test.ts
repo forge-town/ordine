@@ -15,15 +15,15 @@ const basePipeline = {
 };
 
 describe("PipelineSchema", () => {
-  it("accepts project, status, and version metadata", () => {
+  it("accepts workspace, status, and version metadata", () => {
     const parsed = PipelineSchema.parse({
       ...basePipeline,
-      projectId: "project-1",
+      workspaceId: "workspace-1",
       status: "draft",
       version: 2,
     });
 
-    expect(parsed).toMatchObject({ projectId: "project-1", status: "draft", version: 2 });
+    expect(parsed).toMatchObject({ workspaceId: "workspace-1", status: "draft", version: 2 });
   });
 
   it("keeps legacy pipeline payloads compatible", () => {

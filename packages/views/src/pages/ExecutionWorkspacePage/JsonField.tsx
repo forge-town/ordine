@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Result } from "neverthrow";
 import { z } from "zod";
@@ -14,12 +15,14 @@ export const JsonField = ({
   onCommit: (value: unknown) => void;
   schema?: z.ZodType;
 }) => {
+  const { t } = useTranslation();
+
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const commit = () => {
     const parsed = Result.fromThrowable(
       () => schema.parse(JSON.parse(text ?? JSON.stringify(value ?? {}))),
-      () => "JSON 格式或内容不符合约束",
+      () => t("executionUi.invalidJsonFormatOrContent"),
     )();
     if (parsed.isErr()) setError(parsed.error);
     else {
@@ -28,8 +31,9 @@ export const JsonField = ({
       setError(null);
     }
   };
-  const handleChange1: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = setText;
-  const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = commit;
+  const handleDraftChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> =
+    setText;
+  const handleCommit: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = commit;
 
   return (
     <div className="space-y-2">
@@ -37,7 +41,7 @@ export const JsonField = ({
         multiline
         label={label}
         value={text ?? JSON.stringify(value ?? {}, null, 2)}
-        onChange={handleChange1}
+        onChange={handleDraftChange}
       />
       <div className="flex items-center gap-2">
         <Button
@@ -45,12 +49,14 @@ export const JsonField = ({
           size="sm"
           type="button"
           variant="outline"
-          onClick={handleClick2}
+          onClick={handleCommit}
         >
-          应用 JSON
+          {t("executionUi.applyJson")}
         </Button>
         {text !== null && (
-          <span className="text-xs text-muted-foreground">应用后才会随表单保存</span>
+          <span className="text-xs text-muted-foreground">
+            {t("executionUi.applyChangesBeforeSavingThisForm")}
+          </span>
         )}
       </div>
       {error && (

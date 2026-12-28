@@ -65,22 +65,23 @@
     "passwordMin": "密码至少需要 8 个字符"
   },
   "nav": {
+    "localUser": "本地用户",
+    "home": "首页",
     "dashboard": "仪表盘",
     "canvas": "画布",
     "pipelines": "流水线",
     "components": "组件",
-    "jobs": "任务",
+    "jobs": "运行记录",
     "distillations": "蒸馏",
-    "projects": "项目",
-    "allProjects": "所有项目",
-    "selectProject": "选择项目",
-    "newProject": "新建项目",
-    "newProjectDescription": "创建项目以组织流水线。",
-    "projectName": "项目名称",
-    "projectNameRequired": "请输入项目名称",
-    "createProjectFailed": "无法创建项目",
+    "workspaces": "工作区",
+    "selectWorkspace": "选择工作区",
+    "newWorkspace": "新建工作区",
+    "newWorkspaceDescription": "创建工作区以组织流水线。",
+    "workspaceName": "工作区名称",
+    "workspaceNameRequired": "请输入工作区名称",
+    "createWorkspaceFailed": "无法创建工作区",
     "objects": "对象",
-    "operations": "操作集",
+    "operations": "操作库",
     "skills": "技能",
     "rules": "规则",
     "bestPractices": "最佳实践",
@@ -110,19 +111,22 @@
       "agents": "智能体",
       "components": "组件",
       "connectors": "连接器",
-      "jobs": "工单",
+      "jobs": "运行记录",
       "localAgents": "本地智能体",
       "nodes": "节点",
       "pipelines": "流水线",
       "skills": "技能",
       "usage": "用量"
-    }
+    },
+    "defaultWorkspace": "默认工作区"
   },
   "schedule": {
+    "reviewInputs": "请在画布确认输入并审批运行，定时任务参数不会自动带入。",
+    "runInCanvas": "去画布运行",
     "title": "定时任务",
     "subtitle": "按计划自动运行流水线",
     "emptyTitle": "还没有定时任务",
-    "emptyDescription": "点击右上角「新建 Routine」,选择一条 Pipeline 并设置执行周期。",
+    "emptyDescription": "点击右上角「新建定时任务」，选择一条流水线并设置执行周期。",
     "runNow": "立即运行",
     "enabled": "已启用",
     "disabled": "已停用"
@@ -131,7 +135,7 @@
     "title": "对话",
     "subtitle": "与智能体的历史对话",
     "emptyTitle": "还没有对话",
-    "emptyDescription": "在画布或首页与智能体对话后,记录会出现在这里。",
+    "emptyDescription": "在画布或首页与智能体对话后，记录会出现在这里。",
     "clearAll": "清空全部",
     "clearAllConfirm": "再点一次确认清空",
     "messageCount": "{{count}} 条消息"
@@ -153,8 +157,17 @@
     "noHandshake": "由工作区直接管理",
     "empty": "没有找到连接器",
     "emptyHint": "添加连接器，让本地 Agent 可以访问外部工具和系统。",
-    "filters": { "all": "全部", "connected": "已连接", "needs_setup": "待配置", "mcp": "通过 MCP" },
-    "status": { "connected": "已连接", "needs_setup": "待配置", "error": "错误" }
+    "filters": {
+      "all": "全部",
+      "connected": "已连接",
+      "needs_setup": "待配置",
+      "mcp": "通过 MCP"
+    },
+    "status": {
+      "connected": "已连接",
+      "needs_setup": "待配置",
+      "error": "错误"
+    }
   },
   "localAgents": {
     "title": "本地 Agent",
@@ -185,7 +198,7 @@
     "detected": "已同步 {{count}} / {{total}} 个受支持的本地 Agent。"
   },
   "agentExecutionPicker": {
-    "label": "选择本地 Agent 与模型",
+    "label": "选择本地智能体与模型",
     "loading": "正在加载本地 Agent",
     "configure": "配置本地 Agent",
     "localCli": "本地 CLI",
@@ -213,7 +226,7 @@
   },
   "usage": {
     "title": "用量",
-    "subtitle": "查看项目 Token 用量，并按运行、Pipeline 和本地 Agent 拆分。",
+    "subtitle": "查看工作区 Token 用量，并按运行、Pipeline 和本地 Agent 拆分。",
     "totalTokens": "Token 总量",
     "runs": "运行次数",
     "avgTokens": "平均每次",
@@ -291,7 +304,7 @@
   },
   "home": {
     "heading": "今天想让 Ordine 自动化什么？",
-    "description": "描述目标、输入和期望产物。本地 Agent 会先与你确认方案，再直接生成可运行的 Pipeline。",
+    "description": "描述目标、输入和期望产物。本地智能体会先与你确认方案，再生成可运行的流水线。",
     "agentReady": "本地 Agent 已就绪",
     "agentConfigured": "本地 Agent 已配置",
     "selectLocalAgent": "选择本地 Agent",
@@ -303,9 +316,9 @@
     "proposalHint": "确认这份方案后，Agent 会创建 Pipeline 并接入现有 Canvas。",
     "proposalSchedule": "定时：{{cronExpression}}",
     "suggestions": {
-      "build": "创建一个 Pipeline",
+      "build": "创建一条流水线",
       "buildDescription": "从目标和输入开始搭建完整流程",
-      "buildPrompt": "帮我创建一个 Pipeline：",
+      "buildPrompt": "帮我创建一条流水线：",
       "organize": "整理重复工作",
       "organizeDescription": "把一组手动步骤变成可复用流程",
       "organizePrompt": "把下面这组重复工作整理成 Pipeline：",
@@ -316,7 +329,7 @@
   },
   "jobs": {
     "eyebrow": "监控",
-    "title": "工单",
+    "title": "运行记录",
     "running": "运行中",
     "queued": "排队中",
     "done": "已完成",
@@ -343,7 +356,6 @@
     "noLogs": "暂无日志",
     "status": "状态",
     "statusQueued": "排队中",
-    "statusRunning": "运行中",
     "statusPaused": "已暂停",
     "statusDone": "完成",
     "statusFailed": "失败",
@@ -383,21 +395,23 @@
       "ranLegend": "已运行",
       "schedule": "排程",
       "scheduledLegend": "已排期",
+      "weekOffset": "{{offset}} 周",
       "thisWeek": "本周",
       "today": "今天"
     },
     "drawer": {
+      "requestId": "请求编号",
       "close": "关闭",
-      "noSteps": "该工单没有 Pipeline 快照。",
+      "noSteps": "本次运行没有流水线快照。",
       "noTrace": "暂无日志。",
-      "openCanvas": "在画布中打开 Pipeline",
+      "openCanvas": "在画布中打开",
       "runtime_one": "运行时 · {{count}} 步",
       "runtime_other": "运行时 · {{count}} 步",
-      "title": "工单详情",
+      "title": "运行详情",
       "trace": "日志"
     },
     "emptyBody": "发起一次运行，或调整当前筛选。",
-    "emptyTitle": "还没有工单",
+    "emptyTitle": "还没有运行记录",
     "hasRoutine": "已有 Routine",
     "closePipelinePicker": "关闭 Pipeline 选择器",
     "filters": {
@@ -407,9 +421,9 @@
       "running": "运行中",
       "waiting": "等待处理"
     },
-    "newRoutine": "新建 Routine",
+    "newRoutine": "新建定时任务",
     "newRun": "新建运行",
-    "noMatchTitle": "没有匹配的工单",
+    "noMatchTitle": "没有匹配的运行记录",
     "noPipelines": "还没有 Pipeline",
     "pickPipeline": "为哪条 Pipeline 排程？",
     "scheduleEditor": {
@@ -458,9 +472,8 @@
         "manual": "手动"
       }
     },
-    "searchPlaceholder": "搜索工单…",
-    "statusPaused": "已暂停",
-    "subtitle": "并发工单控制台。指挥机群 — 暂停、重跑、随时介入。执行细节在画布上看。",
+    "searchPlaceholder": "搜索运行记录…",
+    "subtitle": "查看每次运行的步骤、状态和交付文件。",
     "summary": "{{running}} 运行中 · {{queued}} 排队 · {{waiting}} 等待你 · {{failed}} 失败",
     "table": {
       "actionFailed": "操作失败",
@@ -484,7 +497,7 @@
         "actions": "操作",
         "cost": "花费",
         "duration": "耗时",
-        "job": "工单",
+        "job": "运行记录",
         "started": "开始",
         "status": "状态",
         "tokens": "Tokens"
@@ -562,13 +575,13 @@
     "refinementStatusFailed": "失败"
   },
   "operations": {
-    "title": "操作集",
+    "title": "操作库",
     "subtitle": "供 Pipeline 与 Agent 复用的可执行能力。",
-    "createNew": "新建 Operation",
-    "noOperations": "还没有任何 Operation",
-    "searchPlaceholder": "搜索 Operations...",
+    "createNew": "新建操作",
+    "noOperations": "还没有操作",
+    "searchPlaceholder": "搜索操作…",
     "nameLabel": "名称 *",
-    "descriptionLabel": "描述",
+    "descriptionLabel": "操作目标",
     "categoryLabel": "分类",
     "acceptedObjectTypes": "可应用的对象类型",
     "executorType": "执行方式",
@@ -639,7 +652,7 @@
     "sortDateAsc": "最旧先",
     "sortCategoryAsc": "分类 A → Z",
     "count": "个",
-    "descriptionPlaceholder": "简单描述这个操作做什么",
+    "descriptionPlaceholder": "描述要完成的任务和验收标准",
     "promptPlaceholder": "你是一个代码审查专家，请分析以下代码...",
     "applicableObjects": "适用对象",
     "systemPrompt": "系统提示词",
@@ -660,21 +673,21 @@
   "pipelines": {
     "title": "流水线",
     "subtitle": "可复用的生产流水线，把稳定运行沉淀为可重复执行的 Pipeline Skill。",
-    "createNew": "新建 Pipeline",
-    "noPipelines": "还没有任何 Pipeline",
+    "createNew": "新建流水线",
+    "noPipelines": "还没有流水线",
     "noNodes": "暂无节点",
     "nodeCount": "个节点",
-    "pipelineNotFound": "Pipeline 不存在",
-    "back": "返回 Pipelines",
-    "openInCanvas": "在 Canvas 中打开",
-    "newPipelineDescription": "在 Canvas 中配置此 Pipeline 的节点和连接。",
+    "pipelineNotFound": "流水线不存在",
+    "back": "返回流水线",
+    "openInCanvas": "在画布中打开",
+    "newPipelineDescription": "在画布中配置流水线的节点和连接。",
     "backToList": "返回列表",
-    "editInCanvas": "在 Canvas 中编辑",
-    "preview": "Pipeline 预览",
+    "editInCanvas": "在画布中编辑",
+    "preview": "流水线预览",
     "fullscreenEdit": "全屏编辑 →",
-    "clickToOpenInCanvas": "点击在 Canvas 中打开",
+    "clickToOpenInCanvas": "点击在画布中打开",
     "noStepsYet": "还没有操作步骤",
-    "clickToAdd": "点击此处在 Canvas 中添加",
+    "clickToAdd": "点击此处在画布中添加",
     "runPipeline": "执行流水线",
     "inputPathOptional": "/path/to/your/file-or-folder (可选)",
     "running": "执行中…",
@@ -684,7 +697,7 @@
     "failedStatus": "执行失败",
     "nodeList": "节点列表",
     "noDescription": "暂无描述",
-    "openPipeline": "在 Canvas 中打开 {{name}}",
+    "openPipeline": "在画布中打开 {{name}}",
     "deletePipeline": "删除 {{name}}",
     "schedulePipeline": "为 {{name}} 设置排程",
     "viewDetails": "查看 {{name}} 详情",
@@ -718,8 +731,15 @@
       "github-project": "GitHub",
       "output-local-path": "本地输出",
       "output-project-path": "项目输出",
-      "condition": "条件"
-    }
+      "condition": "条件",
+      "prompt": "提示词",
+      "input": "输入",
+      "output": "输出",
+      "skill": "技能"
+    },
+    "searchPlaceholder": "搜索流水线…",
+    "emptyDescription": "新建流水线，或调整搜索和筛选条件。",
+    "creationFailed": "创建流水线失败"
   },
   "pipelineAgentErrors": {
     "agentFailed": "所选本地 Agent 未能完成请求，请检查其登录、额度或模型配置后重试。",
@@ -731,7 +751,7 @@
     "attachmentUploadFailed": "附件上传失败，请检查存储访问后重试。",
     "cancelled": "请求已取消。",
     "invalidStructure": "Agent 未能生成有效的 Pipeline，请修改方案后重试。",
-    "runtimeNotFound": "请先连接并选择本地 Agent，再规划或运行这个 Pipeline。",
+    "runtimeNotFound": "请先连接并选择本地智能体，再规划或运行这条流水线。",
     "proposalConflict": "方案状态已变化，请刷新对话后重试。",
     "sessionNotFound": "该对话已不存在，请开始新对话。",
     "stateConflict": "对话状态已变化，请刷新后重试。",
@@ -790,6 +810,10 @@
     "runStartFailed": "Pipeline 启动失败",
     "runStopFailed": "停止 Pipeline 失败",
     "runStopped": "Pipeline 已停止",
+    "runDetails": "运行详情",
+    "awaitingApproval": "等待确认",
+    "checkingSubmission": "确认提交结果…",
+    "loadingResults": "正在读取交付结果…",
     "stopRun": "停止运行",
     "stoppingRun": "正在停止",
     "runSubmitted": "Pipeline 已提交",
@@ -839,6 +863,7 @@
       "expanded": "展开卡片"
     },
     "componentPanel": {
+      "hint": "点击将组件放在画布中央，也可以直接拖入。",
       "searchLabel": "搜索组件",
       "searchPlaceholder": "搜索组件...",
       "categoryAriaLabel": "{{label}} 分类",
@@ -846,7 +871,7 @@
       "newCustomOperation": "新建自定义 Operation",
       "categories": {
         "input": "输入对象",
-        "operations": "工序",
+        "operations": "操作",
         "compound": "复合节点",
         "skills": "技能",
         "output": "输出"
@@ -1155,6 +1180,13 @@
       "empty": "暂无 LLM 输出内容"
     },
     "runConsole": {
+      "history": "历史记录",
+      "latest": "最近一次执行 · 已发布版本 {{revision}}",
+      "empty": "暂无运行记录",
+      "historyError": "无法读取运行记录，请稍后重试。",
+      "correct": "请修正定义后重新运行。",
+      "saving": "正在保存并检查 Pipeline…",
+      "submitting": "正在提交运行请求…",
       "title": "控制台",
       "logs": "{{count}} 条日志",
       "loading": "加载中...",
@@ -1401,6 +1433,7 @@
     "title": "设置",
     "subtitle": "配置工作区默认项、自主性、通知与本地开发环境。",
     "language": "语言",
+    "storageFailed": "设置未保存，请检查本地存储权限和剩余空间。",
     "selectLanguage": "选择语言",
     "timezone": "时区",
     "general": {
@@ -1438,8 +1471,8 @@
       "advanced": "高级",
       "autonomy": "自主性",
       "defaults": "默认项",
-      "project": "项目",
-      "pages": "页面"
+      "pages": "页面",
+      "workspace": "工作区"
     },
     "saveChanges": "保存更改",
     "saved": "已保存 ✓",
@@ -1567,7 +1600,7 @@
       "waiting": "等待你处理",
       "waitingHint": "运行暂停等待签核或回答问题。"
     },
-    "project": {
+    "workspace": {
       "clearCancel": "取消",
       "clearConfirm": "确认清除",
       "clearConfirmBody": "将删除所有流水线下保存的 Agent 对话线程。Pipelines、算子与运行记录均保留。",
@@ -1576,15 +1609,15 @@
       "clearFailed": "清除失败",
       "clearHistory": "清除对话历史",
       "clearHistoryHint": "删除已保存的 Agent 对话线程，Pipelines 保留。",
-      "description": "编辑侧栏当前选中项目的名称与描述。",
+      "description": "编辑侧栏当前选中工作区的名称与描述。",
       "descriptionLabel": "描述",
       "descriptionPlaceholder": "这个工作区是做什么的…",
-      "empty": "还没有选中项目 — 先在侧栏创建一个。",
-      "name": "项目名称",
-      "save": "保存项目",
+      "empty": "还没有选中工作区 — 先在侧栏创建一个。",
+      "name": "工作区名称",
+      "save": "保存工作区",
       "saveFailed": "保存失败",
-      "saved": "项目已保存",
-      "title": "项目"
+      "saved": "工作区已保存",
+      "title": "工作区"
     }
   },
   "runtimes": {
@@ -1872,7 +1905,7 @@
           "run": "运行",
           "startFailed": "运行启动失败",
           "started": "已开始运行",
-          "startedDescription": "工单 {{jobId}} 运行中",
+          "startedDescription": "运行记录 {{jobId}} 运行中",
           "stop": "停止",
           "stopFailed": "停止运行失败",
           "stopped": "已停止运行"
@@ -1919,7 +1952,7 @@
           "groups": {
             "compound": "复合节点",
             "inputObjects": "输入对象",
-            "operations": "工序",
+            "operations": "操作",
             "output": "输出"
           },
           "hint": "点击放置到画布中心，或直接拖入。",
@@ -2088,7 +2121,7 @@
           "annotationsWith": "画布批注 · {{count}}",
           "memory": "记忆摘要",
           "nodeRuntime": "节点运行时",
-          "project": "项目信息",
+          "pipeline": "流水线信息",
           "runState": "运行状态",
           "selection": "选区",
           "selectionWith": "选区 · {{refs}}",
@@ -2436,7 +2469,7 @@
     },
     "composer": {
       "label": "给 ORDINE Agent 发送消息",
-      "placeholder": "例如：检查当前项目，并逐步创建一条 Pipeline…",
+      "placeholder": "例如：检查当前工作区，创建一条流水线…",
       "shortcut": "Ctrl/⌘ + Enter 发送",
       "send": "发送",
       "stop": "停止"
@@ -2455,17 +2488,38 @@
       "reject": "拒绝"
     },
     "context": {
-      "project": "项目 {{id}}",
       "pipeline": "Pipeline {{id}}",
       "resource": "{{type}} {{id}}",
       "nodes": "已选择 {{count}} 个节点",
       "remove": "从本轮消息中移除 {{label}}",
-      "restore": "恢复上下文"
+      "restore": "恢复上下文",
+      "workspace": "工作区 {{id}}"
     }
   },
   "time": {
     "daysAgo": "{{days}} 天前",
     "hoursAgo": "{{hours}} 小时前",
     "minutesAgo": "{{minutes}} 分钟前"
+  },
+  "operationSessions": {
+    "reply": "查看智能体回复",
+    "usage": "用量 · 输入 {{inputTokens}} 词元 · 输出 {{outputTokens}} 词元",
+    "nativeSession": "原生会话",
+    "verify": "解释器校验",
+    "process": "脚本进程",
+    "title": "步骤会话",
+    "iteration": "第 {{count}} 轮",
+    "attempt": "第 {{count}} 次尝试",
+    "inputs": "输入",
+    "outputs": "输出",
+    "artifacts": "交付物",
+    "duration": "耗时",
+    "agent": "智能体",
+    "script": "脚本",
+    "builtin": "内置操作",
+    "openOperation": "查看操作",
+    "skipped": "已跳过",
+    "purpose": "操作目标",
+    "requiredOutputs": "必需输出"
   }
 }

@@ -201,6 +201,15 @@ describe("CanvasInner", () => {
     expect(screen.queryByTestId("canvas-work-panel-resizer")).not.toBeInTheDocument();
   });
 
+  it("allows closing the overlaid panel without a resize gesture", async () => {
+    const user = userEvent.setup();
+    render(<CanvasInner />, { wrapper });
+    await user.click(screen.getByTestId("canvas-v2-agent-reopen"));
+    await user.click(screen.getByTestId("canvas-agent-panel-close"));
+    expect(screen.queryByTestId("canvas-agent-panel-shell")).not.toBeInTheDocument();
+    expect(screen.getByTestId("canvas-v2-agent-reopen")).toBeInTheDocument();
+  });
+
   it("opens the AgentPanel as a resizable right-hand sibling", async () => {
     const user = userEvent.setup();
     render(<CanvasInner />, { wrapper });

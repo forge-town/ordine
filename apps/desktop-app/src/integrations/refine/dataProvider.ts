@@ -25,7 +25,7 @@ const RESOURCE_PATH: Record<string, string> = {
   operations: "operations",
   pipelineAssets: "pipeline-assets",
   pipelines: "pipelines",
-  projects: "projects",
+  workspaces: "workspaces",
   routines: "routines",
   jobs: "jobs",
   githubProjects: "github-projects",
@@ -242,6 +242,8 @@ export const createDesktopAuthoringDataProvider = (options: {
   };
 
   const LIST_FILTERS: Partial<Record<string, string[]>> = {
+    operations: ["workspaceId"],
+    pipelines: ["workspaceId"],
     conversationMessages: ["pipelineId", "limit"],
     filesystem: ["path"],
     pipelineAssets: ["pipelineId"],

@@ -1,3 +1,4 @@
+import { sessionStore } from "@repo/ui/lib/browserStorage";
 import { Result } from "neverthrow";
 import type { AgentExecutionChoice } from "@repo/schemas";
 
@@ -5,6 +6,7 @@ const PENDING_PIPELINE_PROMPT_KEY = "ordine.pendingPipelinePrompt";
 
 export interface PendingPipelinePrompt {
   prompt: string;
+  pipelineId?: string;
   runtimeId?: string;
   model?: string;
   reasoningEffort?: string;
@@ -14,65 +16,57 @@ export interface PendingPipelinePrompt {
 
 /**
  * 首页首条消息跳转画布前，把 prompt/runtime 暂存到 sessionStorage；
- * AgentPanel 在已保存的 Pipeline 画布挂载后取出并自动首发。
+ * 仅目标画布可消费该消息，避免页面初始化期间交给上一张画布。
  * 一次性语义:take 即删。
  */
-export const hasPendingPipelinePrompt = (): boolean =>
-  globalThis.sessionStorage !== undefined &&
-  globalThis.sessionStorage.getItem(PENDING_PIPELINE_PROMPT_KEY) !== null;
+// Keep a single tab-local handoff during SPA navigation when storage is denied.
+const pending: { value: string | null } = { value: null };
+const readPending = () => pending.value ?? sessionStore.getItem(PENDING_PIPELINE_PROMPT_KEY);
+export const hasPendingPipelinePrompt = (): boolean => readPending() !== null;
 
 export const savePendingPipelinePrompt = (
   prompt: string,
   executionChoice?: AgentExecutionChoice | null,
+  pipelineId?: string,
 ) => {
-  if (globalThis.sessionStorage === undefined) {
-    return;
-  }
-
-  globalThis.sessionStorage.setItem(
-    PENDING_PIPELINE_PROMPT_KEY,
-    JSON.stringify({
-      prompt,
-      ...(executionChoice
-        ? {
-            runtimeId: executionChoice.runtimeConfigId,
-            ...(executionChoice.model ? { model: executionChoice.model } : {}),
-            ...(executionChoice.reasoningEffort
-              ? { reasoningEffort: executionChoice.reasoningEffort }
-              : {}),
-            ...(executionChoice.speed ? { speed: executionChoice.speed } : {}),
-            ...(executionChoice.firstOutputTimeoutSeconds === undefined
-              ? {}
-              : { firstOutputTimeoutSeconds: executionChoice.firstOutputTimeoutSeconds }),
-          }
-        : {}),
-    } satisfies PendingPipelinePrompt),
-  );
+  if (typeof document === "undefined") return;
+  const value = JSON.stringify({
+    prompt,
+    pipelineId,
+    ...(executionChoice
+      ? {
+          runtimeId: executionChoice.runtimeConfigId,
+          ...(executionChoice.model ? { model: executionChoice.model } : {}),
+          ...(executionChoice.reasoningEffort
+            ? { reasoningEffort: executionChoice.reasoningEffort }
+            : {}),
+          ...(executionChoice.speed ? { speed: executionChoice.speed } : {}),
+          ...(executionChoice.firstOutputTimeoutSeconds === undefined
+            ? {}
+            : { firstOutputTimeoutSeconds: executionChoice.firstOutputTimeoutSeconds }),
+        }
+      : {}),
+  } satisfies PendingPipelinePrompt);
+  pending.value = sessionStore.setItem(PENDING_PIPELINE_PROMPT_KEY, value) ? null : value;
+  if (pending.value) sessionStore.removeItem(PENDING_PIPELINE_PROMPT_KEY);
 };
 
-export const takePendingPipelinePrompt = (): PendingPipelinePrompt | null => {
-  if (globalThis.sessionStorage === undefined) {
-    return null;
-  }
-
-  const stored = globalThis.sessionStorage.getItem(PENDING_PIPELINE_PROMPT_KEY);
-  globalThis.sessionStorage.removeItem(PENDING_PIPELINE_PROMPT_KEY);
-
-  if (!stored) {
-    return null;
-  }
+export const takePendingPipelinePrompt = (
+  pipelineId?: string | null,
+): PendingPipelinePrompt | null => {
+  const stored = readPending();
+  if (!stored) return null;
 
   const parsedResult = Result.fromThrowable(
-    (value: string) => JSON.parse(value) as Partial<PendingPipelinePrompt>,
+    (value: string) => JSON.parse(value) as Partial<PendingPipelinePrompt> | null,
     () => undefined,
   )(stored);
-
-  if (parsedResult.isErr()) {
-    // Backward compatibility for prompts saved by COD-345 before the runtime was included.
-    return { prompt: stored };
-  }
-
-  const parsed = parsedResult.value;
+  // Older versions stored raw text, then JSON without a pipeline identifier.
+  const parsed = parsedResult.isOk() ? parsedResult.value : { prompt: stored };
+  if (parsed?.pipelineId && parsed.pipelineId !== pipelineId) return null;
+  if (!pending.value && !sessionStore.removeItem(PENDING_PIPELINE_PROMPT_KEY)) return null;
+  pending.value = null;
+  if (!parsed) return null;
   if (typeof parsed.prompt === "string" && parsed.prompt.trim().length > 0) {
     return {
       prompt: parsed.prompt,

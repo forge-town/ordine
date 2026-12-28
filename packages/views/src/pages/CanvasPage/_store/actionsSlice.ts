@@ -1,3 +1,4 @@
+import { activeWorkspaceId } from "../../../hooks/useWorkspace";
 import { sortParentBeforeChildren, type PipelineEdge, type PipelineNode } from "./canvasSlice";
 import type { CanvasPageStoreSlice } from "./canvasPageStore";
 import {
@@ -557,7 +558,7 @@ export const createActionsSlice = (
 
         const createResult = await getCanvasDataProvider().create!<Operation>({
           resource: ResourceName.operations,
-          variables: makeSkillBackedOperation(skill),
+          variables: { ...makeSkillBackedOperation(skill), workspaceId: activeWorkspaceId() },
         });
 
         return createResult.data;

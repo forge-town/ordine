@@ -36,6 +36,11 @@ export const ProposalCard = ({
 }: ProposalCardProps) => {
   const { t } = useTranslation();
 
+  const handleAskFix = onAskFix;
+  const handleApply = onApply;
+  const handleRevise = onRevise;
+  const handleReject = onReject;
+
   return (
     <div className="space-y-2" data-testid="agent-proposal">
       <div className="text-[12px] leading-relaxed text-foreground/90">
@@ -58,7 +63,7 @@ export const ProposalCard = ({
             disabled={disabled}
             size="sm"
             variant="outline"
-            onClick={onAskFix}
+            onClick={handleAskFix}
           >
             {t("canvas.agentPanel.proposalDetails.askFix")}
           </Button>
@@ -68,7 +73,7 @@ export const ProposalCard = ({
           data-testid="agent-proposal-apply"
           disabled={disabled || applyDisabled || Boolean(onAskFix)}
           size="sm"
-          onClick={onApply}
+          onClick={handleApply}
         >
           {t("canvas.agentPanel.apply")}
         </Button>
@@ -78,7 +83,7 @@ export const ProposalCard = ({
           disabled={disabled}
           size="sm"
           variant="outline"
-          onClick={onRevise}
+          onClick={handleRevise}
         >
           {t("canvas.agentPanel.revise")}
         </Button>
@@ -88,7 +93,7 @@ export const ProposalCard = ({
           disabled={disabled}
           size="sm"
           variant="ghost"
-          onClick={onReject}
+          onClick={handleReject}
         >
           {t("canvas.agentPanel.discard")}
         </Button>

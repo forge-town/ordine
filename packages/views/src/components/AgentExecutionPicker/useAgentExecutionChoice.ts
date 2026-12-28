@@ -20,12 +20,14 @@ import {
 import { getAgentRuntimeCatalogData } from "./agentRuntimeCatalogData";
 
 interface UseAgentExecutionChoiceOptions {
+  allowedRuntimeIds?: readonly string[];
   requestedRuntimeConfigId?: string | null;
   scope?: "session" | "run";
   runScopeId?: string | null;
 }
 
 export const useAgentExecutionChoice = ({
+  allowedRuntimeIds,
   requestedRuntimeConfigId,
   scope = "session",
   runScopeId = null,
@@ -52,7 +54,17 @@ export const useAgentExecutionChoice = ({
     [catalogResult?.data],
   );
   const hasLiveCatalog = catalogResult?.data !== undefined;
-  const catalog = hasLiveCatalog ? liveCatalog : cachedCatalog;
+  const availableCatalog = hasLiveCatalog ? liveCatalog : cachedCatalog;
+  const catalog = useMemo(
+    () =>
+      allowedRuntimeIds === undefined
+        ? availableCatalog
+        : availableCatalog.filter(
+            (entry) =>
+              entry.runtimeConfigId !== null && allowedRuntimeIds.includes(entry.runtimeConfigId),
+          ),
+    [availableCatalog, allowedRuntimeIds],
+  );
   useEffect(() => {
     if (hasLiveCatalog) writeAgentRuntimeCatalogCache(liveCatalog);
   }, [hasLiveCatalog, liveCatalog]);

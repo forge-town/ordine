@@ -18,6 +18,7 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
     migrationsDirectory: join(dirname(dirname(config.migrationPath)), "migrations-authoring"),
   });
   if (initialized.isErr()) throw initialized.error;
+  const tokenFile = await readFile(agentTokenFile, "utf8");
   Object.assign(process.env, {
     DATABASE_URL: config.databaseUrl,
     ORDINE_AUTHORING_SCHEMA: schema,
@@ -26,14 +27,20 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
     ORDINE_DESKTOP_ALLOWED_ORIGINS: JSON.stringify(config.allowedOrigins),
     ORDINE_EXECUTION_API_TARGET: `http://127.0.0.1:${port}`,
     ORDINE_EXECUTION_AGENT_TOKEN_FILE: agentTokenFile,
-    ORDINE_AGENT_API_TOKEN: (await readFile(agentTokenFile, "utf8")).trim(),
+    ORDINE_AGENT_API_TOKEN: tokenFile.trim(),
     ORDINE_DATA_DIR: join(config.dataDirectory, "authoring"),
     PORT: String(port),
   });
   // Import only after selecting the private metadata schema; execution never uses this global DB.
   const { closeAuthoringConnection } = await import("@repo/db");
   const modules = await ResultAsync.fromPromise(
-    Promise.all([import("./app"), import("./services")]),
+    Promise.all([import("./app"), import("./services"), import("./routes/agentRuntimes")]).then(
+      async ([application, services, runtimes]) => {
+        await runtimes.initializeLocalRuntimes();
+
+        return [application, services] as const;
+      },
+    ),
     (error) => error,
   );
   if (modules.isErr()) {

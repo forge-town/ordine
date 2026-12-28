@@ -278,12 +278,14 @@ export const CanvasFlow = ({ viewportRef }: CanvasFlowProps) => {
     );
   };
 
+  const handleDragOver = isAgentStructureLocked ? undefined : handleComponentDragOver;
+
   return (
     <div
       ref={viewportRef}
       className="canvas-container h-full w-full"
       data-testid="canvas-flow-viewport"
-      onDragOver={isAgentStructureLocked ? undefined : handleComponentDragOver}
+      onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
       <ReactFlow

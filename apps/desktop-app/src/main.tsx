@@ -6,6 +6,10 @@ import "./plugins/init";
 import "./lib/i18n";
 import "./styles.css";
 
+if (navigator.userAgent.includes("Macintosh")) {
+  document.documentElement.dataset.titlebar = "overlay";
+}
+
 const rootElement = document.querySelector("#root");
 if (rootElement) {
   createRoot(rootElement).render(

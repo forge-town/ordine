@@ -4,6 +4,7 @@ const formatDurationMs = (durationMs: number): string => {
   const seconds = Math.max(0, durationMs) / 1000;
   if (seconds < 60) return `${seconds.toFixed(1)}s`;
   const minutes = Math.floor(seconds / 60);
+
   return `${minutes}m ${Math.floor(seconds % 60)}s`;
 };
 

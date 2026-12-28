@@ -51,12 +51,17 @@ export const CanvasToolbar = () => {
     : t("canvas.enableInteractivity");
   const InteractivityIcon = isCanvasInteractive ? Unlock : Lock;
 
+  const handleSelectTool = () => setCanvasTool("select");
+  const handleHandTool = () => setCanvasTool("hand");
+
   return (
     <div
       className="pointer-events-auto absolute bottom-4 right-4 z-20 flex items-center gap-0.5 rounded-full bg-surface p-1 shadow-pill ring-1 ring-border"
       data-testid="canvas-v2-toolbar"
     >
-      <button
+      <Button
+        unstyled
+        aria-pressed={canvasTool === "select"}
         className={cn(
           "rounded-full p-1.5 transition-colors",
           canvasTool === "select"
@@ -64,14 +69,15 @@ export const CanvasToolbar = () => {
             : "text-muted-foreground hover:bg-accent/60",
         )}
         data-testid="canvas-v2-tool-select"
-        aria-pressed={canvasTool === "select"}
         title={t("canvas.selectTool")}
         type="button"
-        onClick={() => setCanvasTool("select")}
+        onClick={handleSelectTool}
       >
         <MousePointer2 className="size-3.5" />
-      </button>
-      <button
+      </Button>
+      <Button
+        unstyled
+        aria-pressed={canvasTool === "hand"}
         className={cn(
           "rounded-full p-1.5 transition-colors",
           canvasTool === "hand"
@@ -79,15 +85,15 @@ export const CanvasToolbar = () => {
             : "text-muted-foreground hover:bg-accent/60",
         )}
         data-testid="canvas-v2-tool-hand"
-        aria-pressed={canvasTool === "hand"}
         title={t("canvas.handTool")}
         type="button"
-        onClick={() => setCanvasTool("hand")}
+        onClick={handleHandTool}
       >
         <Hand className="size-3.5" />
-      </button>
+      </Button>
       <div className="mx-0.5 h-4 w-px bg-border-strong" />
-      <button
+      <Button
+        unstyled
         className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
         data-testid="canvas-v2-zoom-out"
         title={t("canvas.zoomOut")}
@@ -95,8 +101,9 @@ export const CanvasToolbar = () => {
         onClick={handleZoomOut}
       >
         <Minus className="size-3.5" />
-      </button>
-      <button
+      </Button>
+      <Button
+        unstyled
         aria-label={t("canvas.fitView")}
         className="px-1 font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-foreground"
         data-testid="canvas-v2-zoom-reset"
@@ -105,8 +112,9 @@ export const CanvasToolbar = () => {
         onClick={handleFitView}
       >
         {Math.round(viewportZoom * 100)}%
-      </button>
-      <button
+      </Button>
+      <Button
+        unstyled
         className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
         data-testid="canvas-v2-zoom-in"
         title={t("canvas.zoomIn")}
@@ -114,7 +122,7 @@ export const CanvasToolbar = () => {
         onClick={handleZoomIn}
       >
         <Plus className="size-3.5" />
-      </button>
+      </Button>
 
       <DropdownMenu>
         <DropdownMenuTrigger

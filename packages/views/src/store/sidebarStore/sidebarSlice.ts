@@ -1,33 +1,24 @@
+import { DEFAULT_WORKSPACE_ID } from "@repo/schemas";
+import { browserStorage } from "@repo/ui/lib/browserStorage";
 import type { StateCreator } from "zustand";
 import { SidebarView, type SidebarViewType } from "./sidebarView";
 
 const isPipelinePathname = (pathname: string): boolean =>
   pathname.startsWith("/canvas") || pathname.startsWith("/pipelines");
 
-const CURRENT_PROJECT_STORAGE_KEY = "ordine.sidebar.currentProjectId";
+const CURRENT_WORKSPACE_STORAGE_KEY = "ordine.sidebar.currentWorkspaceId";
 
-const readStoredCurrentProjectId = (): string | null => {
-  if (globalThis.localStorage === undefined) return null;
-
-  return globalThis.localStorage.getItem(CURRENT_PROJECT_STORAGE_KEY);
-};
-
-const writeStoredCurrentProjectId = (value: string | null) => {
-  if (globalThis.localStorage === undefined) return;
-
-  if (value === null) {
-    globalThis.localStorage.removeItem?.(CURRENT_PROJECT_STORAGE_KEY);
-  } else {
-    globalThis.localStorage.setItem(CURRENT_PROJECT_STORAGE_KEY, value);
-  }
-};
+const readStoredCurrentWorkspaceId = () =>
+  browserStorage.getItem(CURRENT_WORKSPACE_STORAGE_KEY) || DEFAULT_WORKSPACE_ID;
+const writeStoredCurrentWorkspaceId = (value: string) =>
+  browserStorage.setItem(CURRENT_WORKSPACE_STORAGE_KEY, value);
 
 export interface SidebarSlice {
   view: SidebarViewType;
   searchOpen: boolean;
   newPipelineOpen: boolean;
   newPipelineWorkspaceVersion: number;
-  currentProjectId: string | null;
+  currentWorkspaceId: string;
 
   handleSidebarLocationChange: (pathname: string) => void;
   handleSearchDialogOpenChange: (open: boolean) => void;
@@ -35,9 +26,10 @@ export interface SidebarSlice {
   handleSidebarPipelineViewButtonClick: () => void;
   handleSearchButtonClick: () => void;
   handleNewPipelineButtonClick: () => void;
+  handleNewPipelineDialogOpenChange: (open: boolean) => void;
   handleNewPipelineWorkspaceReset: () => void;
-  setCurrentProjectId: (projectId: string | null) => void;
-  syncCurrentProjectId: (projectIds: string[]) => void;
+  setCurrentWorkspaceId: (workspaceId: string) => void;
+  syncCurrentWorkspaceId: (workspaceIds: string[]) => void;
 }
 
 export const createSidebarSlice: StateCreator<SidebarSlice> = (set, get) => ({
@@ -45,7 +37,7 @@ export const createSidebarSlice: StateCreator<SidebarSlice> = (set, get) => ({
   searchOpen: false,
   newPipelineOpen: false,
   newPipelineWorkspaceVersion: 0,
-  currentProjectId: readStoredCurrentProjectId(),
+  currentWorkspaceId: readStoredCurrentWorkspaceId(),
 
   handleSidebarLocationChange: (pathname) =>
     set({ view: isPipelinePathname(pathname) ? SidebarView.Pipeline : SidebarView.Main }),
@@ -54,17 +46,21 @@ export const createSidebarSlice: StateCreator<SidebarSlice> = (set, get) => ({
   handleSidebarPipelineViewButtonClick: () => set({ view: SidebarView.Pipeline }),
   handleSearchButtonClick: () => set({ searchOpen: true }),
   handleNewPipelineButtonClick: () => set({ newPipelineOpen: true }),
+  handleNewPipelineDialogOpenChange: (newPipelineOpen) => set({ newPipelineOpen }),
   handleNewPipelineWorkspaceReset: () =>
     set((state) => ({ newPipelineWorkspaceVersion: state.newPipelineWorkspaceVersion + 1 })),
-  setCurrentProjectId: (currentProjectId) => {
-    writeStoredCurrentProjectId(currentProjectId);
-    set({ currentProjectId });
+  setCurrentWorkspaceId: (currentWorkspaceId) => {
+    writeStoredCurrentWorkspaceId(currentWorkspaceId);
+    set((state) => ({
+      currentWorkspaceId,
+      searchOpen: false,
+      newPipelineOpen: false,
+      newPipelineWorkspaceVersion: state.newPipelineWorkspaceVersion + 1,
+    }));
   },
-  syncCurrentProjectId: (projectIds) => {
-    const currentProjectId = get().currentProjectId;
-    if (currentProjectId === null || projectIds.includes(currentProjectId)) return;
-
-    writeStoredCurrentProjectId(null);
-    set({ currentProjectId: null });
+  syncCurrentWorkspaceId: (workspaceIds) => {
+    const currentWorkspaceId = get().currentWorkspaceId;
+    if (workspaceIds.includes(currentWorkspaceId)) return;
+    get().setCurrentWorkspaceId(workspaceIds[0] ?? DEFAULT_WORKSPACE_ID);
   },
 });

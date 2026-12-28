@@ -1,3 +1,4 @@
+import { deferred } from "../../../test/deferred";
 import { render } from "../../../test/test-wrapper";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -516,15 +517,10 @@ describe("AgentPanel", () => {
   });
 
   it("blocks sending while an attachment upload is in flight", async () => {
-    let resolveUpload: (value: {
+    const upload = deferred<{
       attachment: { filename: string; id: string; parseStatus: string };
-    }) => void = () => undefined;
-    mockUploadAttachment.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveUpload = resolve;
-        }),
-    );
+    }>();
+    mockUploadAttachment.mockReturnValue(upload.promise);
     render(<AgentPanel />, { wrapper: wrapperWithState() });
 
     const uploadInput = screen.getByTestId("agent-composer-file-input");
@@ -537,19 +533,17 @@ describe("AgentPanel", () => {
     fireEvent.keyDown(messageInput, { key: "Enter" });
     expect(mockPlanSessionStream).not.toHaveBeenCalled();
 
-    resolveUpload({
+    upload.resolve({
       attachment: { filename: "brief.txt", id: "attachment-1", parseStatus: "parsed" },
     });
     await waitFor(() => expect(messageInput).toBeEnabled());
   });
 
   it("keeps send and upload controls disabled until history hydration completes", async () => {
-    let resolveHistory: (value: { data: never[]; total: number }) => void = () => undefined;
+    const history = deferred<{ data: never[]; total: number }>();
     mockGetList.mockImplementation(({ resource }: { resource: string }) => {
       if (resource === "conversationMessages") {
-        return new Promise<{ data: never[]; total: number }>((resolve) => {
-          resolveHistory = resolve;
-        });
+        return history.promise;
       }
 
       return Promise.resolve({
@@ -572,7 +566,7 @@ describe("AgentPanel", () => {
       screen.getByRole("button", { name: "workspace.agentBar.composer.attach" }),
     ).toBeDisabled();
 
-    resolveHistory({ data: [], total: 0 });
+    history.resolve({ data: [], total: 0 });
     await waitFor(() => {
       expect(screen.getByPlaceholderText("workspace.agentBar.composer.placeholder")).toBeEnabled();
       expect(

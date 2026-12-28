@@ -43,11 +43,6 @@ export type CanvasExecutionConversion =
     }
   | { success: false; diagnostics: CanvasExecutionDiagnostic[] };
 
-const SupportedInputSchema = InputPortSchema.strict().extend({
-  id: z.string().min(1),
-  kind: z.literal("prompt"),
-  accepts: z.union([z.tuple([z.literal("text/plain")]), z.tuple([z.literal("application/json")])]),
-});
 export const canvasOutputMimeTypes: Record<TemplateContentType, readonly string[]> = {
   text: ["text/plain"],
   json: ["application/json"],
@@ -57,6 +52,17 @@ export const canvasOutputMimeTypes: Record<TemplateContentType, readonly string[
   yaml: ["application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml"],
   xml: ["application/xml", "text/xml"],
 };
+const canvasInputMimeTypes = new Set(Object.values(canvasOutputMimeTypes).flat());
+const SupportedInputSchema = InputPortSchema.strict().extend({
+  id: z.string().min(1),
+  kind: z.literal("prompt"),
+  accepts: z.tuple([
+    z
+      .string()
+      .toLowerCase()
+      .refine((mime) => canvasInputMimeTypes.has(mime)),
+  ]),
+});
 const SupportedOutputSchema = OutputItemSchema.strict()
   .extend({
     id: z.string().min(1),
@@ -219,6 +225,17 @@ export const convertCanvasDraftToExecution = ({
       return;
     }
     const original = matches[0]!;
+    if (original.workspaceId !== pipeline.workspaceId) {
+      diagnostics.push({
+        code: "missing_operation",
+        message: "Operation is outside this workspace.",
+        path: ["pipeline", "nodes", nodeIndex, "data", "operationId"],
+        nodeId: node.id,
+        operationId,
+      });
+
+      return;
+    }
     const index = operations.indexOf(original);
     if (original.config.executor?.type === "script" && !original.config.executor.outputMode) {
       diagnostics.push({
@@ -376,6 +393,7 @@ export const convertCanvasDraftToExecution = ({
   });
   if (diagnostics.length > 0) return { success: false, diagnostics };
   const definition = PipelineDefinitionContentSchema.safeParse({
+    workspaceId: pipeline.workspaceId,
     name: pipeline.name,
     description: pipeline.description,
     sharedContext: pipeline.sharedContext,

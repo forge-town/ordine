@@ -26,17 +26,6 @@ vi.mock("@repo/logger", () => ({
 
 import { createRoutineSchedulerService } from "../../routineScheduler.service";
 
-const dueRoutine = {
-  id: "routine-1",
-  pipelineId: "pipe-1",
-  name: "Morning run",
-  cronExpression: "*/5 * * * *",
-  inputConfig: null,
-  enabled: true,
-  lastRunAt: null,
-  nextRunAt: new Date("2026-06-10T09:00:00.000Z"),
-};
-
 describe("createRoutineSchedulerService", () => {
   beforeEach(() => {
     vi.clearAllMocks();

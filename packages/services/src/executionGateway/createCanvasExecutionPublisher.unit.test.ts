@@ -77,10 +77,12 @@ describe("canvas execution publisher", () => {
   it("normalizes only a database null sourceSkillId and retains other unsupported fields for rejection", async () => {
     const test = fixture();
     Object.assign(test.authoring.operations[0]!, { sourceSkillId: null });
-    expect((await test.publisher.publish({ pipelineId: "pipeline" })).isOk()).toBe(true);
+    const publishResult = await test.publisher.publish({ pipelineId: "pipeline" });
+    expect(publishResult.isOk()).toBe(true);
     Object.assign(test.authoring.operations[0]!, { unknownExecutionPolicy: "must-not-disappear" });
     test.calls.splice(0);
-    expect((await test.publisher.publish({ pipelineId: "pipeline" })).isErr()).toBe(true);
+    const rejectedPublication = await test.publisher.publish({ pipelineId: "pipeline" });
+    expect(rejectedPublication.isErr()).toBe(true);
     expect(test.calls.some((call) => call.method === "PUT")).toBe(false);
   });
 
@@ -113,7 +115,8 @@ describe("canvas execution publisher", () => {
     expect(test.calls.filter((call) => call.method === "POST")).toHaveLength(1);
     expect(test.pipelines.get("pipeline")?.revision).toBe(1);
     test.authoring.pipeline.description = "Changed after submission";
-    expect((await test.publisher.prepare(input)).isOk()).toBe(true);
+    const prepareResult = await test.publisher.prepare(input);
+    expect(prepareResult.isOk()).toBe(true);
     expect(test.readPipeline).toHaveBeenCalledTimes(1);
     expect(test.pipelines.get("pipeline")?.revision).toBe(1);
   });
@@ -126,19 +129,24 @@ describe("canvas execution publisher", () => {
       return undefined;
     };
     const input = { pipelineId: "pipeline", requestId };
-    expect((await test.publisher.prepare(input)).isErr()).toBe(true);
+    const prepareResult = await test.publisher.prepare(input);
+    expect(prepareResult.isErr()).toBe(true);
     const firstBody = structuredClone(test.calls.find((call) => call.method === "POST")!.body);
     test.authoring.operations[0]!.config.executor!.command = "console.log('changed source')";
     test.hooks.before = undefined;
-    expect((await test.publisher.prepare(input)).isOk()).toBe(true);
+    const recoveredPreparation = await test.publisher.prepare(input);
+    expect(recoveredPreparation.isOk()).toBe(true);
     expect(test.readPipeline).toHaveBeenCalledTimes(1);
-    expect(test.calls.filter((call) => call.method === "POST").at(-1)!.body).toEqual(firstBody);
+    expect([...test.calls].reverse().find((call) => call.method === "POST")!.body).toEqual(
+      firstBody,
+    );
     expect(test.pipelines.get("pipeline")?.revision).toBe(1);
   });
 
   it("compares semantic content independently of JSON object key order", async () => {
     const test = fixture();
-    expect((await test.publisher.publish({ pipelineId: "pipeline" })).isOk()).toBe(true);
+    const publishResult = await test.publisher.publish({ pipelineId: "pipeline" });
+    expect(publishResult.isOk()).toBe(true);
     const writer = test.operations.get("output:report")!;
     if (writer.executor.kind !== "builtin") throw new Error("Expected a managed writer");
     writer.executor.config = Object.fromEntries(Object.entries(writer.executor.config).reverse());
@@ -147,7 +155,8 @@ describe("canvas execution publisher", () => {
       Object.entries(pipeline.editor.nodePositions).reverse(),
     );
     test.calls.splice(0);
-    expect((await test.publisher.publish({ pipelineId: "pipeline" })).isOk()).toBe(true);
+    const reorderedPublication = await test.publisher.publish({ pipelineId: "pipeline" });
+    expect(reorderedPublication.isOk()).toBe(true);
     expect(test.calls.some((call) => call.method === "PUT")).toBe(false);
     expect(test.pipelines.get("pipeline")?.revision).toBe(1);
   });
@@ -177,27 +186,26 @@ describe("canvas execution publisher", () => {
 
   it("rejects stale expected revision and implicit inputs before any write", async () => {
     const test = fixture();
-    expect(
-      (
-        await test.publisher.prepare({
-          pipelineId: "pipeline",
-          requestId,
-          inputPath: "/guess",
-        } as never)
-      ).isErr(),
-    ).toBe(true);
+    const prepareResult = await test.publisher.prepare({
+      pipelineId: "pipeline",
+      requestId,
+      inputPath: "/guess",
+    } as never);
+    expect(prepareResult.isErr()).toBe(true);
     expect(test.calls).toHaveLength(0);
-    expect(
-      (
-        await test.publisher.prepare({ pipelineId: "pipeline", requestId, expectedRevision: 9 })
-      ).isErr(),
-    ).toBe(true);
+    const staleRevision = await test.publisher.prepare({
+      pipelineId: "pipeline",
+      requestId,
+      expectedRevision: 9,
+    });
+    expect(staleRevision.isErr()).toBe(true);
     expect(test.calls.some((call) => call.method !== "GET")).toBe(false);
   });
 
   it("rejects changed explicit arguments for an already prepared requestId", async () => {
     const test = fixture();
-    expect((await test.publisher.prepare({ pipelineId: "pipeline", requestId })).isOk()).toBe(true);
+    const prepareResult = await test.publisher.prepare({ pipelineId: "pipeline", requestId });
+    expect(prepareResult.isOk()).toBe(true);
     const result = await test.publisher.prepare({
       pipelineId: "pipeline",
       requestId,

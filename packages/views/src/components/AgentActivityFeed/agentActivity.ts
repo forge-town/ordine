@@ -18,7 +18,7 @@ export type AgentActivityEntry = {
 };
 
 const MAX_ACTIVITY_ENTRIES = 80;
-const MAX_ACTIVITY_DETAIL_CHARS = 4_000;
+const MAX_ACTIVITY_DETAIL_CHARS = 4000;
 
 const stringifyDetail = (value: unknown): string | undefined => {
   if (value === undefined) return undefined;

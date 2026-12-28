@@ -1,3 +1,5 @@
+import { removePipelineNode } from "./removePipelineNode";
+import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
 import type { RuntimeNode } from "@repo/schemas";
@@ -8,12 +10,14 @@ import { ToggleField } from "./ToggleField";
 import { ExecutionOptionsEditor } from "./ExecutionOptionsEditor";
 import { ConditionEditor } from "./ConditionEditor";
 export const NodeInspector = () => {
+  const { t } = useTranslation();
+
   const { pipeline, state, store, operations, pinnedOperation, edit, busy } = useWorkspaceData();
   const node = pipeline?.graph.nodes.find((entry) => entry.id === state.selectedNodeId);
   if (!pipeline || !node)
     return (
       <Card className="p-5 text-sm text-muted-foreground" variant="surface">
-        在画布中选择节点，编辑执行策略与固定修订。
+        {t("executionUi.selectANodeToEditItsExecution")}
       </Card>
     );
   const operation = pinnedOperation(node.operation.operationId, node.operation.revision);
@@ -28,43 +32,24 @@ export const NodeInspector = () => {
         ),
       },
     }));
-  const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
-    edit((current) => ({
-      ...current,
-      graph: {
-        ...current.graph,
-        nodes: current.graph.nodes.filter((entry) => entry.id !== node.id),
-        edges: current.graph.edges.filter(
-          (edge) =>
-            edge.target.nodeId !== node.id &&
-            !(edge.source.kind === "node" && edge.source.nodeId === node.id),
-        ),
-        outputs: current.graph.outputs.filter((output) => output.source.nodeId !== node.id),
-      },
-      editor: {
-        ...current.editor,
-        nodePositions: Object.fromEntries(
-          Object.entries(current.editor.nodePositions).filter(([id]) => id !== node.id),
-        ),
-        groups: current.editor.groups.map((group) => ({
-          ...group,
-          nodeIds: group.nodeIds.filter((id) => id !== node.id),
-        })),
-      },
-    }));
+  const handleDeleteNode: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
+    edit((current) => removePipelineNode(current, node.id));
     store.getState().patch({ selectedNodeId: null });
   };
-  const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
+  const handleUpgrade: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
     if (!latest) return;
 
     return update({ operation: { operationId: latest.id, revision: latest.revision } });
   };
-  const handleChange3: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
-    failurePolicy,
-  ) => update({ failurePolicy: failurePolicy as RuntimeNode["failurePolicy"] });
-  const handleChange4: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (value) =>
-    update({ retry: { ...node.retry, maxAttempts: Number(value) } });
-  const handleChange5: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (value) =>
+  const handleFailurePolicyChange: NonNullable<
+    React.ComponentProps<typeof ChoiceField>["onChange"]
+  > = (failurePolicy) => update({ failurePolicy: failurePolicy as RuntimeNode["failurePolicy"] });
+  const handleAttemptsChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+    value,
+  ) => update({ retry: { ...node.retry, maxAttempts: Number(value) } });
+  const handleErrorCodesChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+    value,
+  ) =>
     update({
       retry: {
         ...node.retry,
@@ -74,13 +59,13 @@ export const NodeInspector = () => {
           .filter(Boolean),
       },
     });
-  const handleChange6: NonNullable<React.ComponentProps<typeof ToggleField>["onChange"]> = (
-    checkpoint,
-  ) => update({ checkpoint });
-  const handleChange7: NonNullable<
+  const handleCheckpointChange: NonNullable<
+    React.ComponentProps<typeof ToggleField>["onChange"]
+  > = (checkpoint) => update({ checkpoint });
+  const handleOverridesChange: NonNullable<
     React.ComponentProps<typeof ExecutionOptionsEditor>["onChange"]
   > = (executionOverrides) => update({ executionOverrides });
-  const handleChange8: NonNullable<React.ComponentProps<typeof ToggleField>["onChange"]> = (
+  const handleLoopChange: NonNullable<React.ComponentProps<typeof ToggleField>["onChange"]> = (
     enabled,
   ) =>
     update({
@@ -95,9 +80,10 @@ export const NodeInspector = () => {
           }
         : undefined,
     });
-  const handleChange9: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (value) =>
-    update({ loop: { ...node.loop!, maxIterations: Number(value) } });
-  const handleChange10: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+  const handleIterationsChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+    value,
+  ) => update({ loop: { ...node.loop!, maxIterations: Number(value) } });
+  const handleStopPortChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
     portId,
   ) =>
     update({
@@ -106,12 +92,12 @@ export const NodeInspector = () => {
         until: { portId, condition: { operator: "non_empty", negate: false } },
       },
     });
-  const handleChange11: NonNullable<React.ComponentProps<typeof ConditionEditor>["onChange"]> = (
-    condition,
-  ) => {
+  const handleConditionChange: NonNullable<
+    React.ComponentProps<typeof ConditionEditor>["onChange"]
+  > = (condition) => {
     if (condition) update({ loop: { ...node.loop!, until: { ...node.loop!.until, condition } } });
   };
-  const handleClick15: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleAddFeedback: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     update({
       loop: {
         ...node.loop!,
@@ -124,7 +110,9 @@ export const NodeInspector = () => {
         ],
       },
     });
-  const handleChange16: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (id) =>
+  const handleGroupChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+    id,
+  ) =>
     edit((current) => ({
       ...current,
       editor: {
@@ -138,7 +126,7 @@ export const NodeInspector = () => {
         })),
       },
     }));
-  const handleClick17: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleCreateGroup: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     edit((current) => ({
       ...current,
       editor: {
@@ -150,7 +138,7 @@ export const NodeInspector = () => {
           })),
           {
             id: `group-${crypto.randomUUID()}`,
-            label: `分组 ${current.editor.groups.length + 1}`,
+            label: t("executionUi.group", { index: current.editor.groups.length + 1 }),
             nodeIds: [node.id],
           },
         ],
@@ -162,70 +150,81 @@ export const NodeInspector = () => {
       <fieldset className="space-y-4" disabled={busy}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="font-semibold">{operation?.name ?? "修订待解析"}</h2>
+            <h2 className="font-semibold">
+              {operation?.name ?? t("executionUi.unresolvedRevision")}
+            </h2>
             <p className="break-all text-xs text-muted-foreground">
-              {node.id} · 固定 r{node.operation.revision}
+              {node.id} {t("executionUi.pinnedRLabel")}
+              {node.operation.revision}
             </p>
           </div>
-          <Button size="sm" variant="ghost" onClick={handleClick1}>
-            删除节点
+          <Button size="sm" variant="ghost" onClick={handleDeleteNode}>
+            {t("executionUi.deleteNode")}
           </Button>
         </div>
         {latest && latest.revision > node.operation.revision && (
-          <Button variant="outline" onClick={handleClick2}>
-            显式升级到 r{latest.revision}（需重新检查连接）
+          <Button variant="outline" onClick={handleUpgrade}>
+            {t("executionUi.upgradeToR")}
+            {latest.revision}
+            {t("executionUi.reviewConnections")}
           </Button>
         )}
         <ChoiceField
-          label="失败策略"
+          label={t("executionUi.failurePolicy")}
           options={[
-            { value: "required", label: "Required：失败则任务失败" },
-            { value: "best_effort", label: "Best effort：保留警告并继续" },
+            { value: "required", label: t("executionUi.requiredFailTheJob") },
+            { value: "best_effort", label: t("executionUi.bestEffortWarnAndContinue") },
           ]}
           value={node.failurePolicy}
-          onChange={handleChange3}
+          onChange={handleFailurePolicyChange}
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
-            label="最大尝试次数（1–3）"
+            label={t("executionUi.maximumAttempts13")}
             type="number"
             value={node.retry.maxAttempts}
-            onChange={handleChange4}
+            onChange={handleAttemptsChange}
           />
           <TextField
-            label="允许重试的错误码（逗号分隔）"
+            label={t("executionUi.retryableErrorCodesCommaSeparated")}
             value={node.retry.retryableCodes.join(", ")}
-            onChange={handleChange5}
+            onChange={handleErrorCodesChange}
           />
         </div>
-        <ToggleField checked={node.checkpoint} label="执行前 Checkpoint" onChange={handleChange6} />
+        <ToggleField
+          checked={node.checkpoint}
+          label={t("executionUi.checkpointBeforeExecution")}
+          onChange={handleCheckpointChange}
+        />
         <details>
-          <summary className="cursor-pointer font-medium">节点运行参数与超时</summary>
+          <summary className="cursor-pointer font-medium">
+            {t("executionUi.nodeParametersAndTimeouts")}
+          </summary>
           <div className="pt-3">
             <ExecutionOptionsEditor
               node
               agent={operation?.executor.kind === "agent"}
               value={node.executionOverrides}
-              onChange={handleChange7}
+              onChange={handleOverridesChange}
             />
           </div>
         </details>
         <ToggleField
           checked={Boolean(node.loop)}
           disabled={!operation?.outputPorts.length}
-          label="有界循环"
-          onChange={handleChange8}
+          label={t("executionUi.boundedLoop")}
+          onChange={handleLoopChange}
         />
         {node.loop && (
           <div className="space-y-3 rounded-lg bg-surface-2 p-3">
             <TextField
-              label="最大迭代数（1–20）"
+              label={t("executionUi.maximumIterations120")}
               type="number"
               value={node.loop.maxIterations}
-              onChange={handleChange9}
+              onChange={handleIterationsChange}
             />
             <ChoiceField
-              label="终止条件输出端口"
+              label={t("executionUi.stopConditionOutputPort")}
               options={
                 operation?.outputPorts.map((port) => ({
                   value: port.id,
@@ -233,7 +232,7 @@ export const NodeInspector = () => {
                 })) ?? []
               }
               value={node.loop.until.portId}
-              onChange={handleChange10}
+              onChange={handleStopPortChange}
             />
             <ConditionEditor
               optional={false}
@@ -242,11 +241,11 @@ export const NodeInspector = () => {
                 operation?.outputPorts.find((port) => port.id === node.loop?.until.portId)
                   ?.valueType
               }
-              onChange={handleChange11}
+              onChange={handleConditionChange}
             />
-            <h3 className="text-sm font-medium">循环反馈绑定</h3>
+            <h3 className="text-sm font-medium">{t("executionUi.loopFeedbackBindings")}</h3>
             {node.loop.feedback.map((binding, index) => {
-              const handleChange12: NonNullable<
+              const handleFeedbackSourceChange: NonNullable<
                 React.ComponentProps<typeof ChoiceField>["onChange"]
               > = (sourcePort) =>
                 update({
@@ -257,7 +256,7 @@ export const NodeInspector = () => {
                     ),
                   },
                 });
-              const handleChange13: NonNullable<
+              const handleFeedbackTargetChange: NonNullable<
                 React.ComponentProps<typeof ChoiceField>["onChange"]
               > = (targetPort) =>
                 update({
@@ -268,7 +267,7 @@ export const NodeInspector = () => {
                     ),
                   },
                 });
-              const handleClick14: NonNullable<
+              const handleRemoveFeedback: NonNullable<
                 React.ComponentProps<typeof Button>["onClick"]
               > = () =>
                 update({
@@ -281,25 +280,25 @@ export const NodeInspector = () => {
               return (
                 <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <ChoiceField
-                    label="源输出"
+                    label={t("executionUi.sourceOutput")}
                     options={
                       operation?.outputPorts.map((port) => ({ value: port.id, label: port.id })) ??
                       []
                     }
                     value={binding.sourcePort}
-                    onChange={handleChange12}
+                    onChange={handleFeedbackSourceChange}
                   />
                   <ChoiceField
-                    label="目标输入"
+                    label={t("executionUi.targetInput")}
                     options={
                       operation?.inputPorts.map((port) => ({ value: port.id, label: port.id })) ??
                       []
                     }
                     value={binding.targetPort}
-                    onChange={handleChange13}
+                    onChange={handleFeedbackTargetChange}
                   />
-                  <Button variant="ghost" onClick={handleClick14}>
-                    移除
+                  <Button variant="ghost" onClick={handleRemoveFeedback}>
+                    {t("executionUi.removeLabel")}
                   </Button>
                 </div>
               );
@@ -308,25 +307,25 @@ export const NodeInspector = () => {
               disabled={!operation?.inputPorts.length || operation.outputPorts.length === 0}
               size="sm"
               variant="outline"
-              onClick={handleClick15}
+              onClick={handleAddFeedback}
             >
-              添加反馈绑定
+              {t("executionUi.addFeedbackBinding")}
             </Button>
           </div>
         )}
         <ChoiceField
-          label="视觉分组（不参与执行）"
+          label={t("executionUi.visualGroupLayoutOnly")}
           options={[
-            { value: "none", label: "不分组" },
+            { value: "none", label: t("executionUi.noGroup") },
             ...pipeline.editor.groups.map((group) => ({ value: group.id, label: group.label })),
           ]}
           value={
             pipeline.editor.groups.find((group) => group.nodeIds.includes(node.id))?.id ?? "none"
           }
-          onChange={handleChange16}
+          onChange={handleGroupChange}
         />
-        <Button size="sm" variant="outline" onClick={handleClick17}>
-          新建视觉分组
+        <Button size="sm" variant="outline" onClick={handleCreateGroup}>
+          {t("executionUi.createVisualGroup")}
         </Button>
       </fieldset>
     </Card>

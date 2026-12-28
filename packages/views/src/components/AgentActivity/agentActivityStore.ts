@@ -29,7 +29,7 @@ const TERMINAL_STATUSES = new Set<AgentRunStatus>([
   "timed_out",
   "interrupted",
 ]);
-const POLL_INTERVAL_MS = 1_000;
+const POLL_INTERVAL_MS = 1000;
 const SSE_RETRY_INTERVAL_MS = 15_000;
 const MAX_EVENTS_PER_POLL = 200;
 const EMPTY_METRICS = AgentRunActivityMetricsSchema.parse({});
@@ -71,9 +71,8 @@ type AgentActivityListener = (envelope: AgentRunEventEnvelope) => Promise<void> 
 type ActivityEntry = {
   registryKey: string;
   store: AgentActivityStore;
-  refs: number;
-  started: boolean;
-  destroyed: boolean;
+  leases: Set<symbol>;
+  lifetime: AbortController;
   controller: AbortController | null;
   sseInFlight: boolean;
   pollTimer: ReturnType<typeof setInterval> | null;
@@ -84,21 +83,21 @@ type ActivityEntry = {
   deliveryQueue: Promise<void>;
 };
 
-const registry = new Map<string, ActivityEntry>();
-const requestIdentities = new WeakMap<AgentRunEventsTransport["request"], number>();
-let nextRequestIdentity = 0;
+const registries = new WeakMap<AgentRunEventsTransport["request"], Map<string, ActivityEntry>>();
 
-const getRequestIdentity = (request: AgentRunEventsTransport["request"]): number => {
-  const existing = requestIdentities.get(request);
+const getRegistry = ({ request }: AgentRunEventsTransport) => {
+  const existing = registries.get(request);
   if (existing) return existing;
-  nextRequestIdentity += 1;
-  requestIdentities.set(request, nextRequestIdentity);
+  const registry = new Map<string, ActivityEntry>();
+  registries.set(request, registry);
 
-  return nextRequestIdentity;
+  return registry;
 };
 
-const getRegistryKey = (runId: string, platform: AgentRunEventsTransport): string =>
-  `${runId}\u0000${platform.apiBaseUrl}\u0000${getRequestIdentity(platform.request)}`;
+const forgetEntry = (entry: ActivityEntry) => {
+  const registry = getRegistry(entry.platform);
+  if (registry.get(entry.registryKey) === entry) registry.delete(entry.registryKey);
+};
 
 const toError = (error: unknown): Error =>
   error instanceof Error ? error : new Error(String(error));
@@ -115,15 +114,21 @@ const observe = <T>(promise: Promise<T>, onError: (error: Error) => void): void 
 
 const parseJson = async (response: Response): Promise<unknown> => {
   const raw = await response.text();
+
   return Result.fromThrowable(
     () => JSON.parse(raw) as unknown,
     () => null,
   )().unwrapOr(null);
 };
 
-const requestRun = async (platform: AgentRunEventsTransport, runId: string): Promise<AgentRun> => {
+const requestRun = async (
+  platform: AgentRunEventsTransport,
+  runId: string,
+  signal: AbortSignal,
+): Promise<AgentRun> => {
   const response = await platform.request(
     `${platform.apiBaseUrl}/agent-runs/${encodeURIComponent(runId)}`,
+    { signal },
   );
   const body = await parseJson(response);
   if (!response.ok) {
@@ -146,7 +151,9 @@ const setElapsed = (entry: ActivityEntry): void => {
 };
 
 const applyEnvelope = (entry: ActivityEntry, envelope: AgentRunEventEnvelope): Promise<void> => {
+  const { signal } = entry.lifetime;
   const deliver = async () => {
+    if (signal.aborted) return;
     const state = entry.store.getState();
     if (envelope.runId !== state.runId) return;
     const current = state.snapshot;
@@ -178,13 +185,14 @@ const applyEnvelope = (entry: ActivityEntry, envelope: AgentRunEventEnvelope): P
       finishedAt: terminal ? envelope.createdAt : previous.finishedAt,
     }));
     for (const listener of entry.listeners) {
+      if (signal.aborted) return;
       const delivered = await ResultAsync.fromPromise(
         Promise.resolve().then(() => listener(envelope)),
         toError,
       );
       if (delivered.isErr()) continue;
     }
-    if (terminal) stopTransport(entry);
+    if (terminal && !signal.aborted) stopTransport(entry);
   };
 
   // SSE chunks and polling can overlap around reconnects. Serialize reducer and
@@ -215,7 +223,7 @@ const clearPollingTimers = (entry: ActivityEntry): void => {
 };
 
 const scheduleSseRetry = (entry: ActivityEntry, delayMs: number): void => {
-  if (entry.sseRetryTimer || entry.destroyed || entry.refs === 0) return;
+  if (entry.sseRetryTimer || entry.leases.size === 0) return;
   entry.sseRetryTimer = setTimeout(() => {
     entry.sseRetryTimer = null;
     void startSse(entry);
@@ -241,25 +249,31 @@ const markSseFailure = (entry: ActivityEntry, error: Error): void => {
   if (failures >= 3) {
     startPolling(entry);
     scheduleSseRetry(entry, SSE_RETRY_INTERVAL_MS);
-  } else scheduleSseRetry(entry, 1_000);
+  } else scheduleSseRetry(entry, 1000);
 };
 
 const pollOnce = async (entry: ActivityEntry): Promise<void> => {
-  if (entry.destroyed || entry.sseInFlight) return;
+  const { signal } = entry.lifetime;
+  if (signal.aborted || entry.sseInFlight) return;
   const state = entry.store.getState();
   const eventCursor = encodeAgentRunEventCursor(state.runId, state.lastSequence);
   const response = await entry.platform.request(
     `${entry.platform.apiBaseUrl}/agent-runs/${encodeURIComponent(entry.store.getState().runId)}/events?after=${encodeURIComponent(eventCursor)}&limit=${MAX_EVENTS_PER_POLL}`,
     {
       headers: { accept: "application/json" },
-      signal: entry.controller?.signal,
+      signal,
     },
   );
   const body = await parseJson(response);
+  if (signal.aborted) return;
   if (!response.ok) throw new Error(`Agent event polling failed with status ${response.status}`);
   const page = AgentRunEventPageSchema.safeParse(body);
   if (!page.success) throw new Error("Agent event polling returned invalid JSON");
-  for (const envelope of page.data.events) await applyEnvelope(entry, envelope);
+  for (const envelope of page.data.events) {
+    if (signal.aborted) return;
+    await applyEnvelope(entry, envelope);
+  }
+  if (signal.aborted) return;
   if (page.data.terminal && entry.store.getState().connection !== "terminal") {
     entry.store.setState({ connection: "terminal" });
     stopTransport(entry);
@@ -267,11 +281,12 @@ const pollOnce = async (entry: ActivityEntry): Promise<void> => {
 };
 
 const startPolling = (entry: ActivityEntry): void => {
-  if (entry.pollTimer || entry.destroyed || entry.refs === 0) return;
+  if (entry.pollTimer || entry.leases.size === 0) return;
   entry.store.setState({ connection: "polling" });
+  const { signal } = entry.lifetime;
   const runPoll = () =>
     observe(pollOnce(entry), (error) => {
-      entry.store.setState({ error: error.message });
+      if (!signal.aborted) entry.store.setState({ error: error.message });
     });
   entry.pollTimer = setInterval(runPoll, POLL_INTERVAL_MS);
   scheduleSseRetry(entry, SSE_RETRY_INTERVAL_MS);
@@ -279,7 +294,7 @@ const startPolling = (entry: ActivityEntry): void => {
 };
 
 const startSse = async (entry: ActivityEntry): Promise<void> => {
-  if (entry.destroyed || entry.sseInFlight || entry.refs === 0) return;
+  if (entry.sseInFlight || entry.leases.size === 0) return;
   const state = entry.store.getState();
   if (state.status && TERMINAL_STATUSES.has(state.status)) {
     stopTransport(entry);
@@ -296,31 +311,36 @@ const startSse = async (entry: ActivityEntry): Promise<void> => {
       after: entry.store.getState().lastSequence,
       signal: controller.signal,
       onConnected: () => {
+        if (controller.signal.aborted) return;
         clearPollingTimers(entry);
-        if (!entry.destroyed) entry.store.setState({ connection: "streaming" });
+        entry.store.setState({ connection: "streaming" });
       },
-      onEnvelope: (envelope) => applyEnvelope(entry, envelope),
+      onEnvelope: (envelope) =>
+        controller.signal.aborted ? Promise.resolve() : applyEnvelope(entry, envelope),
     }),
     toError,
   );
   consumed.match(
     (result) => {
-      if (!entry.destroyed && !controller.signal.aborted && !result.terminalStatus) {
+      if (!controller.signal.aborted && !result.terminalStatus) {
         markSseFailure(entry, new Error("Agent event stream ended before terminal state"));
       }
     },
     (error) => {
-      if (!entry.destroyed && !controller.signal.aborted) markSseFailure(entry, error);
+      if (!controller.signal.aborted) markSseFailure(entry, error);
     },
   );
-  entry.sseInFlight = false;
-  if (entry.controller === controller) entry.controller = null;
+  if (entry.controller === controller) {
+    entry.sseInFlight = false;
+    entry.controller = null;
+  }
 };
 
 const hydrate = async (entry: ActivityEntry): Promise<void> => {
   entry.store.setState({ connection: "hydrating", error: null });
-  const run = await requestRun(entry.platform, entry.store.getState().runId);
-  if (entry.destroyed || entry.refs === 0) return;
+  const { signal } = entry.lifetime;
+  const run = await requestRun(entry.platform, entry.store.getState().runId, signal);
+  if (signal.aborted) return;
   const snapshot = run.activitySnapshot
     ? AgentRunActivitySnapshotSchema.parse(run.activitySnapshot)
     : createInitialAgentRunActivitySnapshot(run.id, run.runtime, run.status);
@@ -349,8 +369,8 @@ const hydrate = async (entry: ActivityEntry): Promise<void> => {
 
     return;
   }
-  entry.elapsedTimer = setInterval(() => setElapsed(entry), 1_000);
-  if (entry.refs === 0) return;
+  if (signal.aborted) return;
+  entry.elapsedTimer = setInterval(() => setElapsed(entry), 1000);
   await startSse(entry);
 };
 
@@ -359,7 +379,6 @@ const createEntry = (
   platform: AgentRunEventsTransport,
   registryKey: string,
 ): ActivityEntry => {
-  const entry = {} as ActivityEntry;
   const store = createStore<AgentActivityState>(() => ({
     runId,
     runtime: null,
@@ -387,28 +406,32 @@ const createEntry = (
       store.setState({ status: run.status, finishedAt: run.finishedAt });
     },
   }));
-  entry.registryKey = registryKey;
-  entry.store = store;
-  entry.refs = 0;
-  entry.started = false;
-  entry.destroyed = false;
-  entry.controller = null;
-  entry.sseInFlight = false;
-  entry.pollTimer = null;
-  entry.sseRetryTimer = null;
-  entry.elapsedTimer = null;
-  entry.platform = platform;
-  entry.listeners = new Set();
-  entry.deliveryQueue = Promise.resolve();
 
-  return entry;
+  return {
+    registryKey,
+    store,
+    leases: new Set(),
+    lifetime: new AbortController(),
+    controller: null,
+    sseInFlight: false,
+    pollTimer: null,
+    sseRetryTimer: null,
+    elapsedTimer: null,
+    platform,
+    listeners: new Set(),
+    deliveryQueue: Promise.resolve(),
+  };
 };
+
+export const createIdleActivityStore = (platform: AgentRunEventsTransport) =>
+  createEntry("", platform, "").store;
 
 export const getAgentActivityEntry = (
   runId: string,
   platform: AgentRunEventsTransport,
 ): ActivityEntry => {
-  const registryKey = getRegistryKey(runId, platform);
+  const registry = getRegistry(platform);
+  const registryKey = JSON.stringify([runId, platform.apiBaseUrl]);
   const existing = registry.get(registryKey);
   if (existing) return existing;
   const entry = createEntry(runId, platform, registryKey);
@@ -439,32 +462,28 @@ export const recordAgentActivityArtifactOpenFailure = (
     ),
     () => undefined,
   );
-  if (entry.refs === 0 && registry.get(entry.registryKey) === entry) {
-    entry.destroyed = true;
-    registry.delete(entry.registryKey);
-  }
+  if (entry.leases.size === 0) forgetEntry(entry);
 };
 
 export const acquireAgentActivity = (entry: ActivityEntry): (() => void) => {
-  entry.refs += 1;
-  if (!entry.started) {
-    entry.started = true;
+  const lease = Symbol();
+  entry.leases.add(lease);
+  if (entry.leases.size === 1) {
+    // React may replay an effect with the same memoized store after cleanup.
+    getRegistry(entry.platform).set(entry.registryKey, entry);
+    if (entry.lifetime.signal.aborted) entry.lifetime = new AbortController();
+    const { signal } = entry.lifetime;
     observe(hydrate(entry), (error) => {
-      if (!entry.destroyed) entry.store.setState({ connection: "error", error: error.message });
+      if (!signal.aborted) entry.store.setState({ connection: "error", error: error.message });
     });
   }
-  let released = false;
 
   return () => {
-    if (released) return;
-    released = true;
-    entry.refs = Math.max(0, entry.refs - 1);
-    if (entry.refs === 0) {
-      stopTransport(entry);
-      entry.started = false;
-      entry.destroyed = true;
-      if (registry.get(entry.registryKey) === entry) registry.delete(entry.registryKey);
-    }
+    if (!entry.leases.delete(lease) || entry.leases.size > 0) return;
+    entry.lifetime.abort();
+    stopTransport(entry);
+    entry.deliveryQueue = Promise.resolve();
+    forgetEntry(entry);
   };
 };
 
@@ -479,15 +498,12 @@ export const subscribeAgentActivity = (
   listener: AgentActivityListener,
 ): (() => void) => {
   const entry = getAgentActivityEntry(runId, platform);
-  entry.listeners.add(listener);
+  const subscription: AgentActivityListener = (event) => listener(event);
+  entry.listeners.add(subscription);
   const release = acquireAgentActivity(entry);
-  let released = false;
 
   return () => {
-    if (released) return;
-    released = true;
-    entry.listeners.delete(listener);
-    release();
+    if (entry.listeners.delete(subscription)) release();
   };
 };
 

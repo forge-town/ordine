@@ -6,7 +6,7 @@ import {
   createOperationsDao,
   createPipelineAssetsDao,
   createPipelinesDao,
-  createProjectsDao,
+  createWorkspacesDao,
   createRoutinesDao,
   createSkillsDao,
   type DbConnection,
@@ -19,7 +19,7 @@ import { createDistillationsService } from "../../../distillationsService";
 import { createOperationsService } from "../../../operationsService";
 import { createPipelineAssetsService } from "../../../pipelineAssetsService";
 import { createPipelinesService } from "../../../pipelinesService";
-import { createProjectsService } from "../../../projectsService";
+import { createWorkspacesService } from "../../../workspacesService";
 import { createRoutinesService } from "../../../routinesService";
 import { createSkillsService } from "../../../skillsService";
 
@@ -72,7 +72,7 @@ export const createResourceControl = (db: DbConnection) => {
   };
 
   const daos = {
-    project: createProjectsDao(db),
+    workspace: createWorkspacesDao(db),
     pipeline: createPipelinesDao(db),
     operation: createOperationsDao(db),
     skill: createSkillsDao(db),
@@ -84,7 +84,7 @@ export const createResourceControl = (db: DbConnection) => {
     job: createJobsDao(db),
   } as const;
   const services = {
-    project: createProjectsService(db),
+    workspace: createWorkspacesService(db),
     pipeline: createPipelinesService(db),
     operation: createOperationsService(db),
     skill: createSkillsService(db),

@@ -93,13 +93,13 @@ describe("runMigrations", () => {
 
     expect(first.isOk()).toBe(true);
     expect(second.isOk()).toBe(true);
-    expect([first._unsafeUnwrap(), second._unsafeUnwrap()].sort((a, b) => a - b)).toEqual([0, 14]);
+    expect([first._unsafeUnwrap(), second._unsafeUnwrap()].sort((a, b) => a - b)).toEqual([0, 16]);
 
     const db = postgres(resolvedDatabaseUrl, { onnotice: () => {} });
     const applied = await db.unsafe<{ name: string }[]>(
       `SELECT name FROM _ordine_migrations ORDER BY name`,
     );
-    expect(applied).toHaveLength(14);
+    expect(applied).toHaveLength(16);
     const [permissionColumn] = await db.unsafe<{ column_default: string | null }[]>(
       `SELECT column_default
          FROM information_schema.columns
@@ -139,7 +139,7 @@ describe("runMigrations", () => {
     const result = await runMigrations(resolvedDatabaseUrl, migrationsDir);
 
     expect(result.isOk()).toBe(true);
-    expect(result._unsafeUnwrap()).toBe(13);
+    expect(result._unsafeUnwrap()).toBe(15);
     const migrations = await db.unsafe<{ name: string }[]>(
       `SELECT name FROM _ordine_migrations ORDER BY name`,
     );
@@ -158,11 +158,13 @@ describe("runMigrations", () => {
       "0011_agent_action_argument_digest.sql",
       "0012_agent_activity_projection.sql",
       "0013_job_execution_leases.sql",
+      "0014_workspaces.sql",
+      "0015_planning_workspace.sql",
     ]);
-    const projects = await db.unsafe<{ table_name: string }[]>(
-      `SELECT table_name FROM information_schema.tables WHERE table_name = 'projects'`,
+    const workspaces = await db.unsafe<{ table_name: string }[]>(
+      `SELECT table_name FROM information_schema.tables WHERE table_name = 'workspaces'`,
     );
-    expect(projects).toHaveLength(1);
+    expect(workspaces).toHaveLength(1);
 
     await db.end();
   });
@@ -174,7 +176,7 @@ describe("runMigrations", () => {
     const result = await runMigrations(resolvedDatabaseUrl, migrationsDir);
 
     expect(result.isOk()).toBe(true);
-    expect(result._unsafeUnwrap()).toBe(13);
+    expect(result._unsafeUnwrap()).toBe(15);
 
     const migrations = await db.unsafe<{ name: string }[]>(
       `SELECT name FROM _ordine_migrations ORDER BY name`,
@@ -194,6 +196,8 @@ describe("runMigrations", () => {
       "0011_agent_action_argument_digest.sql",
       "0012_agent_activity_projection.sql",
       "0013_job_execution_leases.sql",
+      "0014_workspaces.sql",
+      "0015_planning_workspace.sql",
     ]);
 
     const columns = await db.unsafe<{ column_name: string; table_name: string }[]>(

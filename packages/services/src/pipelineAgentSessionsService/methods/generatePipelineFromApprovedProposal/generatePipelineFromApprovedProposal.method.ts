@@ -124,6 +124,7 @@ export const createGeneratePipelineFromApprovedProposalMethod =
         (0, serviceBindings.assertActivityActive)(sessionId, activity);
         const analysis = await runAbortable(
           serviceBindings.pipelinesService.analyzeIntent({
+            workspaceId: session.workspaceId,
             name: pipelineName,
             description: pipelineDescription,
             runtimeType: effectiveRuntime,
@@ -134,6 +135,7 @@ export const createGeneratePipelineFromApprovedProposalMethod =
         (0, serviceBindings.assertActivityActive)(sessionId, activity);
         const generated = await runAbortable(
           serviceBindings.pipelinesService.generateStructure({
+            workspaceId: session.workspaceId,
             name: pipelineName,
             description: pipelineDescription,
             matchedOperations: analysis.matchedOperations,
@@ -163,7 +165,10 @@ export const createGeneratePipelineFromApprovedProposalMethod =
             if (generated.pendingOperations && generated.pendingOperations.length > 0) {
               const createPendingResult =
                 await transactionalPipelinesService.createPendingOperations(
-                  generated.pendingOperations,
+                  generated.pendingOperations.map((op) => ({
+                    ...op,
+                    workspaceId: session.workspaceId,
+                  })),
                 );
               if (createPendingResult.isErr()) throw createPendingResult.error;
               (0, serviceBindings.assertActivityActive)(sessionId, activity);
@@ -171,6 +176,7 @@ export const createGeneratePipelineFromApprovedProposalMethod =
 
             const createPipelineResult = await transactionalPipelinesService.create({
               id: crypto.randomUUID(),
+              workspaceId: session.workspaceId,
               name: pipelineName,
               description: pipelineDescription,
               tags: ["agent-generated"],

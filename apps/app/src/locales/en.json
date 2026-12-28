@@ -65,20 +65,21 @@
     "passwordMin": "Password must be at least 8 characters"
   },
   "nav": {
+    "localUser": "Local user",
+    "home": "Home",
     "dashboard": "Dashboard",
     "canvas": "Canvas",
     "pipelines": "Pipelines",
     "components": "Components",
-    "jobs": "Jobs",
+    "jobs": "Runs",
     "distillations": "Distillations",
-    "projects": "Projects",
-    "allProjects": "All projects",
-    "selectProject": "Select project",
-    "newProject": "New project",
-    "newProjectDescription": "Create a project to organize your pipelines.",
-    "projectName": "Project name",
-    "projectNameRequired": "Enter a project name",
-    "createProjectFailed": "Could not create the project",
+    "workspaces": "Workspaces",
+    "selectWorkspace": "Select workspace",
+    "newWorkspace": "New workspace",
+    "newWorkspaceDescription": "Create a workspace to organize your pipelines.",
+    "workspaceName": "Workspace name",
+    "workspaceNameRequired": "Enter a workspace name",
+    "createWorkspaceFailed": "Could not create the workspace",
     "objects": "Objects",
     "operations": "Operations",
     "skills": "Skills",
@@ -116,9 +117,12 @@
       "pipelines": "Pipelines",
       "skills": "Skills",
       "usage": "Usage"
-    }
+    },
+    "defaultWorkspace": "Default workspace"
   },
   "schedule": {
+    "reviewInputs": "Review inputs and approve the run in Canvas. Scheduled inputs are not applied automatically.",
+    "runInCanvas": "Run in Canvas",
     "title": "Schedule",
     "subtitle": "Run pipelines automatically on a schedule",
     "emptyTitle": "No routines yet",
@@ -159,7 +163,11 @@
       "needs_setup": "Needs setup",
       "mcp": "via MCP"
     },
-    "status": { "connected": "Connected", "needs_setup": "Needs setup", "error": "Error" }
+    "status": {
+      "connected": "Connected",
+      "needs_setup": "Needs setup",
+      "error": "Error"
+    }
   },
   "localAgents": {
     "title": "Local Agents",
@@ -218,7 +226,7 @@
   },
   "usage": {
     "title": "Usage",
-    "subtitle": "Token volume across this project, broken down by run, pipeline, and local agent.",
+    "subtitle": "Token volume across this workspace, broken down by run, pipeline, and local agent.",
     "totalTokens": "Total tokens",
     "runs": "Runs",
     "avgTokens": "Average / run",
@@ -321,7 +329,7 @@
   },
   "jobs": {
     "eyebrow": "Monitor",
-    "title": "Jobs",
+    "title": "Runs",
     "running": "Running",
     "queued": "Queued",
     "done": "Done",
@@ -348,7 +356,6 @@
     "noLogs": "No logs",
     "status": "Status",
     "statusQueued": "Queued",
-    "statusRunning": "Running",
     "statusPaused": "Paused",
     "statusDone": "Done",
     "statusFailed": "Failed",
@@ -388,17 +395,19 @@
       "ranLegend": "ran",
       "schedule": "Schedule",
       "scheduledLegend": "scheduled",
+      "weekOffset": "{{offset}}w",
       "thisWeek": "this week",
       "today": "Today"
     },
     "drawer": {
+      "requestId": "Request ID",
       "close": "Close",
       "noSteps": "No pipeline snapshot for this job.",
       "noTrace": "No trace yet.",
       "openCanvas": "Open pipeline on canvas",
       "runtime_one": "Runtime · {{count}} step",
       "runtime_other": "Runtime · {{count}} steps",
-      "title": "Job details",
+      "title": "Run details",
       "trace": "Trace"
     },
     "emptyBody": "Launch a run or adjust the current filters.",
@@ -464,7 +473,6 @@
       }
     },
     "searchPlaceholder": "Search jobs…",
-    "statusPaused": "Paused",
     "subtitle": "Concurrent work orders. Operate the fleet — pause, rerun, step in. The how lives on the canvas.",
     "summary": "{{running}} running · {{queued}} queued · {{waiting}} waiting on you · {{failed}} failed",
     "table": {
@@ -489,7 +497,7 @@
         "actions": "Actions",
         "cost": "Cost",
         "duration": "Duration",
-        "job": "Job",
+        "job": "Run",
         "started": "Started",
         "status": "Status",
         "tokens": "Tokens"
@@ -573,7 +581,7 @@
     "noOperations": "No operations yet",
     "searchPlaceholder": "Search operations...",
     "nameLabel": "Name *",
-    "descriptionLabel": "Description",
+    "descriptionLabel": "Purpose",
     "categoryLabel": "Category",
     "acceptedObjectTypes": "Accepted object types",
     "applicableObjects": "Applicable Objects",
@@ -647,7 +655,7 @@
     "sortDateAsc": "Oldest first",
     "sortCategoryAsc": "Category A → Z",
     "count": "",
-    "descriptionPlaceholder": "Briefly describe what this operation does",
+    "descriptionPlaceholder": "Describe the task and how to verify the result",
     "promptPlaceholder": "You are a code review expert, please analyze the following code...",
     "editTitle": "Edit Operation",
     "run": {
@@ -724,8 +732,15 @@
       "github-project": "GitHub",
       "output-local-path": "Local Output",
       "output-project-path": "Project Output",
-      "condition": "Condition"
-    }
+      "condition": "Condition",
+      "prompt": "Prompt",
+      "input": "Input",
+      "output": "Output",
+      "skill": "Skill"
+    },
+    "searchPlaceholder": "Search pipelines…",
+    "emptyDescription": "Create a pipeline or adjust the search and filters.",
+    "creationFailed": "Could not create pipeline"
   },
   "pipelineAgentErrors": {
     "agentFailed": "The selected local Agent could not complete the request. Check its sign-in, quota, or model configuration and try again.",
@@ -796,6 +811,10 @@
     "runStartFailed": "Failed to start pipeline",
     "runStopFailed": "Failed to stop pipeline",
     "runStopped": "Pipeline stopped",
+    "runDetails": "Run details",
+    "awaitingApproval": "Awaiting approval",
+    "checkingSubmission": "Checking submission…",
+    "loadingResults": "Loading run results…",
     "stopRun": "Stop run",
     "stoppingRun": "Stopping",
     "runSubmitted": "Pipeline submitted",
@@ -845,6 +864,7 @@
       "expanded": "Expanded cards"
     },
     "componentPanel": {
+      "hint": "Click to place in the canvas center, or drag it in.",
       "searchLabel": "Search components",
       "searchPlaceholder": "Search components...",
       "categoryAriaLabel": "{{label}} category",
@@ -1161,6 +1181,13 @@
       "empty": "No LLM output yet"
     },
     "runConsole": {
+      "history": "History",
+      "latest": "Last run · published revision {{revision}}",
+      "empty": "No runs yet",
+      "historyError": "Could not load run history. Please try again.",
+      "correct": "Correct the definition and run again.",
+      "saving": "Saving and checking the pipeline…",
+      "submitting": "Submitting run request…",
       "title": "Console",
       "logs": "{{count}} logs",
       "loading": "Loading...",
@@ -1407,6 +1434,7 @@
     "title": "Settings",
     "subtitle": "Configure workspace defaults, autonomy, notifications, and local development.",
     "language": "Language",
+    "storageFailed": "Could not save settings. Check browser storage permissions and available space.",
     "selectLanguage": "Select language",
     "timezone": "Timezone",
     "general": {
@@ -1444,8 +1472,8 @@
       "advanced": "Advanced",
       "autonomy": "Autonomy",
       "defaults": "Defaults",
-      "project": "Project",
-      "pages": "Pages"
+      "pages": "Pages",
+      "workspace": "Workspace"
     },
     "saveChanges": "Save changes",
     "saved": "Saved ✓",
@@ -1573,7 +1601,7 @@
       "waiting": "Waiting on you",
       "waitingHint": "A run paused for sign-off or a question."
     },
-    "project": {
+    "workspace": {
       "clearCancel": "Cancel",
       "clearConfirm": "Clear history",
       "clearConfirmBody": "All saved Agent threads across pipelines will be removed. Pipelines, operations and runs are kept.",
@@ -1585,12 +1613,12 @@
       "description": "Name and description for the workspace selected in the sidebar.",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "What this workspace is for…",
-      "empty": "No project selected yet — create one from the sidebar.",
-      "name": "Project name",
-      "save": "Save project",
-      "saveFailed": "Couldn't save the project",
-      "saved": "Project saved",
-      "title": "Project"
+      "empty": "No workspace selected yet — create one from the sidebar.",
+      "name": "Workspace name",
+      "save": "Save workspace",
+      "saveFailed": "Couldn't save the workspace",
+      "saved": "Workspace saved",
+      "title": "Workspace"
     }
   },
   "runtimes": {
@@ -2099,7 +2127,7 @@
           "annotationsWith": "Canvas annotations · {{count}}",
           "memory": "Memory summary",
           "nodeRuntime": "Node runtime",
-          "project": "Project info",
+          "pipeline": "Pipeline info",
           "runState": "Run state",
           "selection": "Selection",
           "selectionWith": "Selection · {{refs}}",
@@ -2447,7 +2475,7 @@
     },
     "composer": {
       "label": "Message ORDINE Agent",
-      "placeholder": "For example: inspect this project and build a Pipeline step by step…",
+      "placeholder": "For example: inspect this workspace and build a pipeline…",
       "shortcut": "Ctrl/⌘ + Enter to send",
       "send": "Send",
       "stop": "Stop"
@@ -2466,12 +2494,33 @@
       "reject": "Reject"
     },
     "context": {
-      "project": "Project {{id}}",
       "pipeline": "Pipeline {{id}}",
       "resource": "{{type}} {{id}}",
       "nodes": "{{count}} selected nodes",
       "remove": "Remove {{label}} from this message",
-      "restore": "Restore context"
+      "restore": "Restore context",
+      "workspace": "Workspace {{id}}"
     }
+  },
+  "operationSessions": {
+    "reply": "Agent replies",
+    "usage": "Tokens · {{inputTokens}} in · {{outputTokens}} out",
+    "nativeSession": "Native session",
+    "verify": "Interpreter verification",
+    "process": "Script process",
+    "title": "Step sessions",
+    "iteration": "Iteration {{count}}",
+    "attempt": "Attempt {{count}}",
+    "inputs": "Inputs",
+    "outputs": "Outputs",
+    "artifacts": "Artifacts",
+    "duration": "Duration",
+    "agent": "Agent",
+    "script": "Script",
+    "builtin": "Built-in",
+    "openOperation": "Open operation",
+    "skipped": "Skipped",
+    "purpose": "Purpose",
+    "requiredOutputs": "Required outputs"
   }
 }

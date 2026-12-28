@@ -41,9 +41,12 @@ export const createCanvasControlFinishMethod = (
       }
       const changeSet = resolved.changeSet;
       if (changeSet.status === "ready") {
-        const actionCount = (
-          await serviceBindings.actionsDao.findManyByChangeSetId(changeSet.id)
-        ).filter((action) => action.status === "succeeded").length;
+        const actionCountResult = await serviceBindings.actionsDao.findManyByChangeSetId(
+          changeSet.id,
+        );
+        const actionCount = actionCountResult.filter(
+          (action) => action.status === "succeeded",
+        ).length;
 
         return ok({
           resources: [{ type: "pipeline", id: pipelineId, label: resolved.pipeline.name }],
@@ -94,9 +97,12 @@ export const createCanvasControlFinishMethod = (
           ),
         );
       }
-      const actionCount = (
-        await serviceBindings.actionsDao.findManyByChangeSetId(changeSet.id)
-      ).filter((action) => action.status === "succeeded").length;
+      const actionCountResult = await serviceBindings.actionsDao.findManyByChangeSetId(
+        changeSet.id,
+      );
+      const actionCount = actionCountResult.filter(
+        (action) => action.status === "succeeded",
+      ).length;
 
       return ok({
         resources: [{ type: "pipeline", id: pipelineId, label: resolved.pipeline.name }],

@@ -90,20 +90,24 @@ describe("standalone Operation publication", () => {
       requestId,
       inputs: { source: [{ kind: "text" as const, value: "original" }] },
     };
-    expect((await test.publisher.prepare(input)).isOk()).toBe(true);
+    const prepareResult = await test.publisher.prepare(input);
+    expect(prepareResult.isOk()).toBe(true);
     test.authoring.operations[0]!.config.executor!.command = "console.log('later edit')";
-    expect((await test.publisher.prepare(input)).isOk()).toBe(true);
+    const recoveredPreparation = await test.publisher.prepare(input);
+    expect(recoveredPreparation.isOk()).toBe(true);
     expect(test.calls.filter((call) => call.method === "POST")).toHaveLength(1);
     expect(test.operations.get("render")?.revision).toBe(1);
   });
   it("stops on access errors and rejects unresolved legacy port IDs before publishing", async () => {
     const test = fixture();
     test.hooks.before = (call) => (call.path.includes("pipelines") ? failure(403) : undefined);
-    expect((await test.publisher.publish({ operationId: "render" })).isErr()).toBe(true);
+    const publishResult = await test.publisher.publish({ operationId: "render" });
+    expect(publishResult.isErr()).toBe(true);
     expect(test.calls.filter((call) => call.method === "PUT")).toHaveLength(0);
     test.hooks.before = undefined;
     delete test.authoring.operations[0]!.config.inputs[0]!.id;
-    expect((await test.publisher.publish({ operationId: "render" })).isErr()).toBe(true);
+    const rejectedPublication = await test.publisher.publish({ operationId: "render" });
+    expect(rejectedPublication.isErr()).toBe(true);
     expect(test.calls.filter((call) => call.method === "PUT")).toHaveLength(0);
   });
 });

@@ -1,111 +1,25 @@
-import { useNavigate, Link } from "@tanstack/react-router";
-import {
-  GitBranch,
-  Calendar,
-  Tag,
-  Layers,
-  Pencil,
-  Zap,
-  FileCode,
-  Folder,
-  FolderGit2,
-  HardDrive,
-  FolderOutput,
-  GitMerge,
-  Play,
-} from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { GitBranch, Calendar, Tag, Layers, Pencil, Zap, Play } from "lucide-react";
 import { ReactFlow, Background, ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { cn } from "@repo/ui/lib/utils";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
-import { useOne, useList } from "@refinedev/core";
-import { useTranslation } from "react-i18next";
-import type { Operation, PipelineData, PipelineNode } from "@repo/schemas";
-import { ResourceName } from "../../../constants";
 import { PageHeader } from "../../../components/PageHeader";
 import { PageLoadingState } from "../../../components/PageLoadingState";
 import { Stat } from "../Stat";
 import { PipelineRunPanel } from "../PipelineRunPanel";
+import {
+  NODE_META,
+  getNodeTypeLabel,
+  getNodeLabel,
+  type PipelineDetailPageContentProps,
+} from "./nodePresentation";
+import { usePipelineDetails } from "./usePipelineDetails";
 
-// ─── Node type metadata ───────────────────────────────────────────────────────
-
-const NODE_META: Record<string, { icon: React.ElementType; color: string }> = {
-  operation: {
-    icon: Zap,
-    color: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
-  },
-  file: {
-    icon: FileCode,
-    color: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-  },
-  folder: {
-    icon: Folder,
-    color: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  },
-  "github-project": {
-    icon: FolderGit2,
-    color: "bg-slate-500/10 text-slate-700 dark:text-slate-300",
-  },
-  "output-local-path": {
-    icon: HardDrive,
-    color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  },
-  "output-project-path": {
-    icon: FolderOutput,
-    color: "bg-teal-500/10 text-teal-700 dark:text-teal-300",
-  },
-  condition: {
-    icon: GitMerge,
-    color: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
-  },
-};
-
-const getNodeTypeLabel = (type: string, t: (key: string) => string): string => {
-  const keyMap: Record<string, string> = {
-    operation: "pipelines.nodeTypes.operation",
-    file: "pipelines.nodeTypes.file",
-    folder: "pipelines.nodeTypes.folder",
-    "github-project": "pipelines.nodeTypes.github-project",
-    "output-local-path": "pipelines.nodeTypes.output-local-path",
-    "output-project-path": "pipelines.nodeTypes.output-project-path",
-    condition: "pipelines.nodeTypes.condition",
-  };
-  const key = keyMap[type];
-
-  return key ? t(key) : type;
-};
-
-const getNodeLabel = (node: PipelineNode, operations: Operation[]): string => {
-  const data = node.data;
-  if (data.nodeType === "operation") {
-    const op = operations.find((o) => o.id === data.operationId);
-
-    return op?.name ?? data.operationName ?? data.label ?? node.id;
-  }
-
-  return data.label ?? node.id;
-};
-
-// ─── Main Component ────────────────────────────────────────────────────────────
-
-interface PipelineDetailPageContentProps {
-  pipelineId: string;
-}
-
-export const PipelineDetailPageContent = ({ pipelineId }: PipelineDetailPageContentProps) => {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-
-  const { result: pipelineResult, query: pipelineQuery } = useOne<PipelineData>({
-    resource: ResourceName.pipelines,
-    id: pipelineId,
-  });
-  const { result: operationsResult, query: operationsQuery } = useList<Operation>({
-    resource: ResourceName.operations,
-  });
-  const pipeline = pipelineResult ?? null;
-  const operations = operationsResult.data;
+export const PipelineDetailPageContent = (props: PipelineDetailPageContentProps) => {
+  const pipelineDetails = usePipelineDetails(props);
+  const { t, navigate, pipelineQuery, operationsQuery, pipeline, operations } = pipelineDetails;
 
   if (pipelineQuery?.isLoading || operationsQuery?.isLoading) {
     return (
@@ -125,6 +39,7 @@ export const PipelineDetailPageContent = ({ pipelineId }: PipelineDetailPageCont
   }
 
   const handleCanvasClick = () => void navigate({ to: "/canvas", search: { id: pipeline.id } });
+
   const handleOpenDistillationStudio = () =>
     void navigate({
       to: "/distillations/new",

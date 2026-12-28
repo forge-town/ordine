@@ -80,6 +80,7 @@ export const createOperationExecutionPublisher = (options: {
     const converted = convertCanvasDraftToExecution({
       pipeline: PipelineSchema.parse({
         id: pipelineId,
+        workspaceId: source.workspaceId,
         name: source.name,
         description: source.description,
         sharedContext: "",
@@ -141,6 +142,7 @@ export const createOperationExecutionPublisher = (options: {
     const operation = "isErr" in saved ? unwrap(saved) : saved;
     const definition = PipelineDefinitionContentSchema.parse({
       ...converted.definition,
+      sourceOperationId: operationId,
       graph: {
         ...converted.definition.graph,
         nodes: [
@@ -157,13 +159,8 @@ export const createOperationExecutionPublisher = (options: {
     });
     if (
       current &&
-      contentIdentity({
-        name: current.name,
-        description: current.description,
-        sharedContext: current.sharedContext,
-        graph: current.graph,
-        editor: current.editor,
-      }) === contentIdentity(definition)
+      contentIdentity(PipelineDefinitionContentSchema.strip().parse(current)) ===
+        contentIdentity(definition)
     )
       return { pipeline: current, operation };
     const published = await options.gateway.savePipeline({

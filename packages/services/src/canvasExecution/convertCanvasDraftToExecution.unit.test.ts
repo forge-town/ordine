@@ -149,6 +149,7 @@ describe("convertCanvasDraftToExecution", () => {
     const input = fixture();
     input.operations[0]!.config.outputs[0]!.contentType = contentType;
     input.operations[0]!.config.outputs[0]!.produces = [mime];
+    input.operations[1]!.config.inputs[0]!.accepts = [mime];
     const result = convertCanvasDraftToExecution(input);
     expect(result.success && result.operations[0]!.outputPorts[0]!.valueType).toBe("text");
     input.operations[0]!.config.outputs[0]!.produces = ["application/octet-stream"];
@@ -157,6 +158,12 @@ describe("convertCanvasDraftToExecution", () => {
     expect(invalid.diagnostics.some((diagnostic) => diagnostic.path.includes("produces"))).toBe(
       true,
     );
+  });
+
+  it("refuses binary inputs on text handoffs", () => {
+    const input = fixture();
+    input.operations[1]!.config.inputs[0]!.accepts = ["application/octet-stream"];
+    expect(convertCanvasDraftToExecution(input).success).toBe(false);
   });
 
   it("refuses to drop output template references", () => {

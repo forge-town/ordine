@@ -12,7 +12,7 @@ export const createRollbackDraftsForRunMethod = (
           actions
             .filter((action) => action.runId === runId)
             .map((action) => action.changeSetId)
-            .filter((id): id is string => Boolean(id)),
+            .filter((id): id is string => typeof id === "string" && id.length > 0),
         ),
       ];
       const rolledBack = [];

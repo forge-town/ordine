@@ -28,17 +28,17 @@ export const PromptNode = ({ id, data, selected }: PromptNodeProps) => {
 
   return (
     <NodeCard
-      rightPortIds={["output"]}
       rightHandle
       actions={nodeCardActions}
       bodyClassName="space-y-2"
       compact={nodeCardMode === "compact"}
-      detail="Prompt"
       description="Prompt"
+      detail="Prompt"
       dimmed={dimmed}
       icon={MessageSquareText}
       label={data.label}
       rightHandleCount={rightPortCount}
+      rightPortIds={["output"]}
       runStatus={runStatus}
       selected={selected}
       theme="sky"

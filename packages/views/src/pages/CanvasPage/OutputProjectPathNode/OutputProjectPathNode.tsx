@@ -46,8 +46,8 @@ export const OutputProjectPathNode = ({ id, data, selected }: OutputProjectPathN
         actions={nodeCardActions}
         bodyClassName="space-y-2"
         compact={nodeCardMode === "compact"}
-        detail={data.projectId ?? t("canvas.nodeTypes.output-project-path.label")}
         description={t("nodes.outputProjectPath.description")}
+        detail={data.projectId ?? t("canvas.nodeTypes.output-project-path.label")}
         dimmed={dimmed}
         icon={FolderOutput}
         label={data.label}

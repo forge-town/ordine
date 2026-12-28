@@ -48,14 +48,7 @@ describe("createAgentRuntimesService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
-  const runtimeRecord = (id: string) => ({
-    id,
-    name: id,
-    type: "claude-code",
-    connection: { mode: "local" },
-    createdAt: new Date(0),
-    updatedAt: new Date(0),
-  });
+
   it("getAll delegates to dao.findMany and applies withMeta", async () => {
     const svc = createAgentRuntimesService({} as never);
     const result = await svc.getAll();

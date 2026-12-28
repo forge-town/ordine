@@ -3,6 +3,7 @@ import { ExternalLink, RotateCcw, Workflow, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import type { ExecutionJobSummary } from "@repo/schemas";
+import { Sheet, SheetContent, SheetTitle, SheetClose } from "@repo/ui/sheet";
 import { Button } from "@repo/ui/button";
 import { ExecutionJobCard } from "../../../components/ExecutionRequest/ExecutionJobCard";
 import { terminalStates } from "../../ExecutionWorkspacePage/useJobData";
@@ -15,7 +16,9 @@ export type JobDetailDrawerProps = {
 };
 
 export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerProps) => {
-  const handleClose = onClose;
+  const handleOpenChange = (open: boolean) => {
+    if (!open) onClose();
+  };
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { result, query } = useOne<ExecutionJobSummary>({
@@ -29,47 +32,47 @@ export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerPro
     },
   });
   const job = result ?? initialJob;
-  const handleOpenCanvas = () => void navigate({ to: "/canvas", search: { id: job.pipelineId } });
+  const handleOpenCanvas = () => {
+    if (job.sourceOperationId)
+      void navigate({
+        to: "/pipelines/operations/$operationId",
+        params: { operationId: job.sourceOperationId },
+      });
+    else void navigate({ to: "/canvas", search: { id: job.pipelineId } });
+  };
   const handleRefresh = () => void query.refetch();
-  const handleStopPropagation = (event: React.MouseEvent<HTMLElement>) => event.stopPropagation();
 
   return (
-    <div
-      className="absolute inset-0 z-50 flex justify-end"
-      data-testid="job-detail-drawer"
-      onClick={handleClose}
-    >
-      <div className="absolute inset-0 bg-foreground/15" />
-      <aside
-        aria-label={t("jobs.drawer.title")}
-        aria-modal="true"
-        className="relative flex h-full w-[min(460px,calc(100%_-_1rem))] flex-col bg-background shadow-float ring-1 ring-border-strong"
-        role="dialog"
-        onClick={handleStopPropagation}
+    <Sheet defaultOpen onOpenChange={handleOpenChange}>
+      <SheetContent
+        className="gap-0 pt-[var(--window-inset,0px)] data-[side=right]:w-full data-[side=right]:sm:max-w-[460px]"
+        data-testid="job-detail-drawer"
+        showCloseButton={false}
       >
         <div className="flex items-start gap-3 border-b border-border/70 px-5 py-4">
           <div className="flex size-10 items-center justify-center rounded-lg bg-foreground text-background">
             <Workflow className="size-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[15px] font-semibold">{job.pipelineName}</div>
+            <SheetTitle className="truncate text-[15px] font-semibold">
+              <span className="sr-only">{t("jobs.drawer.title")} · </span>
+              {job.pipelineName}
+            </SheetTitle>
             <div className="break-all font-mono text-[10.5px] text-muted-foreground">
               {job.id} · r{job.pipelineRevision}
             </div>
           </div>
           <JobStateBadge state={job.state} />
-          <Button
+          <SheetClose
             aria-label={t("jobs.drawer.close")}
-            size="icon"
-            variant="ghost"
-            onClick={handleClose}
+            render={<Button size="icon" variant="ghost" />}
           >
             <X className="size-4" />
-          </Button>
+          </SheetClose>
         </div>
         <div className="space-y-2 border-b border-border/70 px-5 py-3">
           <p className="break-all font-mono text-[10.5px] text-muted-foreground">
-            requestId · {job.requestId}
+            {t("jobs.drawer.requestId")} · {job.requestId}
           </p>
           {terminalStates.includes(job.state) && (
             <Button data-testid="job-drawer-rerun" size="sm" onClick={handleOpenCanvas}>
@@ -81,9 +84,9 @@ export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerPro
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {query.isError && (
             <div className="mb-3 space-y-2 text-xs text-destructive" role="alert">
-              <p>{query.error?.message ?? "无法读取任务"}</p>
+              <p>{query.error?.message ?? t("executionUi.couldNotReadJob")}</p>
               <Button size="sm" variant="outline" onClick={handleRefresh}>
-                重新加载
+                {t("executionUi.reload")}
               </Button>
             </div>
           )}
@@ -97,11 +100,13 @@ export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerPro
             onClick={handleOpenCanvas}
           >
             <Workflow className="size-3.5" />
-            {t("jobs.drawer.openCanvas")}
+            {t(
+              job.sourceOperationId ? "operationSessions.openOperation" : "jobs.drawer.openCanvas",
+            )}
             <ExternalLink className="size-3" />
           </Button>
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 };

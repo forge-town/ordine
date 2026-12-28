@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ExecutionOverrides } from "@repo/schemas";
 import { useWorkspaceData } from "./useWorkspaceData";
 import { ChoiceField } from "./ChoiceField";
@@ -13,6 +14,8 @@ export const ExecutionOptionsEditor = ({
   node?: boolean;
   agent?: boolean;
 }) => {
+  const { t } = useTranslation();
+
   const { runtimes } = useWorkspaceData();
   const runtime = runtimes.result.data.find(
     (entry) => entry.config.id === value.runtimeConfigId,
@@ -22,16 +25,20 @@ export const ExecutionOptionsEditor = ({
   const change = (key: keyof ExecutionOverrides, next: string | number | undefined) =>
     onChange({ ...value, [key]: next });
   const timeouts = [
-    { key: "firstOutputTimeoutMs", label: "首次输出超时（ms）", hint: "0 = 关闭；留空继承" },
-    { key: "inactivityTimeoutMs", label: "无活动超时（ms）" },
+    {
+      key: "firstOutputTimeoutMs",
+      label: t("executionUi.firstOutputTimeoutMs"),
+      hint: t("executionUi.0DisablesItLeaveBlankToInherit"),
+    },
+    { key: "inactivityTimeoutMs", label: t("executionUi.idleTimeoutMs") },
     ...(node
       ? []
       : [
-          { key: "activeRunTimeoutMs", label: "Job 活动预算（ms）" },
-          { key: "waitingTimeoutMs", label: "等待预算（ms）" },
+          { key: "activeRunTimeoutMs", label: t("executionUi.jobActivityBudgetMs") },
+          { key: "waitingTimeoutMs", label: t("executionUi.waitBudgetMs") },
         ]),
   ];
-  const handleChange1: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+  const handleRuntimeChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
     runtimeConfigId,
   ) =>
     onChange({
@@ -41,7 +48,7 @@ export const ExecutionOptionsEditor = ({
       reasoningEffort: undefined,
       speed: undefined,
     });
-  const handleChange2: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+  const handleModelChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
     model,
   ) =>
     onChange({
@@ -50,10 +57,10 @@ export const ExecutionOptionsEditor = ({
       reasoningEffort: undefined,
       speed: undefined,
     });
-  const handleChange3: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+  const handleReasoningChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
     value,
   ) => change("reasoningEffort", value === "inherit" ? undefined : value);
-  const handleChange4: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+  const handleSpeedChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
     value,
   ) => change("speed", value === "inherit" ? undefined : value);
 
@@ -62,9 +69,9 @@ export const ExecutionOptionsEditor = ({
       {agent && (
         <div className="grid gap-3 sm:grid-cols-2">
           <ChoiceField
-            label="运行环境"
+            label={t("executionUi.runtimeEnvironment")}
             options={[
-              { value: "inherit", label: "继承默认配置" },
+              { value: "inherit", label: t("executionUi.inheritDefaults") },
               ...runtimes.result.data.map((entry) => ({
                 value: entry.config.id,
                 label: `${entry.config.name} · r${entry.revision}`,
@@ -74,64 +81,66 @@ export const ExecutionOptionsEditor = ({
               })),
             ]}
             value={value.runtimeConfigId ?? "inherit"}
-            onChange={handleChange1}
+            onChange={handleRuntimeChange}
           />
           <ChoiceField
             disabled={Boolean(runtime) && models.length === 0}
             hint={
-              runtime && models.length === 0 ? "模型能力未知，不能选用未经发现的模型" : undefined
+              runtime && models.length === 0
+                ? t("executionUi.modelCapabilitiesUnknownOnlyDiscoveredModelsAre")
+                : undefined
             }
-            label="模型"
+            label={t("executionUi.model")}
             options={[
-              { value: "inherit", label: "继承默认模型" },
+              { value: "inherit", label: t("executionUi.inheritDefaultModel") },
               ...models.map((entry) => ({ value: entry.id, label: entry.displayName })),
             ]}
             value={value.model ?? "inherit"}
-            onChange={handleChange2}
+            onChange={handleModelChange}
           />
           <ChoiceField
             disabled={!model?.reasoningEfforts?.length}
-            label="推理强度"
+            label={t("executionUi.reasoningEffort")}
             options={[
-              { value: "inherit", label: "继承" },
+              { value: "inherit", label: t("executionUi.inherit") },
               ...(model?.reasoningEfforts?.map((item) => ({
                 value: item.value,
                 label: item.label ?? item.value,
               })) ?? []),
             ]}
             value={value.reasoningEffort ?? "inherit"}
-            onChange={handleChange3}
+            onChange={handleReasoningChange}
           />
           <ChoiceField
             disabled={!model?.speeds?.length}
-            label="速度"
+            label={t("executionUi.speed")}
             options={[
-              { value: "inherit", label: "继承" },
+              { value: "inherit", label: t("executionUi.inherit") },
               ...(model?.speeds?.map((item) => ({
                 value: item.value,
                 label: item.label ?? item.value,
               })) ?? []),
             ]}
             value={value.speed ?? "inherit"}
-            onChange={handleChange4}
+            onChange={handleSpeedChange}
           />
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         {timeouts.map((field) => {
-          const handleChange5: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
-            next,
-          ) =>
+          const handleOptionChange: NonNullable<
+            React.ComponentProps<typeof TextField>["onChange"]
+          > = (next) =>
             change(field.key as keyof ExecutionOverrides, next === "" ? undefined : Number(next));
 
           return (
             <TextField
               key={field.key}
-              hint={field.hint ?? "留空继承；必须大于 0"}
+              hint={field.hint ?? t("executionUi.leaveBlankToInheritOrEnterA")}
               label={field.label}
               type="number"
               value={value[field.key as keyof ExecutionOverrides] ?? ""}
-              onChange={handleChange5}
+              onChange={handleOptionChange}
             />
           );
         })}

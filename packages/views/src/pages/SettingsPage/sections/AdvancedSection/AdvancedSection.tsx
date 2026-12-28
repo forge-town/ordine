@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { SectionHeader } from "../../SectionHeader";
-import { ClearHistoryPanel } from "../ProjectSection";
+import { ClearHistoryPanel } from "../WorkspaceSection";
 
 const ROWS = ["databaseUrl", "schemaVersion", "localMode"] as const;
 

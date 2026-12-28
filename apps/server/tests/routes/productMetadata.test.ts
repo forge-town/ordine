@@ -6,8 +6,8 @@ import {
 } from "../../src/routes/productMetadata";
 
 const runtime = { id: "runtime-1", name: "Codex", type: "codex", connection: { mode: "local" } };
-const project = {
-  id: "project-1",
+const githubProject = {
+  id: "repository-1",
   name: "Example",
   description: "kept",
   owner: "owner",
@@ -50,7 +50,7 @@ const services = {
     update: vi.fn(async (input: unknown) => ({ ...settings, ...(input as object) })),
   },
   runtimes: { ...crud(runtime), syncAll: vi.fn(async (input: unknown) => input) },
-  githubProjects: crud(project),
+  githubProjects: crud(githubProject),
   templates: crud(template),
   skills: {
     previewImport: vi.fn(async (_input: unknown) => ({ candidates: [candidate], errors: [] })),
@@ -74,7 +74,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe.each([
   { path: "/agent-runtimes", record: runtime, service: services.runtimes },
-  { path: "/github-projects", record: project, service: services.githubProjects },
+  { path: "/github-projects", record: githubProject, service: services.githubProjects },
   { path: "/operation-output-item-templates", record: template, service: services.templates },
 ])("Native metadata CRUD $path", ({ path, record, service }) => {
   it("returns a bare list and item for the Native Refine provider", async () => {
@@ -99,8 +99,13 @@ describe.each([
     expect(service.update).toHaveBeenCalledWith(record.id, { name: "Renamed" });
   });
   it("rejects unknown create/patch fields before calling the service", async () => {
-    expect((await request(path, "POST", { ...record, unrecognized: true })).status).toBe(400);
-    expect((await request(`${path}/${record.id}`, "PATCH", { id: "another" })).status).toBe(400);
+    await expect(request(path, "POST", { ...record, unrecognized: true })).resolves.toHaveProperty(
+      "status",
+      400,
+    );
+    await expect(
+      request(`${path}/${record.id}`, "PATCH", { id: "another" }),
+    ).resolves.toHaveProperty("status", 400);
     expect(service.create).not.toHaveBeenCalled();
     expect(service.update).not.toHaveBeenCalled();
   });
@@ -112,9 +117,9 @@ describe.each([
   });
   it("returns 404 for missing records and does not delete them", async () => {
     service.getById.mockResolvedValueOnce(null);
-    expect((await request(`${path}/missing`)).status).toBe(404);
+    await expect(request(`${path}/missing`)).resolves.toHaveProperty("status", 404);
     service.getById.mockResolvedValueOnce(null);
-    expect((await request(`${path}/missing`, "DELETE")).status).toBe(404);
+    await expect(request(`${path}/missing`, "DELETE")).resolves.toHaveProperty("status", 404);
     expect(service.delete).not.toHaveBeenCalled();
   });
 });
@@ -125,19 +130,23 @@ describe("Native settings and static metadata actions", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(settings);
     const patch = { agentRuntimePreferences: { "runtime-1": { firstOutputTimeoutSeconds: 0 } } };
-    expect((await request("/settings/default", "PATCH", patch)).status).toBe(200);
+    await expect(request("/settings/default", "PATCH", patch)).resolves.toHaveProperty(
+      "status",
+      200,
+    );
     expect(services.settings.update).toHaveBeenCalledWith(patch);
-    expect((await request("/settings/another")).status).toBe(404);
+    await expect(request("/settings/another")).resolves.toHaveProperty("status", 404);
   });
   it("rejects unknown settings fields including nested preferences", async () => {
-    expect((await request("/settings/default", "PATCH", { id: "another" })).status).toBe(400);
-    expect(
-      (
-        await request("/settings/default", "PATCH", {
-          agentRuntimePreferences: { r: { injected: true } },
-        })
-      ).status,
-    ).toBe(400);
+    await expect(request("/settings/default", "PATCH", { id: "another" })).resolves.toHaveProperty(
+      "status",
+      400,
+    );
+    await expect(
+      request("/settings/default", "PATCH", {
+        agentRuntimePreferences: { r: { injected: true } },
+      }),
+    ).resolves.toHaveProperty("status", 400);
     expect(services.settings.update).not.toHaveBeenCalled();
   });
   it("upserts runtime editor values through the existing sync service", async () => {
@@ -147,22 +156,18 @@ describe("Native settings and static metadata actions", () => {
     expect(services.runtimes.syncAll).toHaveBeenCalledWith([runtime]);
   });
   it("rejects unsupported nested runtime connection fields", async () => {
-    expect(
-      (
-        await request("/agent-runtimes", "POST", {
-          ...runtime,
-          connection: { mode: "local", injected: "value" },
-        })
-      ).status,
-    ).toBe(400);
-    expect(
-      (
-        await request("/agent-runtimes/sync-all", "POST", {
-          runtimes: [runtime],
-          deleteMissing: true,
-        })
-      ).status,
-    ).toBe(400);
+    await expect(
+      request("/agent-runtimes", "POST", {
+        ...runtime,
+        connection: { mode: "local", injected: "value" },
+      }),
+    ).resolves.toHaveProperty("status", 400);
+    await expect(
+      request("/agent-runtimes/sync-all", "POST", {
+        runtimes: [runtime],
+        deleteMissing: true,
+      }),
+    ).resolves.toHaveProperty("status", 400);
     expect(services.runtimes.create).not.toHaveBeenCalled();
     expect(services.runtimes.syncAll).not.toHaveBeenCalled();
   });
@@ -179,14 +184,14 @@ describe("Native settings and static metadata actions", () => {
     expect(services.skills.importCandidates).toHaveBeenCalledWith([candidate]);
   });
   it("rejects invalid Skill preview and candidate contracts", async () => {
-    expect((await request("/skills/preview-import", "POST", { rootPath: "" })).status).toBe(400);
-    expect(
-      (
-        await request("/skills/import-candidates", "POST", {
-          candidates: [{ ...candidate, content: "unexpected" }],
-        })
-      ).status,
-    ).toBe(400);
+    await expect(
+      request("/skills/preview-import", "POST", { rootPath: "" }),
+    ).resolves.toHaveProperty("status", 400);
+    await expect(
+      request("/skills/import-candidates", "POST", {
+        candidates: [{ ...candidate, content: "unexpected" }],
+      }),
+    ).resolves.toHaveProperty("status", 400);
     expect(services.skills.previewImport).not.toHaveBeenCalled();
     expect(services.skills.importCandidates).not.toHaveBeenCalled();
   });

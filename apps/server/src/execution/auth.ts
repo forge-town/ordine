@@ -34,28 +34,35 @@ export const ExecutionCredentialSchema = ExecutionPrincipalSchema.extend({
       message: "Agent credentials cannot grant approval authority",
     });
 });
-export const ExecutionAuthOptionsSchema = z.strictObject({
-  mode: z.enum(["desktop", "service"]),
-  allowedOrigins: z
-    .array(
-      z.url().refine((value) => {
-        const parsed = Result.fromThrowable(
-          () => new URL(value),
-          () => undefined,
-        )();
+export const desktopWebviewOrigin = "tauri://localhost";
+export const ExecutionAuthOptionsSchema = z
+  .strictObject({
+    mode: z.enum(["desktop", "service"]),
+    allowedOrigins: z
+      .array(
+        z.url().refine((value) => {
+          if (value === desktopWebviewOrigin) return true;
+          const parsed = Result.fromThrowable(
+            () => new URL(value),
+            () => undefined,
+          )();
 
-        return (
-          parsed.isOk() &&
-          ["http:", "https:"].includes(parsed.value.protocol) &&
-          parsed.value.origin === value
-        );
-      }),
-    )
-    .max(64)
-    .default([]),
-  dependencyTimeoutMs: z.number().int().min(1).max(10_000).default(1500),
-  credentials: z.array(ExecutionCredentialSchema).min(1).max(16),
-});
+          return (
+            parsed.isOk() &&
+            ["http:", "https:"].includes(parsed.value.protocol) &&
+            parsed.value.origin === value
+          );
+        }),
+      )
+      .max(64)
+      .default([]),
+    dependencyTimeoutMs: z.number().int().min(1).max(10_000).default(1500),
+    credentials: z.array(ExecutionCredentialSchema).min(1).max(16),
+  })
+  .refine(
+    ({ mode, allowedOrigins }) =>
+      mode === "desktop" || !allowedOrigins.includes(desktopWebviewOrigin),
+  );
 export type ExecutionAuthOptions = z.input<typeof ExecutionAuthOptionsSchema>;
 const digest = (token: string) => createHash("sha256").update(token, "utf8").digest();
 const duplicates = (digests: Buffer[]) => {

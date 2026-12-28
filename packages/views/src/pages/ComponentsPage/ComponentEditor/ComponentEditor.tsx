@@ -62,8 +62,11 @@ export const ComponentEditor = ({ asset, item, open, onOpenChange }: ComponentEd
     onOpenChange(false);
   };
 
+  const handleOpenChange = onOpenChange;
+  const handleCancel = () => onOpenChange(false);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t("components.editor.title")}</DialogTitle>
@@ -86,8 +89,8 @@ export const ComponentEditor = ({ asset, item, open, onOpenChange }: ComponentEd
                 {t("components.editor.descriptionLabel")}
               </Label>
               <Textarea
-                id="component-editor-description"
                 className="min-h-28 resize-y"
+                id="component-editor-description"
                 value={description}
                 onChange={handleDescriptionChange}
               />
@@ -136,7 +139,7 @@ export const ComponentEditor = ({ asset, item, open, onOpenChange }: ComponentEd
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={handleCancel}>
             {t("common.cancel")}
           </Button>
           <Button disabled={!name.trim() || mutation.isPending} onClick={handleSaveClick}>

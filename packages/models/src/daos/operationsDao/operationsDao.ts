@@ -5,8 +5,12 @@ import type { DbExecutor } from "../../types";
 export class OperationsDao {
   constructor(readonly executor: DbExecutor) {}
 
-  async findMany() {
-    return this.executor.select().from(operationsTable).orderBy(desc(operationsTable.createdAt));
+  async findMany(workspaceId?: string) {
+    return this.executor
+      .select()
+      .from(operationsTable)
+      .where(workspaceId === undefined ? undefined : eq(operationsTable.workspaceId, workspaceId))
+      .orderBy(desc(operationsTable.createdAt));
   }
 
   async findById(id: string) {

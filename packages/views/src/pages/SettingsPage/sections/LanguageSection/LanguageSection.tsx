@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { resolveInitialLanguage } from "../../../../lib/i18n";
+import { Button } from "@repo/ui/button";
+import { useEffect } from "react";
+import { toastStore } from "../../../../store/toastStore";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { z } from "zod/v4";
@@ -16,7 +19,11 @@ import {
   SelectValue,
 } from "@repo/ui/select";
 import { SaveButton } from "../../SaveButton";
-import { SectionHeader } from "../../SectionHeader";
+
+const LANGUAGE_OPTIONS = [
+  { value: "zh-CN", label: "简体中文" },
+  { value: "en-US", label: "English (US)" },
+];
 
 const SAVED_INDICATOR_MS = 2000;
 
@@ -31,6 +38,11 @@ const THEME_OPTIONS: ThemePreference[] = ["light", "dark", "system"];
 
 export const LanguageSection = () => {
   const { i18n, t } = useTranslation();
+  const timezoneOptions = [
+    { value: "Asia/Shanghai", label: t("executionUi.asiaShanghaiUtc8") },
+    { value: "UTC", label: "UTC" },
+    { value: "America/New_York", label: t("executionUi.americaNewYorkUtc5") },
+  ];
   const themeStore = useThemeStore();
   const themePreference = useStore(themeStore, (state) => state.preference);
   const setThemePreference = useStore(themeStore, (state) => state.setPreference);
@@ -38,49 +50,71 @@ export const LanguageSection = () => {
   const values = useStore(store, (s) => s.language);
   const updateSection = useStore(store, (s) => s.updateSection);
   const save = useStore(store, (s) => s.save);
-  const [saved, setSaved] = useState(false);
+  const saved = useStore(store, (s) => s.saved);
+  const resetSaved = useStore(store, (s) => s.resetSaved);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(resetSaved, SAVED_INDICATOR_MS);
+
+    return () => clearTimeout(timer);
+  }, [saved, resetSaved]);
 
   const form = useForm<LanguageFormValues>({
     resolver: zodResolver(languageSchema),
     defaultValues: {
-      language: values.language,
+      language:
+        resolveInitialLanguage(i18n.resolvedLanguage || i18n.language) === "en" ? "en-US" : "zh-CN",
       timezone: values.timezone,
     },
   });
 
-  const handleSubmit = async (formValues: LanguageFormValues) => {
-    updateSection("language", formValues);
-    const i18nLang = formValues.language.startsWith("zh") ? "zh" : "en";
-    await i18n.changeLanguage(i18nLang);
+  const persist = (patch: Partial<LanguageFormValues>) => {
+    updateSection("language", patch);
     save();
-    setSaved(true);
-    setTimeout(() => setSaved(false), SAVED_INDICATOR_MS);
+    if (store.getState().saved) return true;
+    toastStore.getState().addToast({ title: t("settings.storageFailed"), type: "error" });
+
+    return false;
+  };
+
+  const handleSubmit = (formValues: LanguageFormValues) => {
+    if (persist(formValues)) form.reset(formValues);
   };
 
   return (
     <Form {...form}>
       <form className="space-y-6" onSubmit={form.handleSubmit(handleSubmit)}>
-        <SectionHeader description={t("settings.selectLanguage")} title={t("settings.language")} />
         <FormField
           control={form.control}
           name="language"
           render={({ field }) => {
             const handleValueChange = (value: string | null) => {
-              if (value) field.onChange(value);
+              if (!value || value === field.value) return;
+              field.onChange(value);
+              void i18n.changeLanguage(resolveInitialLanguage(value));
+              if (persist({ language: value }))
+                form.resetField("language", { defaultValue: value });
             };
 
             return (
               <FormItem>
                 <FormLabel>{t("settings.language")}</FormLabel>
                 <FormControl>
-                  <Select value={field.value} onValueChange={handleValueChange}>
-                    <SelectTrigger className="w-48">
+                  <Select
+                    items={LANGUAGE_OPTIONS}
+                    value={field.value}
+                    onValueChange={handleValueChange}
+                  >
+                    <SelectTrigger className="w-full max-w-64">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        <SelectItem value="zh-CN">简体中文</SelectItem>
-                        <SelectItem value="en-US">English (US)</SelectItem>
+                        {LANGUAGE_OPTIONS.map(({ value, label }) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -100,8 +134,9 @@ export const LanguageSection = () => {
               const handleThemeClick = () => setThemePreference(option);
 
               return (
-                <button
+                <Button
                   key={option}
+                  unstyled
                   aria-pressed={themePreference === option}
                   className={
                     themePreference === option
@@ -113,7 +148,7 @@ export const LanguageSection = () => {
                   onClick={handleThemeClick}
                 >
                   {t(`settings.appearance.${option}`)}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -131,15 +166,21 @@ export const LanguageSection = () => {
               <FormItem>
                 <FormLabel>{t("settings.timezone")}</FormLabel>
                 <FormControl>
-                  <Select value={field.value} onValueChange={handleValueChange}>
-                    <SelectTrigger className="w-48">
+                  <Select
+                    items={timezoneOptions}
+                    value={field.value}
+                    onValueChange={handleValueChange}
+                  >
+                    <SelectTrigger className="w-full max-w-64">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
-                        <SelectItem value="Asia/Shanghai">亚洲 / 上海 (UTC+8)</SelectItem>
-                        <SelectItem value="UTC">UTC</SelectItem>
-                        <SelectItem value="America/New_York">美洲 / 纽约 (UTC-5)</SelectItem>
+                        {timezoneOptions.map(({ value, label }) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -149,7 +190,10 @@ export const LanguageSection = () => {
             );
           }}
         />
-        <SaveButton saved={saved} onSave={form.handleSubmit(handleSubmit)} />
+        <SaveButton
+          saved={saved && !form.formState.isDirty}
+          onSave={form.handleSubmit(handleSubmit)}
+        />
       </form>
     </Form>
   );

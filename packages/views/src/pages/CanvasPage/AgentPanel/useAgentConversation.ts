@@ -306,11 +306,8 @@ export const useAgentConversation = ({
         return pending.promise;
       }
 
-      try {
-        await pending.promise;
-      } catch {
-        // A failed creation for an obsolete graph must not prevent a retry for this graph.
-      }
+      // A failed creation for an obsolete graph must not prevent this retry.
+      await ResultAsync.fromPromise(pending.promise, () => undefined);
 
       const sessionId = existingSessionId();
       if (sessionId) {
@@ -318,8 +315,7 @@ export const useAgentConversation = ({
       }
     }
 
-    let creationPromise: Promise<string>;
-    creationPromise = (async () => {
+    const createSession = async () => {
       const currentSessionId = existingSessionId();
       if (currentSessionId) {
         return currentSessionId;
@@ -351,10 +347,16 @@ export const useAgentConversation = ({
       agentBarStore.getState().setSession(session.id, graphSignature);
 
       return session.id;
-    })().finally(() => {
+    };
+    const creationPromise: Promise<string> = Promise.resolve(
+      ResultAsync.fromPromise(createSession(), (error) => error),
+    ).then((result) => {
       if (sessionCreationRef.current?.promise === creationPromise) {
         sessionCreationRef.current = null;
       }
+      if (result.isErr()) throw result.error;
+
+      return result.value;
     });
     sessionCreationRef.current = { graphSignature, promise: creationPromise };
 
@@ -492,12 +494,14 @@ export const useAgentConversation = ({
         };
         state.setProposalId(event.proposalId);
         setPendingProposal(proposal, event.proposal.diagnosticsPreview);
+
         return finishWithAssistantMessage(event.proposal.assistantReply ?? event.proposal.summary);
       }
 
       if (event.type === "proposal_ready" && event.proposal.mode === "generate") {
         state.setProposalId(event.proposalId);
         state.setGenerateProposal(event.proposal);
+
         return finishWithAssistantMessage(event.proposal.assistantReply ?? event.proposal.purpose);
       }
 
@@ -626,7 +630,7 @@ export const useAgentConversation = ({
           const previousProposalId = state.proposalId;
           const streamedTerminalEvent = { current: false };
           const terminalPersistences: Promise<boolean>[] = [];
-          let streamFailed = false;
+          const streamStatus = { failed: false };
           await client.planSessionStream(sessionId, {
             runtimeId,
             ...(model ? { model } : {}),
@@ -645,7 +649,7 @@ export const useAgentConversation = ({
                 streamedTerminalEvent.current = true;
               }
               if (event.type === "error") {
-                streamFailed = true;
+                streamStatus.failed = true;
               }
               const persistence = handlePlanEvent(event);
               if (persistence) {
@@ -662,7 +666,7 @@ export const useAgentConversation = ({
               throw new Error(t("canvas.agentPanel.requestFailed"));
             }
 
-            return !streamFailed;
+            return !streamStatus.failed;
           }
 
           const latestProposal = await client.getLatestReadyProposal(sessionId, mode, {
@@ -738,7 +742,6 @@ export const useAgentConversation = ({
       handlePlanEvent,
       isLoading,
       generateSession,
-      pipelineId,
       persistMessage,
       t,
     ],

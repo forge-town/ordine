@@ -51,7 +51,7 @@ describe("COD-122 resource registry", () => {
     ["connectors", "connectors"],
     ["conversationMessages", "conversations"],
     ["pipelineAssets", "pipelineAssets"],
-    ["projects", "projects"],
+    ["workspaces", "workspaces"],
     ["routines", "routines"],
   ] as const)("routes %s CRUD through the %s router", async (resource, router) => {
     const handler = resourceHandlers[resource]!;

@@ -10,7 +10,7 @@ export const ToggleField = ({
   onChange: (value: boolean) => void;
   disabled?: boolean;
 }) => {
-  const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleToggle: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     onChange(!checked);
 
   return (
@@ -20,7 +20,7 @@ export const ToggleField = ({
       size="sm"
       type="button"
       variant={checked ? "default" : "outline"}
-      onClick={handleClick1}
+      onClick={handleToggle}
     >
       {checked ? "✓ " : ""}
       {label}

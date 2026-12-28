@@ -25,7 +25,7 @@ export * from "./pipeline_agent_proposals_table";
 export * from "./pipeline_agent_sessions_table";
 export * from "./pipeline_runs_table";
 export * from "./pipelines_table";
-export * from "./projects_table";
+export * from "./workspaces_table";
 export * from "./refinement_runs_table";
 export * from "./refinements_table";
 export * from "./routines_table";

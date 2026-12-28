@@ -52,7 +52,7 @@ vi.mock("react-i18next", () => ({
 describe("ErrorNode", () => {
   it("uses neutral card grammar with failed status and both connectivity ports", () => {
     const { container } = render(
-      <ErrorNode data={{}} id="unknown-node" selected type="legacy-node" />,
+      <ErrorNode selected data={{}} id="unknown-node" type="legacy-node" />,
     );
 
     expect(screen.getByText("Unknown node")).toBeInTheDocument();

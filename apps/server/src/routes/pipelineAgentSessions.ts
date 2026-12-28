@@ -2,6 +2,8 @@ import { Hono, type Context } from "hono";
 import { ResultAsync } from "neverthrow";
 import { z } from "zod/v4";
 import {
+  WorkspaceIdSchema,
+  DEFAULT_WORKSPACE_ID,
   AgentRunPermissionModeSchema,
   PipelineGraphSnapshotSchema,
   PipelineAgentMessageKindSchema,
@@ -13,6 +15,7 @@ import { agentRunsService, pipelineAgentSessionsService } from "../services.js";
 export const pipelineAgentSessionsRoutes = new Hono();
 
 const createSessionBodySchema = z.object({
+  workspaceId: WorkspaceIdSchema.default(DEFAULT_WORKSPACE_ID),
   entrypoint: z.enum(["new-pipeline-dialog", "canvas-agent-panel"]),
   mode: PipelineAgentModeSchema,
   pipelineId: z.string().optional(),
@@ -156,6 +159,7 @@ pipelineAgentSessionsRoutes.post("/", async (c) => {
   }
 
   const session = await pipelineAgentSessionsService.createSession({
+    workspaceId: parsed.data.workspaceId,
     entrypoint: parsed.data.entrypoint,
     mode: parsed.data.mode,
     ...(parsed.data.pipelineId ? { pipelineId: parsed.data.pipelineId } : {}),

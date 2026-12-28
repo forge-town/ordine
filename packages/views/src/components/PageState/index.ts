@@ -1,1 +1,1 @@
-export { PageState, type PageStateProps } from "./PageState";
+export * from "./PageState";

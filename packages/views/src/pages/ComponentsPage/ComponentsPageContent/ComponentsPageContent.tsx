@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useDataProvider, useDelete, useList } from "@refinedev/core";
@@ -49,6 +50,7 @@ export const ComponentsPageContent = () => {
     queryOptions: { retry: false },
   });
   const { result: operationsResult, query: operationsQuery } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
     queryOptions: { retry: false },
   });
@@ -172,9 +174,7 @@ export const ComponentsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          eyebrow={t("nav.groups.assembly")}
           icon={<Icon className="text-muted-foreground" icon={Boxes} size={18} />}
-          sub={t("components.subtitle")}
           title={t("components.title")}
         />
         <PageLoadingState variant="grid" />
@@ -209,17 +209,15 @@ export const ComponentsPageContent = () => {
             </DropdownMenu>
           </>
         }
-        eyebrow={t("nav.groups.assembly")}
         icon={<Icon className="text-muted-foreground" icon={Boxes} size={18} />}
-        sub={t("components.subtitle")}
         title={t("components.title")}
       />
 
       <div
-        className="flex shrink-0 flex-col gap-2 px-4 pb-3.5 sm:flex-row sm:items-center sm:px-7"
+        className="flex shrink-0 flex-col gap-2 px-4 py-4 sm:px-7 lg:flex-row lg:items-center"
         data-testid="components-toolbar"
       >
-        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
           {CATEGORIES.map((category) => (
             <Chip
               key={category}
@@ -233,7 +231,7 @@ export const ComponentsPageContent = () => {
           ))}
         </div>
         <SearchInput
-          className="w-full sm:ml-auto sm:w-60"
+          className="w-full shrink-0 lg:ml-auto lg:w-60"
           clearLabel={t("common.clearSearch")}
           label={t("components.searchLabel")}
           placeholder={t("components.searchPlaceholder")}
@@ -243,7 +241,7 @@ export const ComponentsPageContent = () => {
         />
       </div>
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-8 sm:px-7">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-8 pt-px sm:px-7">
         {sections.map(({ category, items: sectionItems }) =>
           sectionItems.length > 0 ? (
             <section key={category} aria-labelledby={`component-section-${category}`}>
@@ -285,8 +283,8 @@ export const ComponentsPageContent = () => {
 
       {editingItem && editingAsset && (
         <ComponentEditor
-          open
           key={editingItem.id}
+          open
           asset={editingAsset}
           item={editingItem}
           onOpenChange={handleEditorOpenChange}

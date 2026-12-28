@@ -5,7 +5,7 @@ import { jobsTable } from "./tables/jobs_table";
 import { pipelineAssetsTable } from "./tables/pipeline_assets_table";
 import { pipelinesTable } from "./tables/pipelines_table";
 import { pipelineRunsTable } from "./tables/pipeline_runs_table";
-import { projectsTable } from "./tables/projects_table";
+import { workspacesTable } from "./tables/workspaces_table";
 import { routinesTable } from "./tables/routines_table";
 import { distillationRunsTable } from "./tables/distillation_runs_table";
 import { distillationsTable } from "./tables/distillations_table";
@@ -16,15 +16,15 @@ export const githubProjectsRelations = relations(githubProjectsTable, ({ many })
   pipelineRuns: many(pipelineRunsTable),
 }));
 
-export const projectsRelations = relations(projectsTable, ({ many }) => ({
+export const workspacesRelations = relations(workspacesTable, ({ many }) => ({
   pipelines: many(pipelinesTable),
   jobs: many(jobsTable),
 }));
 
 export const pipelinesRelations = relations(pipelinesTable, ({ one, many }) => ({
-  project: one(projectsTable, {
-    fields: [pipelinesTable.projectId],
-    references: [projectsTable.id],
+  workspace: one(workspacesTable, {
+    fields: [pipelinesTable.workspaceId],
+    references: [workspacesTable.id],
   }),
   pipelineRuns: many(pipelineRunsTable),
   conversationMessages: many(conversationMessagesTable),
@@ -43,9 +43,9 @@ export const jobsRelations = relations(jobsTable, ({ one, many }) => ({
     fields: [jobsTable.pipelineId],
     references: [pipelinesTable.id],
   }),
-  project: one(projectsTable, {
-    fields: [jobsTable.projectId],
-    references: [projectsTable.id],
+  workspace: one(workspacesTable, {
+    fields: [jobsTable.workspaceId],
+    references: [workspacesTable.id],
   }),
   pipelineRun: one(pipelineRunsTable),
   distillationRun: one(distillationRunsTable),

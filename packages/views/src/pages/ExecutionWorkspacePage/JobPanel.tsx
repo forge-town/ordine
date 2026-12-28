@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useList } from "@refinedev/core";
 import { Card } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
@@ -6,6 +7,8 @@ import { useWorkspaceData } from "./useWorkspaceData";
 import { JobDetails } from "./JobDetails";
 import { jobLabels } from "./useJobData";
 export const JobPanel = () => {
+  const { t } = useTranslation();
+
   const { state, store } = useWorkspaceData();
   const { result, query } = useList<ExecutionJob>({
     resource: "jobs",
@@ -13,7 +16,7 @@ export const JobPanel = () => {
     pagination: { mode: "off" },
     queryOptions: { retry: false },
   });
-  const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleRetry: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void query.refetch();
 
   return (
@@ -21,8 +24,8 @@ export const JobPanel = () => {
       <Card className="p-4" variant="surface">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Jobs</h2>
-          <Button size="sm" variant="ghost" onClick={handleClick1}>
-            刷新列表
+          <Button size="sm" variant="ghost" onClick={handleRetry}>
+            {t("executionUi.refreshList")}
           </Button>
         </div>
         {query.error && (
@@ -32,22 +35,24 @@ export const JobPanel = () => {
         )}
         {result.data.length === 0 && (
           <p className="mt-3 text-sm text-muted-foreground">
-            尚无 Job；等待审批的请求不会伪装成 Job。
+            {t("executionUi.noJobsYetRequestsAwaitingApprovalAppear")}
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           {result.data.slice(0, 20).map((job) => {
-            const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
-              store.getState().patch({ selectedJobId: job.id });
+            const handleSelectJob: NonNullable<
+              React.ComponentProps<typeof Button>["onClick"]
+            > = () => store.getState().patch({ selectedJobId: job.id });
 
             return (
               <Button
                 key={job.id}
                 size="sm"
                 variant={job.id === state.selectedJobId ? "secondary" : "outline"}
-                onClick={handleClick2}
+                onClick={handleSelectJob}
               >
-                {job.id.slice(0, 16)}… · {jobLabels[job.state]}
+                {job.id.slice(0, 16)}… ·{" "}
+                {t("executionUi.jobState." + job.state, { defaultValue: jobLabels[job.state] })}
               </Button>
             );
           })}

@@ -308,26 +308,22 @@ describe("authoring runtime configuration publication", () => {
 
       return undefined;
     };
-    expect((await test.gateway.listRuntimeConfigs()).isOk()).toBe(true);
-    expect((await test.gateway.getWorkspaceSettings()).isOk()).toBe(true);
-    expect(
-      (
-        await test.gateway.saveRuntimeConfig({
-          apiVersion: 2,
-          expectedRevision: 0,
-          config: runtime("global"),
-        })
-      ).isOk(),
-    ).toBe(true);
-    expect(
-      (
-        await test.gateway.saveWorkspaceSettings({
-          apiVersion: 2,
-          expectedRevision: 0,
-          executionDefaults: { runtimeConfigId: "global" },
-        })
-      ).isOk(),
-    ).toBe(true);
+    const runtimeConfigs = await test.gateway.listRuntimeConfigs();
+    expect(runtimeConfigs.isOk()).toBe(true);
+    const getWorkspaceSettingsResult = await test.gateway.getWorkspaceSettings();
+    expect(getWorkspaceSettingsResult.isOk()).toBe(true);
+    const saveRuntimeConfigResult = await test.gateway.saveRuntimeConfig({
+      apiVersion: 2,
+      expectedRevision: 0,
+      config: runtime("global"),
+    });
+    expect(saveRuntimeConfigResult.isOk()).toBe(true);
+    const saveWorkspaceSettingsResult = await test.gateway.saveWorkspaceSettings({
+      apiVersion: 2,
+      expectedRevision: 0,
+      executionDefaults: { runtimeConfigId: "global" },
+    });
+    expect(saveWorkspaceSettingsResult.isOk()).toBe(true);
     expect(test.calls.map((call) => [call.method, call.path])).toEqual([
       ["GET", "/api/v2/runtime-configs"],
       ["GET", "/api/v2/workspace-settings"],

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { PipelineAgentProposal } from "@repo/schemas";
-import { SidebarStoreContext, createSidebarStore } from "@/store/sidebarStore";
+import { SidebarStoreContext, createSidebarStore } from "@repo/views/store/sidebarStore";
 import type { PipelineAgentSessionsClient } from "@repo/views/lib/pipelineAgentSessionsClient";
 import { NewPipelineDialog } from "./NewPipelineDialog";
 

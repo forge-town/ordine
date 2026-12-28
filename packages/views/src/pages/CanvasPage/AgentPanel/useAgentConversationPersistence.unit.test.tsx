@@ -39,17 +39,15 @@ const ConversationHarness = () => {
     pipelineId: "pipe-1",
   });
 
+  const handleSendMessage = () =>
+    void sendMessage({
+      content: " Persist this ",
+      metadata: { referencedNodeIds: ["node-1"] },
+    });
+
   return (
     <div>
-      <button
-        type="button"
-        onClick={() =>
-          void sendMessage({
-            content: " Persist this ",
-            metadata: { referencedNodeIds: ["node-1"] },
-          })
-        }
-      >
+      <button type="button" onClick={handleSendMessage}>
         Send persisted message
       </button>
       {messages.map((message) => (

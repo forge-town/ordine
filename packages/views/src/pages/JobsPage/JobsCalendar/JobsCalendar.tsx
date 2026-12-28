@@ -1,10 +1,18 @@
-import { useMemo, useState } from "react";
-import { useCustom } from "@refinedev/core";
+import { Button } from "@repo/ui/button";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useTranslation } from "react-i18next";
 import { surfaceCardVariants } from "@repo/ui/card";
-import type { ExecutionJobSummary, Routine, RoutineOccurrencesResponse } from "@repo/schemas";
+import type { ExecutionJobSummary, Routine } from "@repo/schemas";
 import { cn } from "@repo/ui/lib/utils";
+import {
+  CAL_START,
+  CAL_END,
+  HOUR_HEIGHT,
+  sameDay,
+  hhmm,
+  eventStyle,
+  placeDayEvents,
+} from "./calendarEvents";
+import { useCalendarWeek } from "./useCalendarWeek";
 
 export type JobsCalendarProps = {
   jobs: ExecutionJobSummary[];
@@ -13,234 +21,106 @@ export type JobsCalendarProps = {
   onNewRoutine: () => void;
   onOpenJob: (job: ExecutionJobSummary) => void;
 };
-
-type CalendarEvent = {
-  at: Date;
-  id: string;
-  job?: ExecutionJobSummary;
-  label: string;
-  routine?: Routine;
-  status: ExecutionJobSummary["state"] | "scheduled";
-  aggregated?: boolean;
-};
-
-const DAY_MS = 86_400_000;
-const CAL_START = 0;
-const CAL_END = 24;
-const HOUR_HEIGHT = 34;
-
-const mondayOf = (date: Date): Date => {
-  const day = new Date(date);
-  day.setHours(0, 0, 0, 0);
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-
-  return day;
-};
-
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-
-const hhmm = (date: Date) =>
-  date.toLocaleTimeString(undefined, { hour: "2-digit", hour12: false, minute: "2-digit" });
-
-const eventStyle = (status: CalendarEvent["status"]): string => {
-  if (status === "scheduled") {
-    return "border border-dashed border-border-strong bg-transparent text-muted-foreground";
-  }
-  if (status === "running") {
-    return "bg-foreground text-background";
-  }
-  if (status === "failed" || status === "timed_out" || status === "interrupted") {
-    return "bg-destructive/[0.08] text-foreground ring-1 ring-destructive/30";
-  }
-  if (status === "paused" || status === "queued") {
-    return "bg-surface-2 text-foreground ring-1 ring-border-strong";
-  }
-  if (status === "cancelled") {
-    return "bg-surface-2/60 text-muted-foreground ring-1 ring-border";
-  }
-
-  return "bg-surface text-foreground ring-1 ring-border shadow-soft";
-};
-
-const placeDayEvents = (events: CalendarEvent[]) => {
-  const sorted = events
-    .map((event) => ({
-      event,
-      top: (event.at.getHours() + event.at.getMinutes() / 60 - CAL_START) * HOUR_HEIGHT,
-    }))
-    .sort((left, right) => left.top - right.top);
-  const placed: Array<(typeof sorted)[number] & { col: number; cols: number }> = [];
-
-  const clusters: (typeof sorted)[] = [];
-  for (const item of sorted) {
-    const cluster = clusters.at(-1);
-    if (!cluster || item.top - cluster[0]!.top >= 22) clusters.push([item]);
-    else cluster.push(item);
-  }
-  for (const cluster of clusters) {
-    cluster.forEach((item, col) => placed.push({ ...item, col, cols: cluster.length }));
-  }
-
-  return placed;
-};
-
-export const JobsCalendar = ({
-  jobs,
-  onEditRoutine,
-  onNewRoutine,
-  onOpenJob,
-  routines,
-}: JobsCalendarProps) => {
-  const { t } = useTranslation();
-  const [weekOffset, setWeekOffset] = useState(0);
-  const handlePreviousWeek = () => setWeekOffset((value) => value - 1);
-  const handleCurrentWeek = () => setWeekOffset(0);
-  const handleNextWeek = () => setWeekOffset((value) => value + 1);
-  const handleNewRoutine = onNewRoutine;
-  const now = new Date();
-  const weekStart = useMemo(
-    () => new Date(mondayOf(now).getTime() + weekOffset * 7 * DAY_MS),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weekOffset],
-  );
-  const days = useMemo(
-    () => Array.from({ length: 7 }, (_, index) => new Date(weekStart.getTime() + index * DAY_MS)),
-    [weekStart],
-  );
-  const weekEnd = useMemo(() => new Date(weekStart.getTime() + 7 * DAY_MS), [weekStart]);
-  const { result: occurrencesResult } = useCustom<RoutineOccurrencesResponse>({
-    config: {
-      payload: {
-        from: weekStart.toISOString(),
-        to: weekEnd.toISOString(),
-      },
-    },
-    method: "get",
-    url: "routines/occurrences",
-  });
-  const routineById = useMemo(
-    () => new Map(routines.map((routine) => [routine.id, routine])),
-    [routines],
-  );
-
-  const events = useMemo(() => {
-    const collected: CalendarEvent[] = [];
-    for (const job of jobs) {
-      const at = new Date(job.startedAt ?? job.createdAt);
-      if (at < weekStart || at.getTime() >= weekStart.getTime() + 7 * DAY_MS) {
-        continue;
-      }
-      collected.push({
-        at,
-        id: job.id,
-        job,
-        label: job.pipelineName,
-        status: job.state,
-      });
-    }
-    for (const occurrence of occurrencesResult.data?.occurrences ?? []) {
-      const routine = routineById.get(occurrence.routineId);
-      if (!routine?.enabled) {
-        continue;
-      }
-
-      const at = new Date(occurrence.at);
-      if (at.getTime() <= Date.now()) {
-        continue;
-      }
-      collected.push({
-        aggregated: occurrence.aggregated,
-        at,
-        id: `ghost-${routine.id}-${at.getTime()}`,
-        label: routine.name,
-        routine,
-        status: "scheduled",
-      });
-    }
-
-    return collected;
-  }, [jobs, occurrencesResult.data?.occurrences, routineById, weekStart]);
-
-  const gridHeight = (CAL_END - CAL_START) * HOUR_HEIGHT;
-  const nowTop = (now.getHours() + now.getMinutes() / 60 - CAL_START) * HOUR_HEIGHT;
-  const rangeLabel = `${weekStart.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+export const JobsCalendar = (props: JobsCalendarProps) => {
+  const calendarWeek = useCalendarWeek(props);
+  const { onEditRoutine, onOpenJob } = props;
+  const {
+    t,
+    weekOffset,
+    handlePreviousWeek,
+    handleCurrentWeek,
+    handleNextWeek,
+    handleNewRoutine,
+    now,
+    days,
+    occurrencesResult,
+    events,
+    gridHeight,
+    nowTop,
+    rangeLabel,
+    weekdayFormat,
+  } = calendarWeek;
 
   return (
-    <div className={cn(surfaceCardVariants(), "overflow-x-auto")} data-testid="jobs-calendar">
-      <div className="min-w-[760px]">
-        <div className="flex items-center gap-2 border-b border-border/70 px-3.5 py-2.5">
-          <span className="text-[13px] font-semibold">{rangeLabel}</span>
-          <span className="text-[10.5px] text-muted-foreground">
-            {weekOffset === 0
-              ? t("jobs.calendar.thisWeek")
-              : weekOffset > 0
-                ? `+${weekOffset}w`
-                : `${weekOffset}w`}
-          </span>
-          <div className="ml-auto flex items-center gap-1">
-            <span className="mr-2 hidden items-center gap-3 text-[10px] text-muted-foreground lg:flex">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-3 rounded-sm bg-surface ring-1 ring-border" />
-                {t("jobs.calendar.ranLegend")}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-3 rounded-sm border border-dashed border-border-strong" />
-                {t("jobs.calendar.scheduledLegend")}
-              </span>
+    <div className={cn(surfaceCardVariants(), "overflow-hidden")} data-testid="jobs-calendar">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 px-3.5 py-2.5">
+        <span className="text-[13px] font-semibold">{rangeLabel}</span>
+        <span className="text-[10.5px] text-muted-foreground">
+          {weekOffset === 0
+            ? t("jobs.calendar.thisWeek")
+            : t("jobs.calendar.weekOffset", {
+                offset: weekOffset > 0 ? `+${weekOffset}` : weekOffset,
+              })}
+        </span>
+        <div className="ml-auto flex items-center gap-1">
+          <span className="mr-2 hidden items-center gap-3 text-[10px] text-muted-foreground lg:flex">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-3 rounded-sm bg-surface ring-1 ring-border" />
+              {t("jobs.calendar.ranLegend")}
             </span>
-            <button
-              aria-label={t("jobs.calendar.previousWeek")}
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              data-testid="jobs-calendar-prev"
-              type="button"
-              onClick={handlePreviousWeek}
-            >
-              <ChevronLeft className="size-3.5" />
-            </button>
-            <button
-              className="rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
-              data-testid="jobs-calendar-today"
-              type="button"
-              onClick={handleCurrentWeek}
-            >
-              {t("jobs.calendar.today")}
-            </button>
-            <button
-              aria-label={t("jobs.calendar.nextWeek")}
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              data-testid="jobs-calendar-next"
-              type="button"
-              onClick={handleNextWeek}
-            >
-              <ChevronRight className="size-3.5" />
-            </button>
-            <div className="mx-1 h-4 w-px bg-border" />
-            <button
-              className="inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-medium text-background hover:opacity-90"
-              data-testid="jobs-calendar-schedule"
-              type="button"
-              onClick={handleNewRoutine}
-            >
-              <Plus className="size-3" />
-              {t("jobs.calendar.schedule")}
-            </button>
-          </div>
-        </div>
-
-        {occurrencesResult.data?.truncated ||
-        occurrencesResult.data?.occurrences?.some((occurrence) => occurrence.aggregated) ? (
-          <div
-            className="border-b border-border/70 bg-surface-2/60 px-3.5 py-1.5 text-[10px] text-muted-foreground"
-            data-testid="jobs-calendar-condensed"
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-3 rounded-sm border border-dashed border-border-strong" />
+              {t("jobs.calendar.scheduledLegend")}
+            </span>
+          </span>
+          <Button
+            unstyled
+            aria-label={t("jobs.calendar.previousWeek")}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            data-testid="jobs-calendar-prev"
+            type="button"
+            onClick={handlePreviousWeek}
           >
-            {t("jobs.calendar.condensed", {
-              defaultValue: "High-frequency schedules are condensed to one block per hour.",
-            })}
-          </div>
-        ) : null}
+            <ChevronLeft className="size-3.5" />
+          </Button>
+          <Button
+            unstyled
+            className="rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+            data-testid="jobs-calendar-today"
+            type="button"
+            onClick={handleCurrentWeek}
+          >
+            {t("jobs.calendar.today")}
+          </Button>
+          <Button
+            unstyled
+            aria-label={t("jobs.calendar.nextWeek")}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            data-testid="jobs-calendar-next"
+            type="button"
+            onClick={handleNextWeek}
+          >
+            <ChevronRight className="size-3.5" />
+          </Button>
+          <div className="mx-1 h-4 w-px bg-border" />
+          <Button
+            unstyled
+            className="inline-flex items-center gap-1 rounded-lg bg-foreground px-2.5 py-1.5 text-[11px] font-medium text-background hover:opacity-90"
+            data-testid="jobs-calendar-schedule"
+            type="button"
+            onClick={handleNewRoutine}
+          >
+            <Plus className="size-3" />
+            {t("jobs.calendar.schedule")}
+          </Button>
+        </div>
+      </div>
 
+      {occurrencesResult.data?.truncated ||
+      occurrencesResult.data?.occurrences?.some((occurrence) => occurrence.aggregated) ? (
         <div
-          className="grid border-b border-border/70"
+          className="border-b border-border/70 bg-surface-2/60 px-3.5 py-1.5 text-[10px] text-muted-foreground"
+          data-testid="jobs-calendar-condensed"
+        >
+          {t("jobs.calendar.condensed", {
+            defaultValue: "High-frequency schedules are condensed to one block per hour.",
+          })}
+        </div>
+      ) : null}
+
+      <div className="overflow-x-auto">
+        <div
+          className="grid min-w-[760px] border-b border-border/70"
           style={{ gridTemplateColumns: "48px repeat(7, 1fr)" }}
         >
           <div />
@@ -258,7 +138,7 @@ export const JobsCalendar = ({
                     isToday ? "font-semibold text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {day.toLocaleDateString(undefined, { weekday: "short" })}
+                  {weekdayFormat.format(day)}
                 </span>
                 <span
                   className={cn(
@@ -274,7 +154,7 @@ export const JobsCalendar = ({
         </div>
 
         <div
-          className="relative grid"
+          className="relative grid min-w-[760px]"
           style={{ gridTemplateColumns: "48px repeat(7, 1fr)", height: gridHeight }}
         >
           <div className="relative">
@@ -316,8 +196,9 @@ export const JobsCalendar = ({
                   };
 
                   return (
-                    <button
+                    <Button
                       key={event.id}
+                      unstyled
                       className={cn(
                         "absolute z-10 flex items-center gap-1 truncate rounded-md px-1.5 text-left text-[9.5px] font-medium leading-none transition-all hover:z-20 hover:shadow-float",
                         eventStyle(event.status),
@@ -329,7 +210,7 @@ export const JobsCalendar = ({
                         top: top + 1,
                         width: `calc(${width}% - 8px)`,
                       }}
-                      title={`${event.label} · ${event.status} · ${event.job && !event.job.startedAt ? "创建于 " : ""}${hhmm(event.at)}${event.aggregated ? " · +" : ""}`}
+                      title={`${event.label} · ${event.status} · ${event.job && !event.job.startedAt ? t("executionUi.createdAt") + " " : ""}${hhmm(event.at)}${event.aggregated ? " · +" : ""}`}
                       type="button"
                       onClick={handleEventClick}
                     >
@@ -356,7 +237,7 @@ export const JobsCalendar = ({
                           {hhmm(event.at)}
                         </span>
                       ) : null}
-                    </button>
+                    </Button>
                   );
                 })}
                 {isToday && nowTop > 0 && nowTop < gridHeight ? (

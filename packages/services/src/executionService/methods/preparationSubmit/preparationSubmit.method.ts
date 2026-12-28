@@ -63,11 +63,10 @@ export const createPreparationSubmitMethod = (
           principal.workspaceId,
         );
         const needsAgent = operations.some((operation) => operation.executor.kind === "agent");
-        const runtimes = needsAgent
-          ? (await serviceBindings.repository.listRuntimeConfigs(principal.workspaceId)).map(
-              (row) => row.config,
-            )
+        const runtimeConfigs = needsAgent
+          ? await serviceBindings.repository.listRuntimeConfigs(principal.workspaceId)
           : [];
+        const runtimes = runtimeConfigs.map((row) => row.config);
         const resolvedNodes: PreparedRun["resolvedNodes"] = {};
         const fingerprints = new Map<string, Awaited<ReturnType<typeof fingerprintExecutable>>>();
         for (const node of pipeline.graph.nodes) {

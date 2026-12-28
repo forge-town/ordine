@@ -17,14 +17,16 @@ export const createGetCanvasRunCompletionMethod = (
                 action.status === "succeeded",
             )
             .map((action) => action.changeSetId)
-            .filter((id): id is string => Boolean(id)),
+            .filter((id): id is string => typeof id === "string" && id.length > 0),
         ),
       ];
-      const changeSets = (
-        await Promise.all(
-          changeSetIds.map((changeSetId) => serviceBindings.changeSetsDao.findById(changeSetId)),
-        )
-      ).filter((changeSet): changeSet is NonNullable<typeof changeSet> => Boolean(changeSet));
+      const loadedChangeSets = await Promise.all(
+        changeSetIds.map((changeSetId) => serviceBindings.changeSetsDao.findById(changeSetId)),
+      );
+      const changeSets = loadedChangeSets.filter(
+        (changeSet): changeSet is NonNullable<typeof changeSet> =>
+          changeSet !== null && changeSet !== undefined,
+      );
       const finishedIds = new Set(
         actions
           .filter(
@@ -38,7 +40,7 @@ export const createGetCanvasRunCompletionMethod = (
               ? parsed.data.data.changeSetId
               : null;
           })
-          .filter((id): id is string => Boolean(id)),
+          .filter((id): id is string => typeof id === "string" && id.length > 0),
       );
       const complete = changeSets.every(
         (changeSet) =>

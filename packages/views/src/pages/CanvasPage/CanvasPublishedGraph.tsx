@@ -1,13 +1,22 @@
+import { useTranslation } from "react-i18next";
 import { Background, Controls, ReactFlow } from "@xyflow/react";
 import type { PipelineDefinition } from "@repo/schemas";
 import "@xyflow/react/dist/style.css";
 
 export const CanvasPublishedGraph = ({ pipeline }: { pipeline: PipelineDefinition }) => {
+  const { t } = useTranslation();
+
   const nodes = [
     ...pipeline.graph.inputs.map((port, index) => ({
       id: `input:${port.id}`,
       position: { x: 0, y: index * 110 },
-      data: { label: `输入 · ${port.id}\n${port.valueType} · ${port.cardinality}` },
+      data: {
+        label: t("executionUi.input", {
+          port: port.id,
+          type: port.valueType,
+          count: port.cardinality,
+        }),
+      },
       type: "input",
     })),
     ...pipeline.graph.nodes.map((node, index) => ({
@@ -30,20 +39,20 @@ export const CanvasPublishedGraph = ({ pipeline }: { pipeline: PipelineDefinitio
 
   return (
     <div
+      aria-label={t("executionUi.publishedPipelineReadOnly")}
       className="h-80 overflow-hidden rounded-2xl border border-border bg-surface"
-      aria-label="已发布 Pipeline 只读图"
       data-testid="canvas-published-graph"
     >
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        edgesReconnectable={false}
-        deleteKeyCode={null}
         fitView
-        minZoom={0.1}
+        deleteKeyCode={null}
+        edges={edges}
+        edgesReconnectable={false}
         maxZoom={2}
+        minZoom={0.1}
+        nodes={nodes}
+        nodesConnectable={false}
+        nodesDraggable={false}
       >
         <Background />
         <Controls showInteractive={false} />

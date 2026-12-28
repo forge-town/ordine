@@ -1,3 +1,4 @@
+import { Button } from "@repo/ui/button";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Layers } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -30,14 +31,14 @@ export const ContextStrip = ({ context, defaultOpen = false }: ContextStripProps
   const trackedNodeCount = context.runState
     ? Object.values(context.runState.nodeStatuses).filter((status) => status !== "idle").length
     : 0;
-  const projectLabel = context.project?.pipelineName ?? context.project?.pipelineId;
+  const pipelineLabel = context.pipeline?.pipelineName ?? context.pipeline?.pipelineId;
   const items: ContextItem[] = [
     {
-      id: "project",
-      label: projectLabel
-        ? `${t("workspace.agentBar.context.items.project")} · ${projectLabel}`
-        : t("workspace.agentBar.context.items.project"),
-      on: Boolean(context.project),
+      id: "pipeline",
+      label: pipelineLabel
+        ? `${t("workspace.agentBar.context.items.pipeline")} · ${pipelineLabel}`
+        : t("workspace.agentBar.context.items.pipeline"),
+      on: Boolean(context.pipeline),
       rule: t("workspace.agentBar.context.rules.always"),
     },
     {
@@ -105,7 +106,8 @@ export const ContextStrip = ({ context, defaultOpen = false }: ContextStripProps
 
   return (
     <div className="px-3 pt-2" data-testid="agent-context-strip">
-      <button
+      <Button
+        unstyled
         aria-expanded={open}
         className="flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[10px] text-muted-foreground transition-colors hover:bg-accent/50"
         data-testid="agent-context-toggle"
@@ -119,7 +121,7 @@ export const ContextStrip = ({ context, defaultOpen = false }: ContextStripProps
         </span>
         <span className="truncate text-foreground/70">{summary}</span>
         <Icon className="ml-auto shrink-0" icon={open ? ChevronDown : ChevronUp} size={11} />
-      </button>
+      </Button>
       {open ? (
         <div
           className="mt-1 space-y-0.5 rounded-xl bg-surface-2 p-2 ring-1 ring-border"

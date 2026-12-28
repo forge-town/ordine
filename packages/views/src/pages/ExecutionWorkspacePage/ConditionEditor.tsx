@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ExecutionValueSchema, type ExecutionCondition } from "@repo/schemas";
 import { ChoiceField } from "./ChoiceField";
 import { TextField } from "./TextField";
@@ -14,7 +15,9 @@ export const ConditionEditor = ({
   valueType?: "text" | "json" | "artifact";
   optional?: boolean;
 }) => {
-  const handleChange1: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+  const { t } = useTranslation();
+
+  const handleOperatorChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
     operator,
   ) =>
     onChange(
@@ -35,21 +38,23 @@ export const ConditionEditor = ({
                 negate: false,
               },
     );
-  const handleChange2: NonNullable<React.ComponentProps<typeof ToggleField>["onChange"]> = (
+  const handleInvertChange: NonNullable<React.ComponentProps<typeof ToggleField>["onChange"]> = (
     negate,
   ) => {
     if (!value) return;
 
     return onChange({ ...value, negate });
   };
-  const handleChange3: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+  const handleTextChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
     expected,
   ) => {
     if (value?.operator !== "contains") return;
 
     return onChange({ ...value, expected });
   };
-  const handleCommit4: NonNullable<React.ComponentProps<typeof JsonField>["onCommit"]> = (next) => {
+  const handleJsonCommit: NonNullable<React.ComponentProps<typeof JsonField>["onCommit"]> = (
+    next,
+  ) => {
     if (value?.operator !== "equals") return;
 
     return onChange({
@@ -57,7 +62,7 @@ export const ConditionEditor = ({
       expected: ExecutionValueSchema.parse({ kind: "json", value: next }),
     });
   };
-  const handleChange5: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
+  const handleComparisonChange: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
     expected,
   ) => {
     if (value?.operator !== "equals") return;
@@ -74,30 +79,52 @@ export const ConditionEditor = ({
   return (
     <div className="space-y-3">
       <ChoiceField
-        label="执行条件"
+        label={t("executionUi.executionCondition")}
         options={[
-          ...(optional ? [{ value: "always", label: "始终" }] : []),
-          { value: "non_empty", label: "非空" },
-          { value: "equals", label: "等于指定值" },
-          { value: "contains", label: "包含文本", disabled: valueType !== "text" },
+          ...(optional ? [{ value: "always", label: t("executionUi.always") }] : []),
+          { value: "non_empty", label: t("executionUi.notEmpty") },
+          { value: "equals", label: t("executionUi.equals") },
+          {
+            value: "contains",
+            label: t("executionUi.containsText"),
+            disabled: valueType !== "text",
+          },
         ]}
         value={value?.operator ?? "always"}
-        onChange={handleChange1}
+        onChange={handleOperatorChange}
       />
-      {value && <ToggleField checked={value.negate} label="条件取反" onChange={handleChange2} />}
+      {value && (
+        <ToggleField
+          checked={value.negate}
+          label={t("executionUi.invertCondition")}
+          onChange={handleInvertChange}
+        />
+      )}
       {value?.operator === "contains" && (
-        <TextField label="包含的文本" value={value.expected} onChange={handleChange3} />
+        <TextField
+          label={t("executionUi.textToMatch")}
+          value={value.expected}
+          onChange={handleTextChange}
+        />
       )}
       {value?.operator === "equals" &&
         (value.expected.kind === "json" ? (
-          <JsonField label="比较 JSON 值" value={value.expected.value} onCommit={handleCommit4} />
+          <JsonField
+            label={t("executionUi.jsonValueToMatch")}
+            value={value.expected.value}
+            onCommit={handleJsonCommit}
+          />
         ) : (
           <TextField
-            label={value.expected.kind === "artifact" ? "比较 Artifact ID" : "比较文本"}
+            label={
+              value.expected.kind === "artifact"
+                ? t("executionUi.artifactIdToMatch")
+                : t("executionUi.textToCompare")
+            }
             value={
               value.expected.kind === "artifact" ? value.expected.artifactId : value.expected.value
             }
-            onChange={handleChange5}
+            onChange={handleComparisonChange}
           />
         ))}
     </div>

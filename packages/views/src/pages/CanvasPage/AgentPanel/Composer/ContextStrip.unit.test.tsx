@@ -6,7 +6,7 @@ import { ContextStrip } from "./ContextStrip";
 
 const baseContext: AgentContextPayload = {
   anchors: [],
-  project: { pipelineId: "pipeline-1", pipelineName: "Demo pipeline" },
+  pipeline: { pipelineId: "pipeline-1", pipelineName: "Demo pipeline" },
   selection: [],
   snapshotIncluded: true,
   threadWindow: { enabled: false, limit: 20 },
@@ -38,10 +38,10 @@ describe("ContextStrip", () => {
   });
 
   it("can render an expanded acceptance state", () => {
-    render(<ContextStrip context={baseContext} defaultOpen />);
+    render(<ContextStrip defaultOpen context={baseContext} />);
 
     expect(screen.getByTestId("agent-context-items")).toBeInTheDocument();
-    expect(screen.getByTestId("agent-context-item-project")).toHaveAttribute(
+    expect(screen.getByTestId("agent-context-item-pipeline")).toHaveAttribute(
       "data-context-on",
       "true",
     );

@@ -11,16 +11,10 @@ import { executionFixture } from "../executionRepository/executionFixtures";
 import { createExecutionRepository } from "../executionRepository";
 import { hashExecutionJson, hashPreparedRun } from "../executionRepository/executionHash";
 import { createExecutionJobRepository } from "./executionJobRepository";
+import { isolatedExecutionDatabase } from "../executionRepository/isolatedExecutionDatabase";
 
-const databaseUrl = process.env.ORDINE_EXECUTION_TEST_DATABASE_URL;
-if (!databaseUrl) throw new Error("An explicitly isolated R7 database is required");
-const target = new URL(databaseUrl);
-if (
-  target.hostname !== "127.0.0.1" ||
-  target.port !== "36435" ||
-  target.pathname !== "/ordine_pipeline_v2_r5"
-)
-  throw new Error("Refusing unapproved lifecycle database");
+const databaseUrl = isolatedExecutionDatabase(process.env.ORDINE_EXECUTION_TEST_DATABASE_URL);
+const fixtureSchema = { created: false };
 const namespace = `execution_r7_${randomUUID().replaceAll("-", "")}`;
 const client = postgres(databaseUrl, {
   max: 24,
@@ -122,7 +116,8 @@ describe("execution Job leases with isolated PostgreSQL", () => {
   beforeAll(async () => {
     const [identity] = await client`SELECT current_database() AS name`;
     expect(identity?.name).toBe("ordine_pipeline_v2_r5");
-    await client.unsafe(`CREATE SCHEMA "${namespace}"`);
+    await client`CREATE SCHEMA ${client(namespace)}`;
+    fixtureSchema.created = true;
     await client.begin(async (tx) => {
       for (const statement of readFileSync(migrationPath, "utf8")
         .split("--> statement-breakpoint")
@@ -131,7 +126,11 @@ describe("execution Job leases with isolated PostgreSQL", () => {
     });
   });
   afterAll(async () => {
+    const [cleanup] = await Promise.allSettled(
+      fixtureSchema.created ? [client`DROP SCHEMA ${client(namespace)} CASCADE`] : [],
+    );
     await client.end();
+    if (cleanup?.status === "rejected") throw cleanup.reason;
   });
 
   it("allows one of two executors to claim a queued Job", async () => {
@@ -216,7 +215,8 @@ describe("execution Job leases with isolated PostgreSQL", () => {
       state: "cancelling",
       stopReason: "timed_out",
     });
-    expect((await jobs.finishJob(lease, { state: "timed_out" })).state).toBe("timed_out");
+    const finishJobResult = await jobs.finishJob(lease, { state: "timed_out" });
+    expect(finishJobResult.state).toBe("timed_out");
     const g = await prepareJob();
     const owned = await claim(g);
     await jobs.requestControl(g.principal, g.jobId, "cancel");
@@ -257,7 +257,8 @@ describe("execution Job leases with isolated PostgreSQL", () => {
       state: "succeeded",
       outputs: { value: [{ kind: "text", value: "ok" }] },
     });
-    expect((await jobs.enterWaiting(lease, "paused")).state).toBe("paused");
+    const enterWaitingResult = await jobs.enterWaiting(lease, "paused");
+    expect(enterWaitingResult.state).toBe("paused");
   });
 
   it("persists one checkpoint acknowledgement and preserves a user pause", async () => {
@@ -275,7 +276,8 @@ describe("execution Job leases with isolated PostgreSQL", () => {
     expect(await jobs.hasCheckpointAcknowledgement(lease, "identity")).toBe(true);
     const events = await jobs.getEvents(f.principal, f.jobId, 0, 500);
     expect(events.filter((event) => event.type === "checkpoint_acknowledged")).toHaveLength(1);
-    expect((await jobs.requestControl(f.principal, f.jobId, "resume")).state).toBe("running");
+    const requestControlResult = await jobs.requestControl(f.principal, f.jobId, "resume");
+    expect(requestControlResult.state).toBe("running");
   });
 
   it("atomically completes output and publishes matching metadata for the current attempt", async () => {
@@ -299,7 +301,8 @@ describe("execution Job leases with isolated PostgreSQL", () => {
       warnings: ["Optional warning"],
     });
     expect(done).toMatchObject({ state: "succeeded", warnings: ["Optional warning"] });
-    expect((await requests.getPipelineRun(f.principal, f.jobId))?.outputs).toEqual(outputs);
+    const getPipelineRunResult = await requests.getPipelineRun(f.principal, f.jobId);
+    expect(getPipelineRunResult?.outputs).toEqual(outputs);
     const published = await jobs.listArtifacts(f.principal, f.jobId);
     expect(published).toHaveLength(1);
     expect(published[0]).toMatchObject({
@@ -307,7 +310,8 @@ describe("execution Job leases with isolated PostgreSQL", () => {
       state: "published",
       metadata: { state: "published" },
     });
-    expect((await jobs.getArtifact(f.principal, oldArtifact.artifactId))?.state).toBe("validated");
+    const getArtifactResult = await jobs.getArtifact(f.principal, oldArtifact.artifactId);
+    expect(getArtifactResult?.state).toBe("validated");
     await expect(
       jobs.registerArtifact(lease, {
         metadata: artifact(f.jobId, second.id),
@@ -333,11 +337,12 @@ describe("execution Job leases with isolated PostgreSQL", () => {
     await client.unsafe(
       "ALTER TABLE execution_pipeline_runs DROP CONSTRAINT injected_null_outputs",
     );
-    expect((await requests.getJob(f.principal, f.jobId))?.state).toBe("running");
-    expect((await requests.getPipelineRun(f.principal, f.jobId))?.outputs).toBeNull();
-    expect((await jobs.getArtifact(f.principal, metadata.artifactId))?.metadata.state).toBe(
-      "validated",
-    );
+    const getJobResult = await requests.getJob(f.principal, f.jobId);
+    expect(getJobResult?.state).toBe("running");
+    const getPipelineRunResult = await requests.getPipelineRun(f.principal, f.jobId);
+    expect(getPipelineRunResult?.outputs).toBeNull();
+    const getArtifactResult = await jobs.getArtifact(f.principal, metadata.artifactId);
+    expect(getArtifactResult?.metadata.state).toBe("validated");
   });
 
   it("recovers lost executors as interrupted and preserves never-started queued work", async () => {
@@ -348,15 +353,17 @@ describe("execution Job leases with isolated PostgreSQL", () => {
     const recovered = await jobs.recoverExpired(f.principal.workspaceId);
     expect(recovered).toHaveLength(1);
     expect(recovered[0]?.state).toBe("interrupted");
-    expect(
-      (await jobs.listAttempts(f.principal, f.jobId)).find((row) => row.id === attempt.id)?.state,
-    ).toBe("interrupted");
+    const listAttemptsResult = await jobs.listAttempts(f.principal, f.jobId);
+    expect(listAttemptsResult.find((row) => row.id === attempt.id)?.state).toBe("interrupted");
     expect(await jobs.claimNext(f.principal.workspaceId, "replacement", 60_000)).toBeNull();
     const pending = await prepareJob();
     expect(await jobs.recoverExpired(pending.principal.workspaceId)).toEqual([]);
-    expect((await jobs.claimNext(pending.principal.workspaceId, "replacement", 60_000))?.id).toBe(
-      pending.jobId,
+    const claimNextResult = await jobs.claimNext(
+      pending.principal.workspaceId,
+      "replacement",
+      60_000,
     );
+    expect(claimNextResult?.id).toBe(pending.jobId);
   });
 
   it("keeps runtime text and heartbeat off Job revisions while semantic events advance them", async () => {
@@ -367,7 +374,8 @@ describe("execution Job leases with isolated PostgreSQL", () => {
       nodeId: "identity",
       payload: { text: "hello" },
     });
-    expect((await jobs.heartbeat(lease, 60_000))?.revision).toBe(row.revision);
+    const heartbeatResult = await jobs.heartbeat(lease, 60_000);
+    expect(heartbeatResult?.revision).toBe(row.revision);
     await jobs.recordNodeState(lease, "identity", "running");
     expect((await requests.getJob(f.principal, f.jobId))!.revision).toBeGreaterThan(row.revision);
     const stranger: ExecutionPrincipal = { ...f.principal, subjectId: "other" };

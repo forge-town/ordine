@@ -42,7 +42,7 @@ export const buildAgentContext = (input: BuildAgentContextInput): AgentContextPa
 
   return {
     anchors,
-    project: input.pipelineId
+    pipeline: input.pipelineId
       ? { pipelineId: input.pipelineId, pipelineName: input.pipelineName }
       : undefined,
     runState: relevantJob

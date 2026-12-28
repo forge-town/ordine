@@ -9,6 +9,7 @@ describe("settingsPageStore", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -35,6 +36,21 @@ describe("settingsPageStore", () => {
 
     store.getState().save();
 
+    expect(store.getState().saved).toBe(false);
+  });
+
+  it("clears saved state on edits and failed writes", () => {
+    const store = createSettingsPageStore();
+    store.getState().save();
+    expect(store.getState().saved).toBe(true);
+    store.getState().updateSection("language", { language: "en" });
+    expect(store.getState().saved).toBe(false);
+    vi.stubGlobal("localStorage", {
+      setItem: () => {
+        throw new Error("quota exceeded");
+      },
+    });
+    store.getState().save();
     expect(store.getState().saved).toBe(false);
   });
 

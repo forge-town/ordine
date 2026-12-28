@@ -75,7 +75,8 @@ export const MessageTurn = ({
 
   const handleErrorRetry = () => {
     const messageIndex = visibleMessages.indexOf(message);
-    const lastUserMessage = [...visibleMessages.slice(0, messageIndex)]
+    const lastUserMessage = visibleMessages
+      .slice(0, messageIndex)
       .reverse()
       .find((candidate) => candidate.role === "user");
     if (lastUserMessage) {
@@ -92,12 +93,19 @@ export const MessageTurn = ({
       <Assistant isThinking={message.isThinking}>{message.content}</Assistant>
     );
 
+  const handleEdit = message.role === "user" ? () => onEditDraft(message.content) : undefined;
+  const handleRetry =
+    message.role === "user" && runtimeId ? () => submit(message.content) : undefined;
+  const handleSelect = submit;
+  const handleAction = errorCode === "RUNTIME_NOT_FOUND" ? onOpenSettings : undefined;
+  const handleOpenSettings = onOpenSettings;
+
   return (
     <div className="group/turn relative space-y-1">
       {body}
       {messageRefs.length > 0 ? (
         <div className={cn(message.role === "user" && "flex justify-end")}>
-          <RefChips refs={messageRefs} small />
+          <RefChips small refs={messageRefs} />
         </div>
       ) : null}
       {!message.isThinking && message.content.trim().length > 0 ? (
@@ -105,15 +113,15 @@ export const MessageTurn = ({
           align={message.role === "user" ? "right" : "left"}
           content={message.content}
           disabled={isSending}
-          onEdit={message.role === "user" ? () => onEditDraft(message.content) : undefined}
-          onRetry={message.role === "user" && runtimeId ? () => submit(message.content) : undefined}
+          onEdit={handleEdit}
+          onRetry={handleRetry}
         />
       ) : null}
       {showClarifyOptions ? (
         <ClarifyOptions
           disabled={isSending || !runtimeId}
           options={clarifyOptions}
-          onSelect={submit}
+          onSelect={handleSelect}
         />
       ) : null}
       {errorContext ? (
@@ -122,14 +130,14 @@ export const MessageTurn = ({
           tryLabel={errorContext.try}
           what={errorContext.what}
           why={errorContext.why}
-          onAction={errorCode === "RUNTIME_NOT_FOUND" ? onOpenSettings : undefined}
+          onAction={handleAction}
         />
       ) : null}
       {showErrorActions && errorCode ? (
         <ErrorActions
           code={errorCode}
           disabled={isSending || (!runtimeId && errorCode !== "RUNTIME_NOT_FOUND")}
-          onOpenSettings={onOpenSettings}
+          onOpenSettings={handleOpenSettings}
           onRetry={handleErrorRetry}
         />
       ) : null}

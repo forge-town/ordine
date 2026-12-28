@@ -10,7 +10,7 @@ import {
 } from "@repo/schemas";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "../../../test/test-wrapper";
 import { JobsPageStoreProvider } from "../_store";
 import { JobsPageContent } from "./JobsPageContent";
@@ -80,7 +80,7 @@ vi.mock("../../../components/ExecutionRequest/ExecutionJobCard", () => ({
   ),
 }));
 
-const now = new Date();
+const now = new Date(2026, 9, 13, 10);
 const secondOccurrenceAt = new Date(now.getTime() + 2 * 60 * 60_000);
 
 const renderContent = () =>
@@ -90,7 +90,12 @@ const renderContent = () =>
     </JobsPageStoreProvider>,
   );
 
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
   vi.clearAllMocks();
   mockData.error = null;
   mockData.pipelines = [
@@ -109,6 +114,7 @@ beforeEach(() => {
   ];
   mockData.jobs = ["running", "waiting_for_input"].map((state, index) =>
     ExecutionJobSummarySchema.parse({
+      workspaceId: "default",
       apiVersion: 2,
       id: `job-${index + 1}`,
       preparedRunId: `prepared-${index + 1}`,
@@ -198,12 +204,14 @@ describe("JobsPageContent", () => {
     expect(screen.queryByText("1.2k")).not.toBeInTheDocument();
   });
 
-  it("opens the original drawer with the v2 Job card", async () => {
+  it("opens the run drawer and closes it with Escape", async () => {
     const user = userEvent.setup();
     renderContent();
     await user.click(screen.getByTestId("jobs-action-review-job-2"));
     expect(screen.getByTestId("job-detail-drawer")).toBeInTheDocument();
     expect(screen.getByTestId("execution-job-card")).toHaveTextContent("job-2");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("job-detail-drawer")).not.toBeInTheDocument());
   });
 
   it("opens Canvas for a new request instead of submitting a rerun", async () => {
@@ -220,13 +228,13 @@ describe("JobsPageContent", () => {
     const user = userEvent.setup();
     renderContent();
     expect(screen.getByRole("alert")).toHaveTextContent("execution permission denied");
-    await user.click(screen.getByRole("button", { name: "重新加载" }));
+    await user.click(screen.getByRole("button", { name: "Reload" }));
     expect(mockRefetchJobs).toHaveBeenCalledOnce();
   });
   it("renders current jobs and flags work waiting for review", () => {
     renderContent();
 
-    expect(screen.getByTestId("jobs-toolbar")).toHaveClass("gap-3", "px-4", "pb-3.5");
+    expect(screen.getByTestId("jobs-toolbar")).toHaveClass("gap-3", "px-4", "py-4");
     expect(screen.getByTestId("jobs-toolbar")).not.toHaveClass("border-b");
     expect(screen.queryByTestId("jobs-summary")).not.toBeInTheDocument();
     expect(screen.getByTestId("jobs-table")).toBeInTheDocument();
@@ -270,6 +278,9 @@ describe("JobsPageContent", () => {
       screen.getByTestId(`jobs-calendar-block-ghost-routine-2-${secondOccurrenceAt.getTime()}`),
     );
 
-    expect(screen.getByTestId("schedule-routine-select")).toHaveValue("routine-2");
+    expect(screen.getByTestId("schedule-routine-select")).toHaveAttribute(
+      "data-value",
+      "routine-2",
+    );
   });
 });

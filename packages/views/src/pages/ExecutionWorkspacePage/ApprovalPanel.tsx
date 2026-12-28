@@ -1,9 +1,12 @@
+import { useTranslation } from "react-i18next";
 import { useCreate, useOne } from "@refinedev/core";
 import { Card } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
 import type { ExecutionApproval, RunRequestReceipt } from "@repo/schemas";
 import { useWorkspaceData } from "./useWorkspaceData";
 export const ApprovalPanel = () => {
+  const { t } = useTranslation();
+
   const { state, store, act, busy } = useWorkspaceData();
   const receipt = state.submission.receipt;
   const approvalId = receipt?.state === "awaiting_approval" ? receipt.approvalId : undefined;
@@ -20,11 +23,11 @@ export const ApprovalPanel = () => {
   if (!approvalId) return null;
   const prepared = approval?.prepared;
   const allowed = approval?.state === "pending" && Date.parse(approval.expiresAt) > Date.now();
-  const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleRetry: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void query.refetch();
-  const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleApprove: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void act(
-      "批准运行",
+      t("executionUi.approveRun"),
       () =>
         mutateAsync({
           resource: "approval-actions",
@@ -32,9 +35,9 @@ export const ApprovalPanel = () => {
         }),
       (response) => store.getState().acceptReceipt(response.data),
     );
-  const handleClick3: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleReject: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void act(
-      "拒绝运行",
+      t("executionUi.rejectRun"),
       () =>
         mutateAsync({
           resource: "approval-actions",
@@ -46,17 +49,17 @@ export const ApprovalPanel = () => {
   return (
     <Card className="space-y-4 p-5" variant="surface">
       <div>
-        <h2 className="text-lg font-semibold">等待你的审批</h2>
+        <h2 className="text-lg font-semibold">{t("executionUi.waitingForYourApproval")}</h2>
         <p className="text-sm text-muted-foreground">
-          此面板展示服务端冻结的 PreparedRun。批准后才会创建或接受 Job。
+          {t("executionUi.reviewThePreparedRunSavedByThe")}
         </p>
       </div>
-      {query.isLoading && <p role="status">读取审批快照…</p>}
+      {query.isLoading && <p role="status">{t("executionUi.loadingApprovalSnapshot")}</p>}
       {query.error && (
         <p className="text-sm text-destructive" role="alert">
           {query.error.message}
-          <Button variant="outline" onClick={handleClick1}>
-            重试
+          <Button variant="outline" onClick={handleRetry}>
+            {t("executionUi.retry")}
           </Button>
         </p>
       )}
@@ -64,18 +67,22 @@ export const ApprovalPanel = () => {
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <span className="text-xs text-muted-foreground">Pipeline 修订</span>
+              <span className="text-xs text-muted-foreground">
+                {t("executionUi.pipelineRevision")}
+              </span>
               <p>
                 {prepared.pipeline.name} · r{prepared.pipeline.revision}
               </p>
             </div>
             <div>
-              <span className="text-xs text-muted-foreground">审批有效期</span>
+              <span className="text-xs text-muted-foreground">
+                {t("executionUi.approvalExpires")}
+              </span>
               <p>{new Date(approval.expiresAt).toLocaleString()}</p>
             </div>
           </div>
           <div className="rounded-lg bg-surface-2 p-3">
-            <h3 className="font-medium">执行风险</h3>
+            <h3 className="font-medium">{t("executionUi.executionRisks")}</h3>
             {prepared.risk.reasons.map((reason, index) => (
               <p key={index} className="mt-1 text-sm">
                 {reason}
@@ -100,7 +107,7 @@ export const ApprovalPanel = () => {
               )}
             </details>
           ))}
-          <h3 className="font-medium">参数与来源</h3>
+          <h3 className="font-medium">{t("executionUi.parametersAndSources")}</h3>
           {Object.entries(prepared.resolvedNodes).map(([nodeId, resolved]) => (
             <div key={nodeId} className="min-w-0 rounded-lg bg-surface-2 p-3 text-sm">
               <p className="break-all font-medium">{nodeId}</p>
@@ -112,7 +119,8 @@ export const ApprovalPanel = () => {
                       <span className="text-muted-foreground">{key}: </span>
                       {String(value)}{" "}
                       <span className="text-xs text-muted-foreground">
-                        {resolved.origins[key as keyof typeof resolved.origins] ?? "固定快照"}
+                        {resolved.origins[key as keyof typeof resolved.origins] ??
+                          t("executionUi.pinnedSnapshot")}
                       </span>
                     </p>
                   ))}
@@ -125,7 +133,7 @@ export const ApprovalPanel = () => {
               </div>
             </div>
           ))}
-          <h3 className="font-medium">冻结输入</h3>
+          <h3 className="font-medium">{t("executionUi.pinnedInputs")}</h3>
           {Object.entries(prepared.inputs).map(([port, values]) => (
             <div key={port} className="rounded-lg bg-surface-2 p-3 text-sm">
               <strong>{port}</strong>
@@ -154,15 +162,17 @@ export const ApprovalPanel = () => {
         </>
       )}
       <div className="flex flex-wrap gap-3">
-        <Button disabled={busy || !allowed} onClick={handleClick2}>
-          批准此快照并运行
+        <Button disabled={busy || !allowed} onClick={handleApprove}>
+          {t("executionUi.approveThisSnapshotAndRun")}
         </Button>
-        <Button disabled={busy || !allowed} variant="outline" onClick={handleClick3}>
-          拒绝
+        <Button disabled={busy || !allowed} variant="outline" onClick={handleReject}>
+          {t("executionUi.reject")}
         </Button>
         {approval && !allowed && (
           <p className="text-sm text-muted-foreground">
-            审批状态：{approval.state}。请查询回执恢复最新状态。
+            {t("executionUi.approvalStatus")}
+            {approval.state}
+            {t("executionUi.checkTheReceiptForTheLatestStatus")}
           </p>
         )}
       </div>

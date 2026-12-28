@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   ReactFlow,
   Background,
@@ -15,6 +16,8 @@ import { ExecutionCanvasNode } from "./ExecutionCanvasNode";
 import { ExecutionVisualGroup } from "./ExecutionVisualGroup";
 const nodeTypes = { execution: ExecutionCanvasNode, visual: ExecutionVisualGroup };
 export const PipelineCanvas = () => {
+  const { t } = useTranslation();
+
   const { pipeline, operations, pinned, pinnedOperation, edit, store, state, busy } =
     useWorkspaceData();
   if (!pipeline) return null;
@@ -26,7 +29,7 @@ export const PipelineCanvas = () => {
         role="status"
         variant="surface"
       >
-        正在读取固定 Operation 修订与端口…
+        {t("executionUi.loadingPinnedOperationRevisionsAndPorts")}
       </Card>
     );
   const portDefinitions = new Map(
@@ -60,7 +63,7 @@ export const PipelineCanvas = () => {
       selected: state.selectedNodeId === node.id,
       data: {
         label: operation?.name ?? node.operation.operationId,
-        kind: operation?.executor.kind ?? "未知",
+        kind: operation?.executor.kind ?? t("executionUi.unknown"),
         revision: node.operation.revision,
         inputPorts: operation?.inputPorts ?? [],
         outputPorts: operation?.outputPorts ?? [],
@@ -74,7 +77,7 @@ export const PipelineCanvas = () => {
     position: { x: 0, y: 80 },
     draggable: false,
     data: {
-      label: "Pipeline 输入",
+      label: t("executionUi.pipelineInputs"),
       kind: "typed input",
       inputPorts: [],
       outputPorts: graph.inputs,
@@ -129,7 +132,7 @@ export const PipelineCanvas = () => {
       sourcePort.valueType !== targetPort.valueType ||
       (sourcePort.cardinality === "many" && targetPort.cardinality === "one")
     ) {
-      store.getState().patch({ error: "端口类型或数量不兼容，不能连接。" });
+      store.getState().patch({ error: t("executionUi.incompatiblePortTypesOrCardinality") });
 
       return;
     }
@@ -156,23 +159,24 @@ export const PipelineCanvas = () => {
       },
     }));
   };
-  const handleClick2: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleOpenOperations: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     store.getState().patch({ tab: "operations" });
-  const handleClick3: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+  const handleRetry: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
     void pinned.query.refetch();
-  const handleConnect4: NonNullable<React.ComponentProps<typeof ReactFlow>["onConnect"]> = connect;
-  const handleMoveEnd5: NonNullable<React.ComponentProps<typeof ReactFlow>["onMoveEnd"]> = (
+  const handleConnectNodes: NonNullable<React.ComponentProps<typeof ReactFlow>["onConnect"]> =
+    connect;
+  const handleViewportChange: NonNullable<React.ComponentProps<typeof ReactFlow>["onMoveEnd"]> = (
     event,
     viewport,
   ) => event && edit((current) => ({ ...current, editor: { ...current.editor, viewport } }));
-  const handleNodeClick6: NonNullable<React.ComponentProps<typeof ReactFlow>["onNodeClick"]> = (
+  const handleSelectNode: NonNullable<React.ComponentProps<typeof ReactFlow>["onNodeClick"]> = (
     _event,
     node,
   ) => {
     if (graph.nodes.some((entry) => entry.id === node.id))
       store.getState().patch({ selectedNodeId: node.id });
   };
-  const handleNodesChange7: NonNullable<React.ComponentProps<typeof ReactFlow>["onNodesChange"]> = (
+  const handleNodesChange: NonNullable<React.ComponentProps<typeof ReactFlow>["onNodesChange"]> = (
     changes,
   ) => {
     const positions = changes.filter(
@@ -205,16 +209,19 @@ export const PipelineCanvas = () => {
           <div>
             <h2 className="font-semibold">Pipeline Canvas</h2>
             <p className="text-xs text-muted-foreground">
-              拖动端口连线；位置与分组只影响编辑布局。
+              {t("executionUi.dragBetweenPortsToConnectPositionsAnd")}
             </p>
           </div>
           <span className="text-sm text-muted-foreground">
-            {graph.nodes.length} 节点 · {graph.edges.length} 连接
+            {graph.nodes.length} {t("executionUi.nodes")} {graph.edges.length}{" "}
+            {t("executionUi.connections")}
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
           {operations.result.data.map((operation) => {
-            const handleClick1: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+            const handleAddOperation: NonNullable<
+              React.ComponentProps<typeof Button>["onClick"]
+            > = () =>
               edit((current) => ({
                 ...current,
                 graph: {
@@ -235,28 +242,29 @@ export const PipelineCanvas = () => {
                 disabled={busy || graph.nodes.length >= 200}
                 size="sm"
                 variant="outline"
-                onClick={handleClick1}
+                onClick={handleAddOperation}
               >
                 + {operation.name} r{operation.revision}
               </Button>
             );
           })}
           {operations.result.data.length === 0 && (
-            <Button variant="outline" onClick={handleClick2}>
-              先创建 Operation
+            <Button variant="outline" onClick={handleOpenOperations}>
+              {t("executionUi.createAnOperationFirst")}
             </Button>
           )}
         </div>
         {pinned.query.error && (
           <p className="text-xs text-destructive" role="alert">
-            固定修订读取失败：{pinned.query.error.message}
-            <Button size="sm" variant="ghost" onClick={handleClick3}>
-              重试修订
+            {t("executionUi.couldNotLoadPinnedRevision")}
+            {pinned.query.error.message}
+            <Button size="sm" variant="ghost" onClick={handleRetry}>
+              {t("executionUi.retryRevision")}
             </Button>
           </p>
         )}
       </div>
-      <div aria-label="Pipeline 节点与端口画布" className="h-[460px] min-w-0">
+      <div aria-label={t("executionUi.pipelineNodesAndPorts")} className="h-[460px] min-w-0">
         <ReactFlow
           fitView
           defaultViewport={pipeline.editor.viewport}
@@ -266,7 +274,7 @@ export const PipelineCanvas = () => {
             sourceHandle: edge.source.portId,
             target: edge.target.nodeId,
             targetHandle: edge.target.portId,
-            label: `#${edge.order}${edge.condition ? " · 条件" : ""}`,
+            label: `#${edge.order}${edge.condition ? " " + t("executionUi.conditional") : ""}`,
             markerEnd: { type: MarkerType.ArrowClosed },
           }))}
           maxZoom={2}
@@ -275,10 +283,10 @@ export const PipelineCanvas = () => {
           nodesConnectable={!busy}
           nodesDraggable={!busy}
           nodeTypes={nodeTypes}
-          onConnect={handleConnect4}
-          onMoveEnd={handleMoveEnd5}
-          onNodeClick={handleNodeClick6}
-          onNodesChange={handleNodesChange7}
+          onConnect={handleConnectNodes}
+          onMoveEnd={handleViewportChange}
+          onNodeClick={handleSelectNode}
+          onNodesChange={handleNodesChange}
         >
           <Background />
           <Controls />
@@ -286,7 +294,7 @@ export const PipelineCanvas = () => {
       </div>
       {graph.nodes.length === 0 && (
         <p className="border-t border-border p-4 text-sm text-muted-foreground">
-          从上方添加步骤，然后配置 Pipeline 输入和端口绑定。
+          {t("executionUi.addStepsAboveThenConfigurePipelineInputs")}
         </p>
       )}
     </Card>

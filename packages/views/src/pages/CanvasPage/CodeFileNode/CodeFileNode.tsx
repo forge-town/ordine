@@ -1,3 +1,6 @@
+import { Input } from "@repo/ui/input";
+import { Textarea } from "@repo/ui/textarea";
+import { Button } from "@repo/ui/button";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileCode, FolderOpen } from "lucide-react";
@@ -81,8 +84,8 @@ export const FileNode = ({ id, data, selected }: FileNodeProps) => {
         actions={nodeCardActions}
         bodyClassName="space-y-2"
         compact={nodeCardMode === "compact" && !selected}
-        detail={data.language ?? t("canvas.nodeTypes.file.label")}
         description={t("canvas.nodeTypes.file.label")}
+        detail={data.language ?? t("canvas.nodeTypes.file.label")}
         dimmed={dimmed}
         icon={FileCode}
         label={data.label}
@@ -97,7 +100,8 @@ export const FileNode = ({ id, data, selected }: FileNodeProps) => {
         onLabelChange={handleLabelChange}
       >
         <div className="flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-1 ring-1 ring-border">
-          <input
+          <Input
+            unstyled
             aria-label={t("nodes.codeFile.pathLabel")}
             className="nodrag nopan min-w-0 flex-1 truncate bg-transparent font-mono text-[9.5px] text-muted-foreground focus:outline-none focus:text-foreground"
             name={`${id}-filePath`}
@@ -108,7 +112,8 @@ export const FileNode = ({ id, data, selected }: FileNodeProps) => {
             onKeyDown={handleStopPropagation}
             onMouseDown={handleStopPropagation}
           />
-          <button
+          <Button
+            unstyled
             className="nodrag nopan shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             title={t("nodes.codeFile.browseFile")}
             type="button"
@@ -116,8 +121,9 @@ export const FileNode = ({ id, data, selected }: FileNodeProps) => {
             onMouseDown={handleStopPropagation}
           >
             <FolderOpen className="h-3.5 w-3.5" />
-          </button>
-          <input
+          </Button>
+          <Input
+            unstyled
             aria-label={t("nodes.codeFile.languageLabel")}
             className="nodrag nopan w-12 shrink-0 truncate rounded bg-surface-2 px-1 py-0.5 text-right font-mono text-[9.5px] text-muted-foreground focus:bg-muted focus:outline-none focus:text-foreground"
             name={`${id}-language`}
@@ -129,7 +135,8 @@ export const FileNode = ({ id, data, selected }: FileNodeProps) => {
             onMouseDown={handleStopPropagation}
           />
         </div>
-        <textarea
+        <Textarea
+          unstyled
           aria-label={t("nodes.codeFile.descriptionLabel")}
           className="nodrag nopan w-full resize-none rounded bg-transparent px-1 text-[11px] text-muted-foreground focus:bg-surface-2 focus:outline-none focus:ring-1 focus:ring-border-strong"
           name={`${id}-description`}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Card } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
@@ -7,6 +8,8 @@ import { ChoiceField } from "./ChoiceField";
 import { TextField } from "./TextField";
 import { ConditionEditor } from "./ConditionEditor";
 export const BindingsEditor = () => {
+  const { t } = useTranslation();
+
   const { pipeline, pinnedOperation, edit, store, busy } = useWorkspaceData();
   const [sourceKey, setSource] = useState("none");
   const [targetKey, setTarget] = useState("none");
@@ -60,7 +63,7 @@ export const BindingsEditor = () => {
           JSON.stringify(edge.target) === JSON.stringify(target.target),
       )
     ) {
-      store.getState().patch({ error: "这组端口已存在绑定。" });
+      store.getState().patch({ error: t("executionUi.thesePortsAreAlreadyConnected") });
 
       return;
     }
@@ -84,18 +87,18 @@ export const BindingsEditor = () => {
       },
     }));
   };
-  const handleChange1: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
+  const handleSourceChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> = (
     value,
   ) => {
     setSource(value);
     setTarget("none");
   };
-  const handleChange2: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> =
+  const handleTargetChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> =
     setTarget;
-  const handleClick3: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = add;
-  const handleChange7: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> =
+  const handleAddBinding: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = add;
+  const handleOutputChange: NonNullable<React.ComponentProps<typeof ChoiceField>["onChange"]> =
     setOutput;
-  const handleClick8: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
+  const handleAddOutput: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () => {
     const selected = sources.find((item) => item.key === outputKey);
     if (!selected || selected.source.kind !== "node") return;
     const source: RuntimeNodePortReference = {
@@ -119,22 +122,22 @@ export const BindingsEditor = () => {
 
   return (
     <Card className="space-y-5 p-5" variant="surface">
-      <h2 className="font-semibold">端口绑定与发布输出</h2>
+      <h2 className="font-semibold">{t("executionUi.portBindingsAndPublishedOutputs")}</h2>
       <fieldset className="space-y-4" disabled={busy}>
         <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
           <ChoiceField
-            label="源端口"
+            label={t("executionUi.sourcePort")}
             options={[
-              { value: "none", label: "选择输入或节点输出" },
+              { value: "none", label: t("executionUi.chooseAnInputOrNodeOutput") },
               ...sources.map((item) => ({ value: item.key, label: item.label })),
             ]}
             value={sourceKey}
-            onChange={handleChange1}
+            onChange={handleSourceChange}
           />
           <ChoiceField
-            label="目标输入"
+            label={t("executionUi.targetInput")}
             options={[
-              { value: "none", label: "选择目标节点端口" },
+              { value: "none", label: t("executionUi.chooseATargetNodePort") },
               ...targets.map((item) => ({
                 value: item.key,
                 label: item.label,
@@ -145,19 +148,21 @@ export const BindingsEditor = () => {
               })),
             ]}
             value={targetKey}
-            onChange={handleChange2}
+            onChange={handleTargetChange}
           />
-          <Button className="self-end" disabled={!compatible} onClick={handleClick3}>
-            添加绑定
+          <Button className="self-end" disabled={!compatible} onClick={handleAddBinding}>
+            {t("executionUi.addBinding")}
           </Button>
         </div>
         {pipeline.graph.edges.length === 0 && (
-          <p className="text-sm text-muted-foreground">尚无绑定。输入不会自动传给节点。</p>
+          <p className="text-sm text-muted-foreground">
+            {t("executionUi.noBindingsYetConnectInputsToPass")}
+          </p>
         )}
         {pipeline.graph.edges.map((edge) => {
-          const handleChange4: NonNullable<React.ComponentProps<typeof TextField>["onChange"]> = (
-            value,
-          ) =>
+          const handleOrderChange: NonNullable<
+            React.ComponentProps<typeof TextField>["onChange"]
+          > = (value) =>
             edit((current) => ({
               ...current,
               graph: {
@@ -167,7 +172,9 @@ export const BindingsEditor = () => {
                 ),
               },
             }));
-          const handleClick5: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
+          const handleRemoveBinding: NonNullable<
+            React.ComponentProps<typeof Button>["onClick"]
+          > = () =>
             edit((current) => ({
               ...current,
               graph: {
@@ -175,7 +182,7 @@ export const BindingsEditor = () => {
                 edges: current.graph.edges.filter((item) => item.id !== edge.id),
               },
             }));
-          const handleChange6: NonNullable<
+          const handleConditionChange: NonNullable<
             React.ComponentProps<typeof ConditionEditor>["onChange"]
           > = (condition) =>
             edit((current) => ({
@@ -197,19 +204,20 @@ export const BindingsEditor = () => {
                 </span>
                 <div className="w-24">
                   <TextField
-                    label="顺序 order"
+                    label={t("executionUi.order")}
                     type="number"
                     value={edge.order}
-                    onChange={handleChange4}
+                    onChange={handleOrderChange}
                   />
                 </div>
-                <Button variant="ghost" onClick={handleClick5}>
-                  删除绑定
+                <Button variant="ghost" onClick={handleRemoveBinding}>
+                  {t("executionUi.removeBinding")}
                 </Button>
               </div>
               <details>
                 <summary className="cursor-pointer text-sm">
-                  条件：{edge.condition?.operator ?? "始终"}
+                  {t("executionUi.condition")}
+                  {edge.condition?.operator ?? t("executionUi.always")}
                 </summary>
                 <div className="pt-3">
                   <ConditionEditor
@@ -219,7 +227,7 @@ export const BindingsEditor = () => {
                         (item) => JSON.stringify(item.source) === JSON.stringify(edge.source),
                       )?.port.valueType
                     }
-                    onChange={handleChange6}
+                    onChange={handleConditionChange}
                   />
                 </div>
               </details>
@@ -230,24 +238,24 @@ export const BindingsEditor = () => {
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-52 flex-1">
               <ChoiceField
-                label="发布为 Pipeline 输出"
+                label={t("executionUi.publishAsPipelineOutput")}
                 options={[
-                  { value: "none", label: "选择节点输出端口" },
+                  { value: "none", label: t("executionUi.chooseANodeOutputPort") },
                   ...sources
                     .filter((item) => item.source.kind === "node")
                     .map((item) => ({ value: item.key, label: item.label })),
                 ]}
                 value={outputKey}
-                onChange={handleChange7}
+                onChange={handleOutputChange}
               />
             </div>
-            <Button disabled={outputKey === "none"} variant="outline" onClick={handleClick8}>
-              添加发布输出
+            <Button disabled={outputKey === "none"} variant="outline" onClick={handleAddOutput}>
+              {t("executionUi.addPublishedOutput")}
             </Button>
           </div>
           <div className="mt-3 space-y-2">
             {pipeline.graph.outputs.map((output, index) => {
-              const handleChange9: NonNullable<
+              const handleOutputIdChange: NonNullable<
                 React.ComponentProps<typeof TextField>["onChange"]
               > = (id) =>
                 edit((current) => ({
@@ -259,7 +267,7 @@ export const BindingsEditor = () => {
                     ),
                   },
                 }));
-              const handleClick10: NonNullable<
+              const handleRemoveOutput: NonNullable<
                 React.ComponentProps<typeof Button>["onClick"]
               > = () =>
                 edit((current) => ({
@@ -273,15 +281,15 @@ export const BindingsEditor = () => {
               return (
                 <div key={index} className="grid items-end gap-3 sm:grid-cols-[1fr_2fr_auto]">
                   <TextField
-                    label="Pipeline 输出 ID"
+                    label={t("executionUi.pipelineOutputId")}
                     value={output.port.id}
-                    onChange={handleChange9}
+                    onChange={handleOutputIdChange}
                   />
                   <span className="break-all py-2 text-xs text-muted-foreground">
                     {output.source.nodeId}.{output.source.portId} · {output.port.valueType}
                   </span>
-                  <Button variant="ghost" onClick={handleClick10}>
-                    移除输出
+                  <Button variant="ghost" onClick={handleRemoveOutput}>
+                    {t("executionUi.removeOutput")}
                   </Button>
                 </div>
               );

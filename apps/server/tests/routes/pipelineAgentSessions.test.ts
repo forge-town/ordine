@@ -59,6 +59,7 @@ describe("pipelineAgentSessionsRoutes", () => {
   it("creates a session from valid input", async () => {
     mocks.createSession.mockResolvedValue({
       id: "session-1",
+      workspaceId: "workspace-alpha",
       entrypoint: "new-pipeline-dialog",
       mode: "generate",
       status: "draft",
@@ -68,6 +69,7 @@ describe("pipelineAgentSessionsRoutes", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        workspaceId: "workspace-alpha",
         entrypoint: "new-pipeline-dialog",
         mode: "generate",
       }),
@@ -77,11 +79,13 @@ describe("pipelineAgentSessionsRoutes", () => {
     expect(await response.json()).toEqual(
       expect.objectContaining({
         id: "session-1",
+        workspaceId: "workspace-alpha",
         entrypoint: "new-pipeline-dialog",
         mode: "generate",
       }),
     );
     expect(mocks.createSession).toHaveBeenCalledWith({
+      workspaceId: "workspace-alpha",
       entrypoint: "new-pipeline-dialog",
       mode: "generate",
     });

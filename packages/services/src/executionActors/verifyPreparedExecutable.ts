@@ -39,13 +39,19 @@ export const verifyPreparedExecutable = async (context: ExecutionActorContext): 
       "preparation",
     );
   const hash = createHash("sha256");
-  const stream = createReadStream(executable, { signal: context.signal });
+  assertActive(context);
+  const stream = createReadStream(executable, {
+    highWaterMark: 1024 * 1024,
+    signal: context.signal,
+    end: Number(before.size),
+  });
   for await (const bytes of stream) {
     assertActive(context);
     hash.update(bytes);
   }
   const after = await lstat(executable, { bigint: true });
   if (
+    BigInt(stream.bytesRead) !== before.size ||
     before.dev !== after.dev ||
     before.ino !== after.ino ||
     before.size !== after.size ||
