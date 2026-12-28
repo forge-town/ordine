@@ -1,3 +1,4 @@
+import { useWorkspaceId, useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useState } from "react";
 import { useStore } from "zustand";
 import { useNavigate } from "@tanstack/react-router";
@@ -50,11 +51,14 @@ export const JobsPageContent = () => {
     resource: ResourceName.routines,
   });
   const { result: pipelinesResult } = useList<PipelineData>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.pipelines,
   });
-  const jobs = jobsResult.data;
-  const routines = routinesResult.data;
+  const workspaceId = useWorkspaceId();
+  const jobs = jobsResult.data.filter((job) => job.workspaceId === workspaceId);
   const pipelines = pipelinesResult.data;
+  const pipelineIds = new Set(pipelines.map((pipeline) => pipeline.id));
+  const routines = routinesResult.data.filter((routine) => pipelineIds.has(routine.pipelineId));
   const navigate = useNavigate();
   const store = useJobsPageStore();
   const search = useStore(store, (s) => s.search);
@@ -122,9 +126,7 @@ export const JobsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          eyebrow={t("jobs.eyebrow")}
           icon={<Icon className="text-muted-foreground" icon={ListChecks} size={18} />}
-          sub={t("jobs.subtitle")}
           title={t("jobs.title")}
         />
         <PageLoadingState variant="list" />
@@ -152,13 +154,12 @@ export const JobsPageContent = () => {
             </Button>
           </>
         }
-        eyebrow={t("jobs.eyebrow")}
         icon={<Icon className="text-muted-foreground" icon={ListChecks} size={18} />}
         title={t("jobs.title")}
       />
 
       <div
-        className="flex shrink-0 flex-wrap items-center gap-3 px-4 pb-3.5 sm:px-7"
+        className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-4 sm:px-7"
         data-testid="jobs-toolbar"
       >
         <div className="flex gap-1 rounded-xl bg-surface-2 p-1" data-testid="jobs-view-toggle">
@@ -187,8 +188,8 @@ export const JobsPageContent = () => {
           ))}
         </div>
         {view === "list" ? (
-          <div className="ml-auto flex w-full min-w-0 flex-col gap-2 lg:w-auto lg:flex-row lg:items-center">
-            <div className="flex max-w-full items-center gap-0.5 overflow-x-auto pb-1 lg:pb-0">
+          <div className="flex w-full min-w-0 flex-col gap-2 lg:flex-1 lg:flex-row lg:items-center lg:justify-end">
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
               {JOB_STATUS_FILTERS.map((filter) => (
                 <Chip
                   key={filter}
@@ -204,7 +205,9 @@ export const JobsPageContent = () => {
               ))}
             </div>
             <SearchInput
-              className="w-full lg:w-52"
+              className="w-full shrink-0 lg:w-52"
+              clearLabel={t("common.clearSearch")}
+              label={t("jobs.searchPlaceholder")}
               placeholder={t("jobs.searchPlaceholder")}
               value={search}
               onChange={handleSearchInputChange}
@@ -214,7 +217,7 @@ export const JobsPageContent = () => {
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 sm:px-7">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-px sm:px-7">
         {jobsQuery.isError ? (
           <div
             className="space-y-3 rounded-lg border border-destructive/30 p-4 text-sm"

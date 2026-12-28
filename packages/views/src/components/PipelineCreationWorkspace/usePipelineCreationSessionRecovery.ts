@@ -1,5 +1,5 @@
 import { browserStorage } from "@repo/ui/lib/browserStorage";
-import { HOME_PIPELINE_AGENT_SESSION_KEY } from "./sessionKey";
+import { pipelineCreationSessionKey } from "./sessionKey";
 import { type MutableRefObject, useEffect, useState } from "react";
 import { ResultAsync } from "neverthrow";
 import { sidebarStore as sharedSidebarStore } from "../../store/sidebarStore";
@@ -46,7 +46,7 @@ export const usePipelineCreationSessionRecovery = ({
       return;
     }
 
-    const savedSessionId = browserStorage.getItem(HOME_PIPELINE_AGENT_SESSION_KEY);
+    const savedSessionId = browserStorage.getItem(pipelineCreationSessionKey());
     if (!savedSessionId || sessionIdRef.current === savedSessionId) {
       return;
     }
@@ -107,7 +107,7 @@ export const usePipelineCreationSessionRecovery = ({
         if (generatedPipelineId) {
           const localPipelineId = await materializePipeline(
             generatedPipelineId,
-            sharedSidebarStore.getState().currentProjectId,
+            sharedSidebarStore.getState().currentWorkspaceId,
           );
           if (controller.signal.aborted) {
             throw new DOMException("The operation was aborted", "AbortError");

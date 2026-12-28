@@ -7,10 +7,10 @@ interface DraftOptions {
   provider: DataProvider;
   description: string;
   name: string;
-  projectId: string | null;
+  workspaceId: string;
 }
 
-export const createPipelineDraft = ({ provider, name, description, projectId }: DraftOptions) => {
+export const createPipelineDraft = ({ provider, name, description, workspaceId }: DraftOptions) => {
   const now = new Date();
   const draft: PipelineData = {
     id: `pipeline-${crypto.randomUUID()}`,
@@ -30,7 +30,7 @@ export const createPipelineDraft = ({ provider, name, description, projectId }: 
   return ResultAsync.fromPromise(
     provider.create<PipelineData>({
       resource: ResourceName.pipelines,
-      variables: projectId ? { ...draft, projectId } : draft,
+      variables: { ...draft, workspaceId },
     }),
     (error) => (error instanceof Error ? error : new Error(String(error))),
   ).map(({ data }) => data.id);

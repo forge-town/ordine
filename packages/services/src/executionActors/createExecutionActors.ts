@@ -156,7 +156,9 @@ const executeScript = async (
   const executor = context.operation.executor;
   if (executor.kind !== "script")
     throw new ExecutionActorError("EXECUTOR_KIND_INVALID", "Script executor was required.");
+  const verificationStart = performance.now();
   await verifyPreparedExecutable(context);
+  const verificationMs = Math.round(performance.now() - verificationStart);
   assertActive(context);
   if (
     executor.outputMode !== "manifest" &&
@@ -240,7 +242,10 @@ const executeScript = async (
   assertActive(context);
   const outcome = await runScriptProcess({ context, workspace, sourcePath, stdin, limits });
   if (dependencies.onProcessResult) {
-    const recorded = await dependencies.onProcessResult(context, outcome.report);
+    const recorded = await dependencies.onProcessResult(context, {
+      ...outcome.report,
+      verificationMs,
+    });
     if (recorded.isErr())
       throw new ExecutionActorError(
         "ACTOR_DIAGNOSTIC_FAILED",

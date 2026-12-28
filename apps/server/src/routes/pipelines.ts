@@ -71,7 +71,7 @@ const generateStructureBodySchema = z
   .strict();
 
 pipelinesRoutes.get("/", async (c) => {
-  const pipelines = await pipelinesService.getAll();
+  const pipelines = await pipelinesService.getAll(c.req.query("workspaceId"));
 
   return c.json(pipelines);
 });
@@ -123,6 +123,8 @@ pipelinesRoutes.put("/", async (c) => {
   const body = await c.req.json();
   const existing = await pipelinesService.getById(body.id);
   if (existing) {
+    if (Object.hasOwn(body, "workspaceId") && body.workspaceId !== existing.workspaceId)
+      return c.json({ error: "Workspace cannot be changed." }, 409);
     const { id: _, ...patch } = body;
     const result = await pipelinesService.update(body.id, patch);
     if (result.isErr()) {
@@ -156,6 +158,8 @@ pipelinesRoutes.get("/:id", async (c) => {
 pipelinesRoutes.patch("/:id", async (c) => {
   const id = c.req.param("id");
   const body = await c.req.json();
+  if (Object.hasOwn(body, "workspaceId") || Object.hasOwn(body, "id"))
+    return c.json({ error: "Identity and workspace cannot be patched." }, 409);
   const result = await pipelinesService.update(id, body);
   if (result.isErr()) {
     const missingOperation = missingOperationResponse(c, result.error);

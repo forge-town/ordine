@@ -11,8 +11,8 @@ describe("toPublicAction", () => {
       toolName: "ordine.search",
       risk: "read",
       status: "failed",
-      targetType: "project",
-      targetId: "project-1",
+      targetType: "workspace",
+      targetId: "workspace-1",
       redactedInput: {},
       result: null,
       forwardAction: null,
@@ -21,7 +21,7 @@ describe("toPublicAction", () => {
       createdAt: new Date(0),
       completedAt: null,
     } as never);
-    expect(result.target).toEqual({ type: "project", id: "project-1" });
+    expect(result.target).toEqual({ type: "workspace", id: "workspace-1" });
     expect(result.createdAt).toBe(new Date(0).toISOString());
     expect(result.completedAt).toBeNull();
   });

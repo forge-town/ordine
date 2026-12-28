@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   agentsGetAll: vi.fn(),
   operationsCreate: vi.fn(),
   operationsDelete: vi.fn(),
-  projectsCreate: vi.fn(),
+  workspacesCreate: vi.fn(),
   pipelinesGetById: vi.fn(),
   pipelineStartRun: vi.fn(),
   conversationsClearAll: vi.fn(),
@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   jobCancelRun: vi.fn(),
   jobPauseRun: vi.fn(),
   jobResumeRun: vi.fn(),
-  projectsGetAll: vi.fn(),
+  workspacesGetAll: vi.fn(),
   routinesGetByPipelineId: vi.fn(),
   routinesGetAll: vi.fn(),
   routinesRunNow: vi.fn(),
@@ -57,7 +57,7 @@ vi.mock("./services", () => ({
     startRun: mocks.pipelineStartRun,
   },
   pipelinesService: { getById: mocks.pipelinesGetById },
-  projectsService: { getAll: mocks.projectsGetAll, create: mocks.projectsCreate },
+  workspacesService: { getAll: mocks.workspacesGetAll, create: mocks.workspacesCreate },
   refinementsService: {},
   routinesService: {
     getAll: mocks.routinesGetAll,
@@ -81,7 +81,7 @@ import { operationsRouter } from "./routers/operations";
 import { pipelineAssetsRouter } from "./routers/pipelineAssets";
 import { jobsRouter } from "./routers/jobs";
 import { pipelinesRouter } from "./routers/pipelines";
-import { projectsRouter } from "./routers/projects";
+import { workspacesRouter } from "./routers/workspaces";
 import { routinesRouter } from "./routers/routines";
 import { usageRouter } from "./routers/usage";
 
@@ -93,7 +93,7 @@ const domainRouter = router({
   jobs: jobsRouter,
   operations: operationsRouter,
   pipelines: pipelinesRouter,
-  projects: projectsRouter,
+  workspaces: workspacesRouter,
   routines: routinesRouter,
   usage: usageRouter,
 });
@@ -105,7 +105,7 @@ beforeEach(() => {
   mocks.agentsGetAll.mockResolvedValue([]);
   mocks.operationsCreate.mockResolvedValue(ok({ id: "op-1" }));
   mocks.operationsDelete.mockResolvedValue(ok(undefined));
-  mocks.projectsCreate.mockResolvedValue(ok({ id: "project-1", name: "Inbox" }));
+  mocks.workspacesCreate.mockResolvedValue(ok({ id: "workspace-1", name: "Inbox" }));
   mocks.pipelinesGetById.mockResolvedValue(null);
   mocks.conversationsClearAll.mockResolvedValue(ok(undefined));
   mocks.conversationsGetAll.mockResolvedValue(ok([]));
@@ -114,7 +114,7 @@ beforeEach(() => {
   mocks.jobCancelRun.mockResolvedValue(ok({ cancelled: true, jobId: "job-1" }));
   mocks.jobPauseRun.mockResolvedValue(ok({ jobId: "job-1", paused: true }));
   mocks.jobResumeRun.mockResolvedValue(ok({ jobId: "job-1", resumed: true }));
-  mocks.projectsGetAll.mockResolvedValue(ok([]));
+  mocks.workspacesGetAll.mockResolvedValue(ok([]));
   mocks.routinesGetAll.mockResolvedValue([]);
   mocks.routinesGetByPipelineId.mockResolvedValue([]);
   mocks.routinesRunNow.mockResolvedValue(ok({ jobId: "job-1" }));
@@ -129,7 +129,7 @@ describe("domain tRPC routers", () => {
     await expect(caller.connectors.getMany()).resolves.toEqual([]);
     await expect(caller.conversations.getMany()).resolves.toEqual([]);
     await expect(caller.pipelineAssets.getMany()).resolves.toEqual([]);
-    await expect(caller.projects.getMany()).resolves.toEqual([]);
+    await expect(caller.workspaces.getMany()).resolves.toEqual([]);
     await expect(caller.routines.getMany()).resolves.toEqual([]);
     await expect(caller.routines.runNow({ id: "routine-1" })).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
@@ -206,15 +206,15 @@ describe("domain tRPC routers", () => {
     });
   });
 
-  it("generates a project id at the route boundary", async () => {
-    mocks.projectsCreate.mockImplementation(async (input) => ok(input));
+  it("generates a workspace id at the route boundary", async () => {
+    mocks.workspacesCreate.mockImplementation(async (input) => ok(input));
     const caller = domainRouter.createCaller({ session: null });
 
-    const project = await caller.projects.create({ name: "Inbox" });
+    const workspace = await caller.workspaces.create({ name: "Inbox" });
 
-    expect(project).toMatchObject({ name: "Inbox", description: "" });
-    expect(project.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(mocks.projectsCreate).toHaveBeenCalledWith(project);
+    expect(workspace).toMatchObject({ name: "Inbox", description: "" });
+    expect(workspace.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(mocks.workspacesCreate).toHaveBeenCalledWith(workspace);
   });
 
   it("rejects registered legacy execution procedures without invoking services", async () => {

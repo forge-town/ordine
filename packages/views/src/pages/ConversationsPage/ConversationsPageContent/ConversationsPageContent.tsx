@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight, MessageSquare, Trash2 } from "lucide-react";
@@ -23,6 +24,7 @@ export const ConversationsPageContent = () => {
     resource: ResourceName.conversationMessages,
   });
   const { result: pipelinesResult } = useList<PipelineData>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.pipelines,
   });
   const { mutateAsync: clearAll, mutation: clearAllMutation } = useCustomMutation();
@@ -81,7 +83,6 @@ export const ConversationsPageContent = () => {
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
           icon={<MessageSquare className="h-4 w-4 text-primary" />}
-          sub={t("conversations.subtitle")}
           title={t("conversations.title")}
         />
         <PageLoadingState variant="list" />
@@ -108,7 +109,6 @@ export const ConversationsPageContent = () => {
           ) : undefined
         }
         icon={<MessageSquare className="h-4 w-4 text-primary" />}
-        sub={t("conversations.subtitle")}
         title={t("conversations.title")}
       />
 

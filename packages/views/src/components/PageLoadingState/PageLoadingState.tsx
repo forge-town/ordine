@@ -1,4 +1,5 @@
-import { Loader2 } from "lucide-react";
+import { useHydrated } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { Skeleton } from "@repo/ui/skeleton";
 import { cn } from "@repo/ui/lib/utils";
@@ -28,21 +29,34 @@ const renderListSkeleton = () => {
 
 const renderGridSkeleton = () => {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {GRID_PLACEHOLDERS.map((item) => (
-        <div key={item} className={cn(surfaceCardVariants(), "p-4")}>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-9 w-9 rounded-lg" />
-              <Skeleton className="h-5 w-16 rounded-full" />
+    <>
+      <div className="flex items-center gap-2 pb-1">
+        <Skeleton className="h-7 w-16 rounded-full" />
+        <Skeleton className="h-7 w-20 rounded-full" />
+        <Skeleton className="h-7 w-16 rounded-full" />
+        <Skeleton className="ml-auto hidden h-8 w-56 sm:block" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {GRID_PLACEHOLDERS.map((item) => (
+          <div key={item} className={cn(surfaceCardVariants(), "p-4")}>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-9 w-9 rounded-lg" />
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </div>
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-4/5" />
+              <div className="flex items-center gap-2 border-t border-border/60 pt-3">
+                <Skeleton className="h-5 w-14 rounded-full" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="ml-auto h-3 w-12" />
+              </div>
             </div>
-            <Skeleton className="h-4 w-32" />
-            <Skeleton className="h-3 w-full" />
-            <Skeleton className="h-3 w-4/5" />
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   );
 };
 
@@ -70,18 +84,20 @@ const renderDetailSkeleton = () => {
 };
 
 export const PageLoadingState = ({ className, variant = "list" }: PageLoadingStateProps) => {
+  const { t } = useTranslation();
+  const hydrated = useHydrated();
+
   return (
     <div
+      aria-busy="true"
+      aria-label={hydrated ? t("common.loading") : undefined}
       className={cn(
         "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-8 pt-4 sm:px-7",
         className,
       )}
       data-testid="page-loading-state"
+      role="status"
     >
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-      </div>
-
       {variant === "grid"
         ? renderGridSkeleton()
         : variant === "detail"

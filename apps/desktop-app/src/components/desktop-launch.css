@@ -1,0 +1,80 @@
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-launch .ordine-mark {
+    --mark-duration: 520ms;
+  }
+
+  .desktop-launch-symbol::before,
+  .desktop-launch-symbol::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    height: 1px;
+    width: 36px;
+    background: currentColor;
+    animation: ordine-register 480ms cubic-bezier(0.32, 0, 0.22, 1) both;
+  }
+
+  .desktop-launch-symbol::before {
+    right: calc(100% + 16px);
+    transform-origin: right;
+  }
+
+  .desktop-launch-symbol::after {
+    left: calc(100% + 16px);
+    transform-origin: left;
+  }
+
+  .desktop-launch-name,
+  .desktop-launch-status {
+    animation: ordine-lettering 260ms cubic-bezier(0.2, 0.76, 0.22, 1) 210ms both;
+  }
+
+  .desktop-launch-status {
+    animation-delay: 700ms;
+  }
+
+  .desktop-launch[data-phase="leaving"] {
+    animation: ordine-reveal 180ms ease-in-out both;
+  }
+
+  .desktop-launch[data-phase="leaving"] .desktop-launch-lockup {
+    animation: ordine-release 180ms cubic-bezier(0.4, 0, 0.7, 0.3) both;
+  }
+
+  body:has(.desktop-launch[data-phase="opening"]) [data-slot="sidebar-inner"] .ordine-mark path {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes ordine-register {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  42% {
+    opacity: 0.3;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ordine-lettering {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes ordine-reveal {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ordine-release {
+  to {
+    opacity: 0;
+    transform: scale(0.91);
+  }
+}

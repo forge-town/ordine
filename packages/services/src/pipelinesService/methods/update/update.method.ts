@@ -1,3 +1,4 @@
+import { DEFAULT_WORKSPACE_ID } from "@repo/schemas";
 import "../../../text-imports.d.ts";
 
 import { ResultAsync } from "neverthrow";
@@ -19,7 +20,10 @@ export const createUpdateMethod =
           const pipeline = await pipelinesDao.findById(id);
           if (!pipeline) throw new NotFoundError("Pipeline", id);
 
+          if (patch.workspaceId !== undefined && patch.workspaceId !== pipeline.workspaceId)
+            throw new Error("Workspace cannot be changed.");
           const referenceCheck = await checkPipelineOperationReferences({
+            workspaceId: pipeline.workspaceId ?? DEFAULT_WORKSPACE_ID,
             nodes: patch.nodes ?? pipeline.nodes ?? [],
             operationsDao,
             pipelineId: id,

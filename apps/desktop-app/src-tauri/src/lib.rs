@@ -6,12 +6,22 @@ use execution::*;
 use std::sync::{atomic::Ordering, Arc};
 use tauri::Manager;
 
+#[tauri::command]
+fn local_username() -> Option<String> {
+    let key = if cfg!(windows) { "USERNAME" } else { "USER" };
+    std::env::var(key)
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let application = tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            local_username,
             execution_status,
             execution_credentials,
             execution_retry,

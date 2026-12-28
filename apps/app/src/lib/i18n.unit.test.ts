@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { getSavedLanguage, resolveInitialLanguage } from "./i18n";
+import { getSavedLanguage, resolveInitialLanguage } from "@repo/views/lib/i18n";
 
 describe("resolveInitialLanguage", () => {
   it.each([

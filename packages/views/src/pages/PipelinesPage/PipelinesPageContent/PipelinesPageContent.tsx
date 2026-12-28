@@ -1,10 +1,11 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { GitBranch, Plus, Layers } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
 import { useCreate, useList } from "@refinedev/core";
-import type { Job, PipelineAsset, PipelineData, Routine } from "@repo/schemas";
+import type { ExecutionJobSummary, PipelineAsset, PipelineData, Routine } from "@repo/schemas";
 import { useStore } from "zustand";
 import { ResourceName } from "../../../constants";
 import { PageLoadingState } from "../../../components/PageLoadingState";
@@ -21,6 +22,7 @@ const filterKeys = ["all", "savedSkills", "drafts", "scheduled"] as const;
 export const PipelinesPageContent = () => {
   const { t } = useTranslation();
   const { result: pipelinesResult, query: pipelinesQuery } = useList<PipelineData>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.pipelines,
   });
   const pipelinesData = pipelinesResult?.data;
@@ -28,7 +30,12 @@ export const PipelinesPageContent = () => {
   const { result: assetsResult } = useList<PipelineAsset>({
     resource: ResourceName.pipelineAssets,
   });
-  const { result: jobsResult } = useList<Job>({ resource: ResourceName.jobs });
+  const { result: jobsResult } = useList<ExecutionJobSummary>({
+    dataProviderName: "execution",
+    resource: "job-summaries",
+    pagination: { mode: "off" },
+    queryOptions: { retry: false, refetchInterval: 5000 },
+  });
   const { result: routinesResult, query: routinesQuery } = useList<Routine>({
     resource: ResourceName.routines,
   });
@@ -36,7 +43,7 @@ export const PipelinesPageContent = () => {
   const search = useStore(store, (s) => s.search);
   const selectedTags = useStore(store, (s) => s.selectedTags);
   const activeFilter = useStore(store, (s) => s.activeFilter);
-  const currentProjectId = useStore(sidebarStore, (s) => s.currentProjectId);
+  const currentWorkspaceId = useStore(sidebarStore, (s) => s.currentWorkspaceId);
   const handleSearchInputChange = useStore(store, (s) => s.handleSearchInputChange);
   const handleClearSearchButtonClick = useStore(store, (s) => s.handleClearSearchButtonClick);
   const handleTagBadgeClick = useStore(store, (s) => s.handleTagBadgeClick);
@@ -87,10 +94,10 @@ export const PipelinesPageContent = () => {
       metricsByPipeline,
       search,
       selectedTags,
-      currentProjectId,
+      currentWorkspaceId,
       activeFilter,
     });
-  }, [activeFilter, currentProjectId, metricsByPipeline, pipelinesData, search, selectedTags]);
+  }, [activeFilter, currentWorkspaceId, metricsByPipeline, pipelinesData, search, selectedTags]);
 
   const handleCreate = async () => {
     const id = `pipeline-${Date.now()}`;
@@ -104,7 +111,7 @@ export const PipelinesPageContent = () => {
       createdAt: now,
       updatedAt: now,
       timeoutMs: null,
-      projectId: currentProjectId,
+      workspaceId: currentWorkspaceId,
       status: "draft",
       version: 1,
       nodes: [],
@@ -113,6 +120,8 @@ export const PipelinesPageContent = () => {
     const result = await createPipelineMutate({
       resource: ResourceName.pipelines,
       values: newPipeline,
+      successNotification: false,
+      errorNotification: { type: "error", message: t("pipelines.creationFailed") },
     });
     const saved = result.data as PipelineData;
     void navigate({ to: "/canvas", search: { id: saved.id } });
@@ -130,9 +139,7 @@ export const PipelinesPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          eyebrow={t("nav.groups.assembly")}
           icon={<GitBranch className="h-4 w-4 text-primary" />}
-          sub={t("pipelines.subtitle")}
           title={t("pipelines.title")}
         />
         <PageLoadingState variant="grid" />
@@ -149,24 +156,23 @@ export const PipelinesPageContent = () => {
             {t("pipelines.createNew")}
           </Button>
         }
-        eyebrow={t("nav.groups.assembly")}
         icon={<GitBranch className="h-4 w-4 text-primary" />}
-        sub={t("pipelines.subtitle")}
         title={t("pipelines.title")}
       />
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-2 px-7 pb-3.5">
+      <div className="flex shrink-0 flex-col gap-2 px-4 py-4 sm:px-7">
         <div className="flex flex-wrap items-center gap-2">
           <div
             aria-label={t("pipelines.filters.label")}
-            className="flex items-center gap-0.5"
+            className="flex min-w-0 flex-wrap items-center gap-1"
             role="group"
           >
             {filterKeys.map((filter) => (
               <Chip
                 key={filter}
                 active={activeFilter === filter}
+                className="whitespace-nowrap px-2 sm:px-3"
                 count={filterCounts[filter]}
                 onClick={() => handleFilterChange(filter)}
               >
@@ -178,9 +184,7 @@ export const PipelinesPageContent = () => {
             className="ml-auto w-full sm:w-60"
             clearLabel={t("common.clearSearch")}
             label={t("common.search")}
-            placeholder={t("pipelines.searchPlaceholder", {
-              defaultValue: "Search pipelines...",
-            })}
+            placeholder={t("pipelines.searchPlaceholder")}
             value={search}
             onChange={handleSearchInputChange}
             onClear={handleClearSearchButtonClick}
@@ -212,7 +216,7 @@ export const PipelinesPageContent = () => {
       </div>
 
       {/* Grid */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-px sm:px-7">
         {filtered.length === 0 ? (
           <div className="grid place-items-center rounded-2xl bg-surface-2/50 py-16 text-center text-muted-foreground">
             <Layers className="h-8 w-8 text-muted-foreground/30" />
@@ -220,13 +224,11 @@ export const PipelinesPageContent = () => {
               {pipelines.length === 0 ? t("pipelines.noPipelines") : t("common.noResults")}
             </p>
             <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-              {t("pipelines.emptyDescription", {
-                defaultValue: "Create a draft or try a different search term.",
-              })}
+              {t("pipelines.emptyDescription")}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
             {filtered.map((p) => {
               const handlePipelineSchedule =
                 routinesQuery?.isLoading || routinesQuery?.isError

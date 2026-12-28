@@ -1,3 +1,4 @@
+import { activeWorkspaceId } from "../hooks/useWorkspace";
 import type { DataProvider } from "@refinedev/core";
 import type { Operation, PipelineData } from "@repo/schemas";
 import { ResourceName } from "../constants";
@@ -11,7 +12,7 @@ type SessionsClient = ReturnType<typeof createPipelineAgentSessionsClient>;
  */
 export const createMaterializeGeneratedPipeline =
   ({ client, dataProvider }: { client: SessionsClient; dataProvider: DataProvider }) =>
-  async (pipelineId: string, projectId?: string | null) => {
+  async (pipelineId: string, workspaceId?: string | null) => {
     const { operations, pipeline } = await client.getGeneratedPipelineMaterialization(pipelineId);
 
     const existingPipeline = await dataProvider.getOne<PipelineData>({
@@ -34,7 +35,7 @@ export const createMaterializeGeneratedPipeline =
 
         await dataProvider.create<Operation>({
           resource: ResourceName.operations,
-          variables: operation,
+          variables: { ...operation, workspaceId: workspaceId ?? activeWorkspaceId() },
         });
       }),
     );
@@ -42,7 +43,7 @@ export const createMaterializeGeneratedPipeline =
     const { createdAt: _createdAt, updatedAt: _updatedAt, ...pipelineInput } = pipeline;
     const result = await dataProvider.create<PipelineData>({
       resource: ResourceName.pipelines,
-      variables: projectId === undefined ? pipelineInput : { ...pipelineInput, projectId },
+      variables: { ...pipelineInput, workspaceId: workspaceId ?? activeWorkspaceId() },
     });
 
     return result.data.id;

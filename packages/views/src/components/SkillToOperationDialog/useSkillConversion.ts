@@ -1,3 +1,4 @@
+import { activeWorkspaceId } from "../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -87,6 +88,7 @@ export const useSkillConversion = (props: SkillToOperationDialogProps) => {
       createOperation({
         resource: ResourceName.operations,
         values: {
+          workspaceId: activeWorkspaceId(),
           id: crypto.randomUUID(),
           name: values.name,
           description: values.description,
@@ -141,6 +143,7 @@ export const useSkillConversion = (props: SkillToOperationDialogProps) => {
         createOperation({
           resource: ResourceName.operations,
           values: {
+            workspaceId: activeWorkspaceId(),
             id: crypto.randomUUID(),
             name: step.name,
             description: step.description,
@@ -247,6 +250,7 @@ export const useSkillConversion = (props: SkillToOperationDialogProps) => {
       createPipeline({
         resource: ResourceName.pipelines,
         values: {
+          workspaceId: activeWorkspaceId(),
           id: crypto.randomUUID(),
           name: `${values.steps[0]?.name ?? "Skill"} Pipeline`,
           description: `Pipeline generated from skill: ${skillId}`,

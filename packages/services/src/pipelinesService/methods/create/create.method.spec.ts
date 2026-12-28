@@ -197,7 +197,7 @@ describe("createPipelinesService", () => {
   });
 
   it("saves a Pipeline when all referenced Operations exist", async () => {
-    mockOperationsDao.findById.mockResolvedValueOnce({ id: "op-existing" });
+    mockOperationsDao.findById.mockResolvedValueOnce({ id: "op-existing", workspaceId: "default" });
     const svc = createPipelinesService({} as never);
     const data = {
       id: "pipeline-valid",

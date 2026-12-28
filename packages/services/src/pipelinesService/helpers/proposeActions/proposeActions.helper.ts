@@ -9,6 +9,7 @@ import type {
 import { logger } from "@repo/logger";
 import { validatePipelineActions } from "@repo/pipeline-engine";
 import {
+  DEFAULT_WORKSPACE_ID,
   PipelineGraphSnapshotSchema,
   PipelineActionProposalSchema,
   type AgentContextPayload,
@@ -65,6 +66,7 @@ export type ProposeActionsOptions = {
   failedProposal?: unknown;
   snapshot: PipelineGraphSnapshot;
   message: string;
+  workspaceId?: string;
   pipelineId?: string;
   pipelineName?: string;
   referencedNodeIds?: string[];
@@ -145,7 +147,7 @@ export const proposeActions = async (
   const defaultRuntime =
     configuredRuntimes.find((runtime) => runtime.type === settings.defaultAgentRuntime) ?? null;
   const effectiveRuntime = selectedRuntime ?? defaultRuntime;
-  const operations = await operationsDao.findMany();
+  const operations = await operationsDao.findMany(opts.workspaceId ?? DEFAULT_WORKSPACE_ID);
   const operationCatalog = operations.map((operation) => ({
     id: operation.id,
     name: operation.name,

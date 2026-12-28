@@ -18,7 +18,7 @@ import {
   createOperationsService,
   createPipelineAssetsService,
   createPipelinesService,
-  createProjectsService,
+  createWorkspacesService,
   createRefinementsService,
   createRoutinesService,
   createSettingsService,
@@ -68,7 +68,7 @@ export const operationExecutionPublisher = createOperationExecutionPublisher({
   readOperations: () => operationsService.getAll(),
   publishConfiguration: executionConfigurationPublisher.publish,
 });
-export const projectsService = createProjectsService(db);
+export const workspacesService = createWorkspacesService(db);
 export const refinementsService = createRefinementsService(db, capabilityExecutionOptions);
 export const routinesService = createRoutinesService(db, {
   startRun: async () => err(new Error("旧定时执行入口已停用，请提交 v2 运行请求并确认。")),

@@ -19,7 +19,7 @@ export * from "./operation";
 export * from "./pipeline";
 export * from "./pipeline-agent";
 export * from "./pipeline-asset";
-export * from "./project";
+export * from "./workspace";
 export * from "./refinement";
 export * from "./routine";
 export * from "./settings";

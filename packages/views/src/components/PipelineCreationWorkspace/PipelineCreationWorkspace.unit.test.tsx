@@ -52,7 +52,10 @@ describe("PipelineCreationWorkspace", () => {
   });
 
   it("restores messages, attachments, and a pending proposal from the saved session", async () => {
-    globalThis.localStorage.setItem("ordine.pipeline-agent.current-session-id", "session-restore");
+    globalThis.localStorage.setItem(
+      "ordine.pipeline-agent.current-session-id.default",
+      "session-restore",
+    );
     const client = createClient();
     client.getSessionById.mockResolvedValue({
       id: "session-restore",
@@ -114,7 +117,10 @@ describe("PipelineCreationWorkspace", () => {
   });
 
   it("restores a stale analyzing session as an editable conversation", async () => {
-    globalThis.localStorage.setItem("ordine.pipeline-agent.current-session-id", "stale-session");
+    globalThis.localStorage.setItem(
+      "ordine.pipeline-agent.current-session-id.default",
+      "stale-session",
+    );
     const client = createClient();
     client.getSessionById.mockResolvedValue({
       id: "stale-session",
@@ -267,7 +273,10 @@ describe("PipelineCreationWorkspace", () => {
   });
 
   it("clears a saved session id when the server no longer has the session", async () => {
-    globalThis.localStorage.setItem("ordine.pipeline-agent.current-session-id", "missing-session");
+    globalThis.localStorage.setItem(
+      "ordine.pipeline-agent.current-session-id.default",
+      "missing-session",
+    );
     const client = createClient();
     const missingError = Object.assign(new Error("Session not found"), { status: 404 });
     client.getSessionById.mockRejectedValue(missingError);
@@ -282,13 +291,16 @@ describe("PipelineCreationWorkspace", () => {
 
     await waitFor(() =>
       expect(
-        globalThis.localStorage.getItem("ordine.pipeline-agent.current-session-id"),
+        globalThis.localStorage.getItem("ordine.pipeline-agent.current-session-id.default"),
       ).toBeNull(),
     );
   });
 
   it("starts fresh instead of restoring a terminal failed session", async () => {
-    globalThis.localStorage.setItem("ordine.pipeline-agent.current-session-id", "failed-session");
+    globalThis.localStorage.setItem(
+      "ordine.pipeline-agent.current-session-id.default",
+      "failed-session",
+    );
     const client = createClient();
     client.getSessionById.mockResolvedValue({
       id: "failed-session",
@@ -319,7 +331,7 @@ describe("PipelineCreationWorkspace", () => {
 
     await waitFor(() =>
       expect(
-        globalThis.localStorage.getItem("ordine.pipeline-agent.current-session-id"),
+        globalThis.localStorage.getItem("ordine.pipeline-agent.current-session-id.default"),
       ).toBeNull(),
     );
     expect(
@@ -391,7 +403,10 @@ describe("PipelineCreationWorkspace", () => {
   });
 
   it("keeps the in-page flow when a home session already exists", async () => {
-    globalThis.localStorage.setItem("ordine.pipeline-agent.current-session-id", "session-live");
+    globalThis.localStorage.setItem(
+      "ordine.pipeline-agent.current-session-id.default",
+      "session-live",
+    );
     const user = userEvent.setup();
     const client = createClient();
     client.getSessionById.mockResolvedValue({

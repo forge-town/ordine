@@ -17,7 +17,7 @@ export * from "./pipelineAssetsService";
 export * from "./pipelinesService";
 export * from "./pipelineRunnerService";
 export * from "./pipelineAgentSessionsService";
-export * from "./projectsService";
+export * from "./workspacesService";
 export * from "./refinementsService";
 export * from "./routinesService";
 export * from "./routineSchedulerService";

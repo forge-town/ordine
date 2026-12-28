@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import { useDataProvider } from "@refinedev/core";
 import type { PipelineAgentProposal } from "@repo/schemas";
-import { HOME_PIPELINE_AGENT_SESSION_KEY } from "./sessionKey";
+import { pipelineCreationSessionKey } from "./sessionKey";
 import { usePlatform } from "../../platform";
 import { createMaterializeGeneratedPipeline } from "../../lib/materializeGeneratedPipeline";
 import { getPipelineAgentErrorMessage } from "../../lib/pipelineAgentErrorMessage";
@@ -115,9 +115,9 @@ export const useCreationSession = (props: PipelineCreationWorkspaceProps) => {
       }
 
       if (sessionId) {
-        browserStorage.setItem(HOME_PIPELINE_AGENT_SESSION_KEY, sessionId);
+        browserStorage.setItem(pipelineCreationSessionKey(), sessionId);
       } else {
-        browserStorage.removeItem(HOME_PIPELINE_AGENT_SESSION_KEY);
+        browserStorage.removeItem(pipelineCreationSessionKey());
       }
     },
     [isHome],
@@ -129,7 +129,7 @@ export const useCreationSession = (props: PipelineCreationWorkspaceProps) => {
       activeRequestRef.current = null;
       sessionIdRef.current = null;
       if (isHome && forgetPersistedSession && globalThis.window !== undefined) {
-        browserStorage.removeItem(HOME_PIPELINE_AGENT_SESSION_KEY);
+        browserStorage.removeItem(pipelineCreationSessionKey());
       }
       setAttachments([]);
       setIsCancelling(false);

@@ -40,9 +40,7 @@ export const ConnectorsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          eyebrow={t("nav.groups.capabilities")}
           icon={<Plug className="size-[18px] text-muted-foreground" />}
-          sub={t("connectors.subtitle")}
           title={t("connectors.title")}
         />
         <PageLoadingState variant="grid" />
@@ -65,13 +63,11 @@ export const ConnectorsPageContent = () => {
           </Button>
         }
         badge={<span className="text-xs text-muted-foreground">{connectors.length}</span>}
-        eyebrow={t("nav.groups.capabilities")}
         icon={<Plug className="size-[18px] text-muted-foreground" />}
-        sub={t("connectors.subtitle")}
         title={t("connectors.title")}
       />
 
-      <div className="flex flex-wrap items-center gap-1 border-b border-border bg-background px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-1 border-b border-border bg-background px-4 py-3 sm:px-7">
         {CONNECTOR_FILTERS.map((nextFilter) => (
           <Button
             key={nextFilter}

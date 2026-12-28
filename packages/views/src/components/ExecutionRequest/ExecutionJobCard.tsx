@@ -1,3 +1,5 @@
+import { advanceAgentReplay, type AgentReplay } from "./agentReplay";
+import { OperationSessions } from "./OperationSessions";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useCreate, useList, useOne } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
@@ -42,7 +44,11 @@ export const ExecutionJobCard = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const controlLock = useRef(false);
-  const [progress, setProgress] = useState({ cursor: 0, nodes: {} as CheckpointProgress });
+  const [progress, setProgress] = useState({
+    cursor: 0,
+    replies: new Map<string, AgentReplay>(),
+    nodes: {} as CheckpointProgress,
+  });
   const events = useList<ExecutionEvent>({
     dataProviderName: "execution",
     resource: "job-events",
@@ -63,6 +69,7 @@ export const ExecutionJobCard = ({
         ? current
         : {
             cursor,
+            replies: advanceAgentReplay(current.replies, page, current.cursor),
             nodes: advanceCheckpointProgress(current.nodes, page),
           },
     );
@@ -206,6 +213,13 @@ export const ExecutionJobCard = ({
           </ul>
         </details>
       )}
+      {currentResult?.sessions?.length ? (
+        <OperationSessions
+          artifacts={artifacts}
+          replies={progress.replies}
+          sessions={currentResult.sessions}
+        />
+      ) : null}
       {artifacts.map((artifact) => (
         <ExecutionArtifactButton key={artifact.artifactId} artifact={artifact} />
       ))}

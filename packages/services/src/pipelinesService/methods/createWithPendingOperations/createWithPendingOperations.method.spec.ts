@@ -195,7 +195,7 @@ describe("createPipelinesService", () => {
           ...mockOperationsDao,
           create: vi.fn(async (operation: { id: string }) => stagedOperationIds.push(operation.id)),
           findById: vi.fn(async (id: string) =>
-            stagedOperationIds.includes(id) ? { id } : undefined,
+            stagedOperationIds.includes(id) ? { id, workspaceId: "default" } : undefined,
           ),
         },
         pipelinesDao: {
@@ -260,7 +260,7 @@ describe("createPipelinesService", () => {
           ...mockOperationsDao,
           create: vi.fn(async (operation: { id: string }) => stagedOperationIds.push(operation.id)),
           findById: vi.fn(async (id: string) =>
-            stagedOperationIds.includes(id) ? { id } : undefined,
+            stagedOperationIds.includes(id) ? { id, workspaceId: "default" } : undefined,
           ),
         },
         pipelinesDao: {

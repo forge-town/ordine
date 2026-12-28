@@ -5,7 +5,7 @@ describe("resourceControlGet", () => {
   it("retains the Agent Control contract boundary", async () => {
     const result = await createResourceControlGetMethod({
       findById: vi.fn().mockResolvedValue(null),
-    } as never)("project", "missing");
+    } as never)("workspace", "missing");
     expect(result._unsafeUnwrapErr()).toMatchObject({ code: "RESOURCE_NOT_FOUND" });
   });
 });

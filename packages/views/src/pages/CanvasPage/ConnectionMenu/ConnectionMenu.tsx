@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useTranslation } from "react-i18next";
 import {
   Plus,
@@ -42,6 +43,7 @@ const TYPE_ICONS: Record<string, React.ElementType> = {
 export const ConnectionMenu = () => {
   const { t } = useTranslation();
   const { result: operationsResult } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
   const operations = operationsResult?.data;

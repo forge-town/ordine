@@ -161,6 +161,8 @@ const summaryFor = async (executor: DbExecutor, job: ExecutionJobRecord) => {
   return {
     job,
     pipelineId: prepared.pipeline.id,
+    workspaceId: prepared.pipeline.workspaceId,
+    sourceOperationId: prepared.pipeline.sourceOperationId,
     pipelineName: prepared.pipeline.name,
     pipelineRevision: prepared.pipeline.revision,
     requestId: request.requestId,
@@ -957,6 +959,11 @@ export const createExecutionJobRepository = (
     },
     async getJobSummary(identity: ExecutionIdentity, jobId: string) {
       return summaryFor(db, await readJob(identity, jobId));
+    },
+    async listAttemptDiagnostics(identity: ExecutionIdentity, jobId: string) {
+      await readJob(identity, jobId);
+
+      return createExecutionEventsDao(db).listAttemptDiagnostics(jobId);
     },
     async listAttempts(identity: ExecutionIdentity, jobId: string) {
       await readJob(identity, jobId);

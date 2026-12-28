@@ -16,7 +16,7 @@ import {
   createConversationMessagesDao,
   createJobsDao,
   createPipelineAssetsDao,
-  createProjectsDao,
+  createWorkspacesDao,
   createRoutinesDao,
   createUsageDao,
 } from "./index";
@@ -60,7 +60,7 @@ describe("COD-116 domain DAOs with PostgreSQL", () => {
   });
 
   it("persists CRUD, run statistics, and metered usage with real SQL", async () => {
-    const projects = createProjectsDao(executor);
+    const workspaces = createWorkspacesDao(executor);
     const connectors = createConnectorsDao(executor);
     const messages = createConversationMessagesDao(executor);
     const routines = createRoutinesDao(executor);
@@ -68,19 +68,19 @@ describe("COD-116 domain DAOs with PostgreSQL", () => {
     const jobs = createJobsDao(executor);
     const usage = createUsageDao(executor);
 
-    await projects.create({ id: "project-delete", name: "Disposable" });
-    await projects.delete("project-delete");
-    expect(await projects.findById("project-delete")).toBeUndefined();
+    await workspaces.create({ id: "workspace-delete", name: "Disposable" });
+    await workspaces.delete("workspace-delete");
+    expect(await workspaces.findById("workspace-delete")).toBeUndefined();
 
-    await projects.create({ id: "project-1", name: "Ordine" });
-    await projects.update("project-1", { description: "Updated" });
-    expect(await projects.findMany()).toEqual([
-      expect.objectContaining({ id: "project-1", description: "Updated" }),
+    await workspaces.create({ id: "workspace-1", name: "Ordine" });
+    await workspaces.update("workspace-1", { description: "Updated" });
+    expect(await workspaces.findMany()).toEqual([
+      expect.objectContaining({ id: "workspace-1", description: "Updated" }),
     ]);
 
     await executor
       .insert(pipelinesTable)
-      .values({ id: "pipeline-1", name: "Pipeline", projectId: "project-1" });
+      .values({ id: "pipeline-1", name: "Pipeline", workspaceId: "workspace-1" });
 
     await connectors.create({ id: "connector-1", name: "MCP", method: "mcp" });
     await connectors.update("connector-1", { status: "connected" });
@@ -468,7 +468,7 @@ describe("COD-116 domain DAOs with PostgreSQL", () => {
 
     await executor
       .insert(pipelinesTable)
-      .values({ id: "pipeline-messages", name: "Messages", projectId: "project-1" });
+      .values({ id: "pipeline-messages", name: "Messages", workspaceId: "workspace-1" });
 
     for (const i of [1, 2, 3, 4, 5]) {
       await messages.create({
@@ -494,14 +494,14 @@ describe("COD-116 domain DAOs with PostgreSQL", () => {
   });
 
   it("returns the latest pipeline messages in a stable order when created_at ties", async () => {
-    const projects = createProjectsDao(executor);
+    const workspaces = createWorkspacesDao(executor);
     const messages = createConversationMessagesDao(executor);
 
-    await projects.create({ id: "project-order", name: "Ordered" });
+    await workspaces.create({ id: "workspace-order", name: "Ordered" });
     await executor.insert(pipelinesTable).values({
       id: "pipeline-order",
       name: "Ordering",
-      projectId: "project-order",
+      workspaceId: "workspace-order",
     });
 
     const createdAt = new Date("2026-01-02T00:00:00.000Z");

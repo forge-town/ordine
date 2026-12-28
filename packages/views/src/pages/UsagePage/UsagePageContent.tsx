@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { Calendar, Gauge, Info } from "lucide-react";
@@ -100,7 +101,10 @@ export const UsagePageContent = () => {
   const { t } = useTranslation();
   const [range, setRange] = useState<UsageRange>("month");
   const rangeDates = useMemo(() => getRangeDates(range), [range]);
-  const { result: pipelinesResult } = useList<PipelineData>({ resource: ResourceName.pipelines });
+  const { result: pipelinesResult } = useList<PipelineData>({
+    filters: useWorkspaceFilters(),
+    resource: ResourceName.pipelines,
+  });
   const { result: summaryResult, query: summaryQuery } = useCustom<UsageSummary>({
     url: "usage/summary",
     method: "get",
@@ -140,9 +144,7 @@ export const UsagePageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          eyebrow={t("nav.groups.monitor")}
           icon={<Gauge className="size-[18px] text-muted-foreground" />}
-          sub={t("usage.subtitle")}
           title={t("usage.title")}
         />
         <PageLoadingState variant="grid" />
@@ -170,9 +172,7 @@ export const UsagePageContent = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         }
-        eyebrow={t("nav.groups.monitor")}
         icon={<Gauge className="size-[18px] text-muted-foreground" />}
-        sub={t("usage.subtitle")}
         title={t("usage.title")}
       />
 

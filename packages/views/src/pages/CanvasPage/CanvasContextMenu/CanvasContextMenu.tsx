@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import {
   ArrowRight,
   FileCode,
@@ -45,6 +46,7 @@ const OBJECT_TYPES: BuiltinNodeType[] = ["file", "folder", "github-project", "pr
 export const CanvasContextMenu = () => {
   const { t } = useTranslation();
   const { result: operationsResult } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
   const operations = operationsResult.data;

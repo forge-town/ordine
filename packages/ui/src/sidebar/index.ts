@@ -15,6 +15,7 @@ export * from "./SidebarGroupAction";
 export * from "./SidebarGroupContent";
 export * from "./SidebarMenu";
 export * from "./SidebarMenuItem";
+export * from "./SidebarMenuHighlight";
 export * from "./SidebarMenuButton";
 export * from "./SidebarMenuAction";
 export * from "./SidebarMenuBadge";

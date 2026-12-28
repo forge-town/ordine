@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useNavigate } from "@tanstack/react-router";
 import "@xyflow/react/dist/style.css";
 import { useOne, useList } from "@refinedev/core";
@@ -19,6 +20,7 @@ export const usePipelineDetails = (props: PipelineDetailPageContentProps) => {
   });
 
   const { result: operationsResult, query: operationsQuery } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
 

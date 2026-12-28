@@ -10,8 +10,8 @@ describe("toPublicApproval", () => {
       toolName: "ordine.delete_resource",
       callId: "call-1",
       argumentDigest: "a".repeat(64),
-      targetType: "project",
-      targetId: "project-1",
+      targetType: "workspace",
+      targetId: "workspace-1",
       resourceVersion: null,
       status: "pending",
       expiresAt: new Date(0),
@@ -20,7 +20,7 @@ describe("toPublicApproval", () => {
       createdAt: new Date(0),
     } as never);
     expect(result.status).toBe("pending");
-    expect(result.target).toEqual({ type: "project", id: "project-1" });
+    expect(result.target).toEqual({ type: "workspace", id: "workspace-1" });
     expect(result.expiresAt).toBe(new Date(0).toISOString());
   });
 });

@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useList } from "@refinedev/core";
 import type { Operation, Skill } from "@repo/schemas";
@@ -71,6 +72,7 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
   );
 
   const { result: operationsResult } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
 

@@ -34,7 +34,7 @@ export const PageHeader = ({
       <ArrowLeft className="h-4 w-4 text-muted-foreground" />
     </a>
   ) : icon ? (
-    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground">
+    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground">
       {icon}
     </span>
   ) : null;
@@ -57,18 +57,22 @@ export const PageHeader = ({
     return (
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background px-4 sm:px-7",
+          "flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background px-4 py-3 sm:px-7",
           className,
         )}
       >
         {leading}
-        <div className={cn("flex min-w-0 items-center gap-2", actions || badge ? "flex-1" : null)}>
+        <div className="flex min-w-0 items-center gap-2">
           <h1 className="truncate text-[21px] font-semibold tracking-[-0.02em] text-foreground">
             {title}
           </h1>
         </div>
         {badge}
-        {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+            {actions}
+          </div>
+        ) : null}
       </div>
     );
   }

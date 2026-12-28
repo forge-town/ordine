@@ -14,8 +14,13 @@ export const AgentContextChips = ({ className }: { className?: string }) => {
   const restore = useAgentControl((state) => state.restoreContextChips);
   const chips: Chip[] = [
     { key: "route", label: context.route.label ?? context.route.pathname },
-    ...(context.projectId
-      ? [{ key: "project", label: t("agentControl.context.project", { id: context.projectId }) }]
+    ...(context.workspaceId
+      ? [
+          {
+            key: "workspace",
+            label: t("agentControl.context.workspace", { id: context.workspaceId }),
+          },
+        ]
       : []),
     ...(context.pipelineId
       ? [{ key: "pipeline", label: t("agentControl.context.pipeline", { id: context.pipelineId }) }]

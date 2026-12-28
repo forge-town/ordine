@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
@@ -27,6 +28,7 @@ export const useOperationNode = (props: OperationNodeProps) => {
   const nodeCardMode = useStore(store, (s) => s.nodeCardMode);
 
   const { result: operationsResult } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
 

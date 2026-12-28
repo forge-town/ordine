@@ -1,1 +1,3 @@
-export const HOME_PIPELINE_AGENT_SESSION_KEY = "ordine.pipeline-agent.current-session-id";
+import { activeWorkspaceId } from "../../hooks/useWorkspace";
+export const pipelineCreationSessionKey = () =>
+  "ordine.pipeline-agent.current-session-id." + activeWorkspaceId();

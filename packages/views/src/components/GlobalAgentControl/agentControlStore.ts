@@ -33,7 +33,7 @@ const wait = (milliseconds: number) =>
 
 const emptyContext = (): AgentContextEnvelope => ({
   route: { pathname: globalThis.location?.pathname || "/" },
-  projectId: null,
+  workspaceId: null,
   pipelineId: null,
   selectedResources: [],
   selectedNodeIds: [],
@@ -51,7 +51,7 @@ const filterContext = (
 ): AgentContextEnvelope => ({
   ...context,
   route: removed.has("route") ? { pathname: "/" } : context.route,
-  projectId: removed.has("project") ? null : context.projectId,
+  workspaceId: removed.has("workspace") ? null : context.workspaceId,
   pipelineId: removed.has("pipeline") ? null : context.pipelineId,
   selectedResources: context.selectedResources.filter(
     (resource) => !removed.has(contextChipKey(resource)),

@@ -1,7 +1,7 @@
 import "../../../text-imports.d.ts";
 
 import { logger } from "@repo/logger";
-import { PipelineSchema, type PipelineData } from "@repo/schemas";
+import { DEFAULT_WORKSPACE_ID, PipelineSchema, type PipelineData } from "@repo/schemas";
 
 import { runStructuredAgent } from "../../../pipelineRunnerService/helpers/runStructuredAgent/runStructuredAgent.helper";
 import { normalizeSettingsRecord } from "../../../settingsService/helpers/normalizeSettingsRecord";
@@ -36,9 +36,12 @@ export const createOptimizeFromDistillationMethod =
     if (!distillationRecord) return undefined;
 
     const settings = normalizeSettingsRecord(await serviceBindings.settingsDao.get());
-    const operations = await serviceBindings.operationsDao.findMany();
 
-    const context = { jobContext: "", sourcePipelineContext: "" };
+    const context = {
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      jobContext: "",
+      sourcePipelineContext: "",
+    };
     if (distillationRecord.sourceType === "job" && distillationRecord.sourceId) {
       const [job, traces] = await Promise.all([
         serviceBindings.jobsDao.findById(distillationRecord.sourceId),
@@ -64,6 +67,7 @@ export const createOptimizeFromDistillationMethod =
         if (pipelineRun?.pipelineId) {
           const sourcePipeline = await serviceBindings.dao.findById(pipelineRun.pipelineId);
           if (sourcePipeline) {
+            context.workspaceId = sourcePipeline.workspaceId ?? DEFAULT_WORKSPACE_ID;
             context.sourcePipelineContext = [
               "Original Pipeline (use this as reference for input/output nodes):",
               truncate(JSON.stringify(sourcePipeline, null, 2), MAX_SNAPSHOT_CHARS),
@@ -88,6 +92,7 @@ export const createOptimizeFromDistillationMethod =
       ? truncate(JSON.stringify(distResult.reusableAssets, null, 2), MAX_SNAPSHOT_CHARS)
       : "(none)";
 
+    const operations = await serviceBindings.operationsDao.findMany(context.workspaceId);
     const userPromptText = [
       "=== REQUIRED ACTIONS (implement ALL of these) ===",
       nextActions,

@@ -90,9 +90,7 @@ export const RuntimesPageContent = () => {
             </span>
           )
         }
-        eyebrow={t("nav.groups.capabilities")}
         icon={<Cpu className="size-[18px] text-muted-foreground" />}
-        sub={t("localAgents.subtitle")}
         title={t("localAgents.title")}
       />
 

@@ -1,6 +1,7 @@
 import type * as RefineCore from "@refinedev/core";
+import i18n from "i18next";
 import { fireEvent, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "../../../test/test-wrapper";
 import { SchedulePageContent } from "./SchedulePageContent";
 
@@ -22,11 +23,35 @@ vi.mock("@refinedev/core", async (importOriginal) => ({
   }),
   useList: ({ resource }: { resource: string }) => ({
     query: { isLoading: false, refetch: vi.fn() },
-    result: { data: resource === "routines" ? fixtures.routines : [] },
+    result: {
+      data:
+        resource === "routines"
+          ? fixtures.routines
+          : resource === "pipelines"
+            ? [{ id: "p1", name: "Weekly" }]
+            : [],
+    },
   }),
 }));
 
 describe("SchedulePageContent", () => {
+  afterEach(async () => {
+    fixtures.routines = [];
+    await i18n.changeLanguage("en");
+  });
+
+  it("formats calendar headers and week offsets in the app language", async () => {
+    await i18n.changeLanguage("zh");
+    render(<SchedulePageContent />);
+
+    expect(screen.getByText("周一")).toBeInTheDocument();
+    expect(screen.getByText(/月.*日 – .*月.*日/)).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("jobs-calendar-next"));
+    expect(screen.getByText("+1 周")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("jobs-calendar-today"));
+    expect(screen.getByText("本周")).toBeInTheDocument();
+  });
+
   it("renders the empty state with a new-routine action", async () => {
     render(<SchedulePageContent />);
 
@@ -35,6 +60,11 @@ describe("SchedulePageContent", () => {
     expect(await screen.findByText("No routines yet")).toBeInTheDocument();
   });
 
+  it("hides schedules from another workspace", () => {
+    fixtures.routines = [{ id: "r2", name: "Outside", pipelineId: "p2" }];
+    render(<SchedulePageContent />);
+    expect(screen.queryByText("Outside")).not.toBeInTheDocument();
+  });
   it("opens the routine's canvas for input review without submitting a legacy run", () => {
     fixtures.routines = [{ id: "r1", name: "Daily", pipelineId: "p1" }];
     render(<SchedulePageContent />);

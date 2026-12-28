@@ -174,13 +174,8 @@ export const createCanvasExecutionPublisher = (options: {
     const inputs = getCanvasExecutionInputs(pipeline);
     if (
       current &&
-      contentIdentity({
-        name: current.name,
-        description: current.description,
-        sharedContext: current.sharedContext,
-        graph: current.graph,
-        editor: current.editor,
-      }) === contentIdentity(definition)
+      contentIdentity(PipelineDefinitionContentSchema.strip().parse(current)) ===
+        contentIdentity(definition)
     )
       return { pipeline: current, executionOverrides, inputs };
     const saved = await options.gateway.savePipeline({

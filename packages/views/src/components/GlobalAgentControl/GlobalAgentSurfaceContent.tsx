@@ -15,13 +15,13 @@ import { useAgentControl } from "./GlobalAgentControlProvider";
 
 export const GlobalAgentSurfaceContent = () => {
   const { t } = useTranslation();
-  const { location } = useRouterState();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const router = useRouter();
   const invalidate = useInvalidate();
   const sidebarStore = useSidebarStore();
-  const projectId = useStore(sidebarStore, (state) => state.currentProjectId);
-  const isCanvas = location.pathname === "/canvas";
-  const isHome = location.pathname === "/";
+  const workspaceId = useStore(sidebarStore, (state) => state.currentWorkspaceId);
+  const isCanvas = pathname === "/canvas";
+  const isHome = pathname === "/";
   const capabilities = useAgentControl((state) => state.capabilities);
   const draft = useAgentControl((state) => state.draft);
   const isRunning = useAgentControl((state) => state.isRunning);
@@ -47,10 +47,10 @@ export const GlobalAgentSurfaceContent = () => {
 
   useEffect(() => {
     updateContext({
-      route: { pathname: location.pathname },
-      projectId,
+      route: { pathname },
+      workspaceId,
     });
-  }, [location.pathname, projectId, updateContext]);
+  }, [pathname, workspaceId, updateContext]);
 
   useEffect(() => {
     const resourceNames: Partial<Record<string, string>> = {
@@ -61,7 +61,7 @@ export const GlobalAgentSurfaceContent = () => {
       operation: ResourceName.operations,
       pipeline: ResourceName.pipelines,
       "pipeline-asset": ResourceName.pipelineAssets,
-      project: ResourceName.projects,
+      workspace: ResourceName.workspaces,
       routine: ResourceName.routines,
       skill: ResourceName.skills,
     };
@@ -100,8 +100,8 @@ export const GlobalAgentSurfaceContent = () => {
     <>
       <div
         className={cn(
-          "pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 transition-transform duration-200 motion-reduce:transition-none",
-          (isCanvas || isHome) && "justify-end pr-4",
+          "pointer-events-none z-40 flex shrink-0 px-3",
+          isCanvas || isHome ? "fixed inset-x-0 bottom-3 justify-end pr-4" : "justify-center py-3",
           isCanvas && hasCanvasPanel && "hidden",
         )}
         data-testid="global-agent-bar"

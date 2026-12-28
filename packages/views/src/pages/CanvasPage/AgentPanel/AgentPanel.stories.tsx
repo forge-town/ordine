@@ -280,7 +280,7 @@ export const AllCards: Story = {
 
 const composerContext: AgentContextPayload = {
   anchors: [{ count: 2, label: "Review", refId: "review-node" }],
-  project: { pipelineId: "story-pipeline", pipelineName: "Story Pipeline" },
+  pipeline: { pipelineId: "story-pipeline", pipelineName: "Story Pipeline" },
   selection: [{ label: "Review", refId: "review-node", type: "node" }],
   snapshotIncluded: true,
   threadWindow: { enabled: true, limit: 20 },

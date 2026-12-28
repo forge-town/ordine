@@ -16,6 +16,7 @@ export interface PlatformCapabilities {
   openPath?: (path: string) => Promise<void>;
   /** 当前客户端的 Ordine REST API 根地址（不含末尾斜杠）。 */
   apiBaseUrl: string;
+  localUsername?: () => Promise<string | null>;
   /** 发起平台感知的请求。Desktop 实现会为 sidecar 请求附加认证头。 */
   request: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 }

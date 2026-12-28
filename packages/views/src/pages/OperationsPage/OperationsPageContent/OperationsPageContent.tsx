@@ -1,3 +1,4 @@
+import { useWorkspaceFilters, activeWorkspaceId } from "../../../hooks/useWorkspace";
 import { useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus, Zap, Search, Upload, LayoutGrid, List } from "lucide-react";
@@ -26,12 +27,20 @@ import { OperationListRow } from "../OperationListRow";
 
 export const OperationsPageContent = () => {
   const { result: operationsResult, query: operationsQuery } = useList<Operation>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
   const operations = operationsResult.data;
 
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const sortOptions = [
+    { value: "default", label: t("operations.sortDefault") },
+    { value: "name-asc", label: t("operations.sortNameAsc") },
+    { value: "name-desc", label: t("operations.sortNameDesc") },
+    { value: "date-desc", label: t("operations.sortDateDesc") },
+    { value: "date-asc", label: t("operations.sortDateAsc") },
+  ];
   const pageStore = useOperationsPageStore();
   const searchQuery = useStore(pageStore, (s) => s.searchQuery);
   const sortBy = useStore(pageStore, (s) => s.sortBy);
@@ -85,7 +94,7 @@ export const OperationsPageContent = () => {
       createOperation: (values) =>
         createResource({
           resource: ResourceName.operations,
-          values,
+          values: { ...values, workspaceId: activeWorkspaceId() },
         }),
       createOutputTemplate: (values) =>
         createResource({
@@ -98,12 +107,7 @@ export const OperationsPageContent = () => {
   if (operationsQuery?.isLoading) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader
-          eyebrow={t("nav.groups.assembly")}
-          icon={<Zap className="h-4 w-4 text-primary" />}
-          sub={t("operations.subtitle")}
-          title={t("operations.title")}
-        />
+        <PageHeader icon={<Zap className="h-4 w-4 text-primary" />} title={t("operations.title")} />
         <PageLoadingState variant="list" />
       </div>
     );
@@ -132,18 +136,16 @@ export const OperationsPageContent = () => {
             />
           </>
         }
-        eyebrow={t("nav.groups.assembly")}
         icon={<Zap className="h-4 w-4 text-primary" />}
-        sub={t("operations.subtitle")}
         title={t("operations.title")}
       />
 
       {/* Search + filter toolbar */}
       <div
-        className="flex shrink-0 items-center gap-3 bg-muted/30 px-6 py-2.5"
+        className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-4 sm:px-7"
         data-testid="operations-toolbar"
       >
-        <div className="relative max-w-sm flex-1">
+        <div className="relative min-w-0 basis-full sm:max-w-sm sm:flex-1">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="h-8 bg-background pl-8 text-sm"
@@ -158,6 +160,7 @@ export const OperationsPageContent = () => {
           {t("common.actions")}
         </Label>
         <Select
+          items={sortOptions}
           open={sortOpen}
           value={sortBy}
           onOpenChange={handleSortSelectOpenChange}
@@ -173,11 +176,11 @@ export const OperationsPageContent = () => {
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value="default">{t("operations.sortDefault")}</SelectItem>
-              <SelectItem value="name-asc">{t("operations.sortNameAsc")}</SelectItem>
-              <SelectItem value="name-desc">{t("operations.sortNameDesc")}</SelectItem>
-              <SelectItem value="date-desc">{t("operations.sortDateDesc")}</SelectItem>
-              <SelectItem value="date-asc">{t("operations.sortDateAsc")}</SelectItem>
+              {sortOptions.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
             </SelectGroup>
           </SelectContent>
         </Select>
@@ -240,7 +243,7 @@ export const OperationsPageContent = () => {
             )}
           </div>
         ) : viewMode === "grid" ? (
-          <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 px-4 pb-8 pt-px sm:grid-cols-2 sm:px-7 xl:grid-cols-3">
             {filteredOperations.map((op) => (
               <OperationCard key={op.id} operation={op} />
             ))}

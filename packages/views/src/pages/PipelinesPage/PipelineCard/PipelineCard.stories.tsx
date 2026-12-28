@@ -19,7 +19,7 @@ export const Default: Story = {
       sharedContext: "",
       tags: ["release"],
       timeoutMs: null,
-      projectId: "project-1",
+      workspaceId: "workspace-1",
       status: "ready",
       version: 1,
       createdAt: new Date(),

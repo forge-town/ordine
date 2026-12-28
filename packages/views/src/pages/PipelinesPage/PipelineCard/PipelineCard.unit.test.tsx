@@ -24,7 +24,7 @@ const pipeline: PipelineData = {
   sharedContext: "",
   tags: [],
   timeoutMs: null,
-  projectId: "project-1",
+  workspaceId: "workspace-1",
   status: "draft",
   version: 1,
   createdAt: new Date("2026-08-04T00:00:00Z"),
@@ -95,7 +95,7 @@ describe("PipelineCard", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "在 Canvas 中打开 Release pipeline" }));
+    fireEvent.click(screen.getByRole("button", { name: "在画布中打开 Release pipeline" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/canvas", search: { id: "pipeline-1" } });
 
     fireEvent.click(screen.getByRole("button", { name: "删除 Release pipeline" }));

@@ -6,10 +6,11 @@ import type { DbExecutor } from "../../types";
 export class PipelinesDao {
   constructor(readonly executor: DbExecutor) {}
 
-  async findMany() {
+  async findMany(workspaceId?: string) {
     const rows = await this.executor
       .select()
       .from(pipelinesTable)
+      .where(workspaceId === undefined ? undefined : eq(pipelinesTable.workspaceId, workspaceId))
       .orderBy(desc(pipelinesTable.updatedAt));
 
     return rows;

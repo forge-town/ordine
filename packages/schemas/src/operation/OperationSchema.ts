@@ -1,3 +1,4 @@
+import { WorkspaceIdSchema } from "../workspace";
 import { z } from "zod/v4";
 import { OperationConfigSchema } from "./OperationConfigSchema";
 import { ObjectNodeTypeSchema } from "../pipeline/node/ObjectNodeTypeSchema";
@@ -5,6 +6,7 @@ import { MetaSchema } from "../meta";
 
 export const OperationSchema = z.object({
   id: z.string(),
+  workspaceId: WorkspaceIdSchema.optional(),
   name: z.string(),
   description: z.string().default(""),
   config: OperationConfigSchema,

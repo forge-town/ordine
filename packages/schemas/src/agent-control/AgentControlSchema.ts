@@ -28,7 +28,7 @@ export const AgentControlScopeSchema = z.enum([
 export type AgentControlScope = z.infer<typeof AgentControlScopeSchema>;
 
 export const AgentResourceTypeSchema = z.enum([
-  "project",
+  "workspace",
   "pipeline",
   "operation",
   "skill",
@@ -61,7 +61,7 @@ export const AgentContextEnvelopeSchema = z.object({
     pathname: z.string().min(1).max(2048),
     label: z.string().min(1).max(240).optional(),
   }),
-  projectId: z.string().min(1).nullable().default(null),
+  workspaceId: z.string().min(1).nullable().default(null),
   pipelineId: z.string().min(1).nullable().default(null),
   selectedResources: z.array(AgentResourceRefSchema).max(50).default([]),
   selectedNodeIds: z.array(z.string().min(1)).max(100).default([]),

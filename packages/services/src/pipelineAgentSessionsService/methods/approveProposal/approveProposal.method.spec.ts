@@ -529,6 +529,7 @@ describe("createPipelineAgentSessionsService", () => {
   it("updates a shared Operation executor while approving an edit proposal", async () => {
     mockSessionsDao.findById.mockResolvedValueOnce({
       id: "session-1",
+      workspaceId: "workspace-alpha",
       entrypoint: "canvas-agent-panel",
       mode: "edit",
       status: "proposal_ready",
@@ -592,9 +593,10 @@ describe("createPipelineAgentSessionsService", () => {
       "proposal-edit-1",
     );
 
-    expect(mockPipelinesService.updateOperationExecutors).toHaveBeenCalledWith([
-      { operationId: "review-code", executor },
-    ]);
+    expect(mockPipelinesService.updateOperationExecutors).toHaveBeenCalledWith(
+      [{ operationId: "review-code", executor }],
+      "workspace-alpha",
+    );
     expect(mockDb.transaction).toHaveBeenCalledOnce();
   });
   it("rejects approval when a proposal still needs user input", async () => {

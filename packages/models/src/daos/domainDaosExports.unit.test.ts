@@ -4,7 +4,7 @@ import * as models from "../index";
 describe("COD-116 DAO exports", () => {
   it("exports all new DAO factories and excludes annotations", () => {
     expect([
-      models.createProjectsDao,
+      models.createWorkspacesDao,
       models.createConnectorsDao,
       models.createConversationMessagesDao,
       models.createRoutinesDao,

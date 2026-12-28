@@ -30,7 +30,7 @@ const CanvasRouteComponent = () => {
       const result = await ResultAsync.fromPromise(
         materializeGeneratedPipeline(
           generatedPipelineId,
-          sharedSidebarStore.getState().currentProjectId,
+          sharedSidebarStore.getState().currentWorkspaceId,
         ),
         (error) => (error instanceof Error ? error : new Error(String(error))),
       );

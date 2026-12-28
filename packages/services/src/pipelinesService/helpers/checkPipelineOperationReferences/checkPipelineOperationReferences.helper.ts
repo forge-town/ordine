@@ -24,7 +24,9 @@ export const checkPipelineOperationReferences = ({
   nodes,
   operationsDao,
   pipelineId,
+  workspaceId,
 }: {
+  workspaceId?: string;
   nodes: readonly PipelineNode[];
   operationsDao: Pick<ReturnType<typeof createOperationsDao>, "findById">;
   pipelineId: string;
@@ -43,7 +45,9 @@ export const checkPipelineOperationReferences = ({
     (cause) => new ServiceError(`Check Pipeline ${pipelineId} Operation references failed`, cause),
   ).andThen((operations) => {
     const existingOperationIds = new Set(
-      operations.flatMap((operation) => (operation ? [operation.id] : [])),
+      operations.flatMap((operation) =>
+        operation && operation.workspaceId === workspaceId ? [operation.id] : [],
+      ),
     );
     const missingOperations = references.filter(
       ({ operationId }) => !existingOperationIds.has(operationId),

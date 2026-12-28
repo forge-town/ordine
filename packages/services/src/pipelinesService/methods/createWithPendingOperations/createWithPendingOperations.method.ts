@@ -1,3 +1,4 @@
+import { DEFAULT_WORKSPACE_ID } from "@repo/schemas";
 import "../../../text-imports.d.ts";
 
 import { ResultAsync } from "neverthrow";
@@ -25,9 +26,16 @@ export const createCreateWithPendingOperationsMethod =
   ) =>
     ResultAsync.fromPromise(
       serviceBindings.operationRegistryRepository.runSerializable(async (transaction) => {
-        await (0, serviceBindings.insertPendingOperations)(transaction.executor, pendingOperations);
+        await (0, serviceBindings.insertPendingOperations)(
+          transaction.executor,
+          pendingOperations.map((operation) => ({
+            ...operation,
+            workspaceId: pipeline.workspaceId ?? DEFAULT_WORKSPACE_ID,
+          })),
+        );
 
         const referenceCheck = await checkPipelineOperationReferences({
+          workspaceId: pipeline.workspaceId ?? DEFAULT_WORKSPACE_ID,
           nodes: pipeline.nodes ?? [],
           operationsDao: transaction.operationsDao,
           pipelineId: pipeline.id,

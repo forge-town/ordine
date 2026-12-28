@@ -1,3 +1,4 @@
+import { DEFAULT_WORKSPACE_ID } from "@repo/schemas";
 import "../../../text-imports.d.ts";
 
 import { ResultAsync } from "neverthrow";
@@ -17,6 +18,7 @@ export const createCreateMethod =
       serviceBindings.operationRegistryRepository.runSerializable(
         async ({ operationsDao, pipelinesDao }) => {
           const referenceCheck = await checkPipelineOperationReferences({
+            workspaceId: pipeline.workspaceId ?? DEFAULT_WORKSPACE_ID,
             nodes: pipeline.nodes ?? [],
             operationsDao,
             pipelineId: pipeline.id,

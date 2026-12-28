@@ -1,3 +1,4 @@
+import { activeWorkspaceId } from "../hooks/useWorkspace";
 import { browserStorage } from "@repo/ui/lib/browserStorage";
 import { Result } from "neverthrow";
 import { z } from "zod/v4";
@@ -316,7 +317,7 @@ export const createPipelineAgentSessionsClient = (platform: PipelineAgentSession
       const response = await platform.request(pipelineAgentSessionsBaseUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, workspaceId: activeWorkspaceId() }),
         signal: options?.signal,
       });
 

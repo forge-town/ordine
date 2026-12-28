@@ -44,6 +44,7 @@ export const createApproveProposalMethod =
           const createPendingResult = await transactionalPipelinesService.createPendingOperations(
             proposal.proposal.pendingOperations.map((operation) => ({
               ...operation,
+              workspaceId: session.workspaceId,
               acceptedObjectTypes: operation.acceptedObjectTypes as ObjectNodeType[],
             })),
           );
@@ -70,8 +71,10 @@ export const createApproveProposalMethod =
             );
           }
 
-          const updateResult =
-            await transactionalPipelinesService.updateOperationExecutors(operationUpdates);
+          const updateResult = await transactionalPipelinesService.updateOperationExecutors(
+            operationUpdates,
+            session.workspaceId,
+          );
           if (updateResult.isErr()) throw updateResult.error;
         }
       }

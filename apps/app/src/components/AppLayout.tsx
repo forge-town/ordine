@@ -37,7 +37,7 @@ export const AppLayout = ({
                 widthStorageKey="ordine.sidebar.width"
               >
                 <AppSidebar />
-                <SidebarInset className={cn(canvasMode && "h-svh min-h-0 overflow-hidden")}>
+                <SidebarInset className="h-svh min-h-0 min-w-0 overflow-hidden">
                   <div
                     className={cn(
                       "relative z-50 flex h-12 shrink-0 items-center border-b border-border px-3 md:hidden",
@@ -46,12 +46,16 @@ export const AppLayout = ({
                   >
                     <SidebarTrigger />
                   </div>
-                  {children}
+                  {canvasMode ? (
+                    children
+                  ) : (
+                    <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+                  )}
+                  <GlobalAgentSurface />
                 </SidebarInset>
                 <ToastContainer />
                 <SearchPipelineDialog />
                 <NewPipelineDialog />
-                <GlobalAgentSurface />
               </SidebarProvider>
             </SidebarStoreProvider>
           </ToastStoreProvider>

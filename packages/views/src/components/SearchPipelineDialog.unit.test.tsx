@@ -58,6 +58,7 @@ vi.mock("@refinedev/core", () => ({
 }));
 
 vi.mock("../store/sidebarStore", () => ({
+  sidebarStore: searchStore,
   useSidebarStore: () => searchStore,
 }));
 
@@ -73,11 +74,13 @@ describe("SearchPipelineDialog", () => {
 
     fireEvent.keyDown(document, { code: "KeyK", ctrlKey: true, key: "k" });
     const input = await screen.findByRole("textbox", { name: /搜索/ });
+    expect(input).toHaveAttribute("autocorrect", "off");
+    expect(input).toHaveAttribute("spellcheck", "false");
     await user.type(input, "triage");
 
     expect(screen.getByText("Issue triage")).toBeInTheDocument();
     expect(screen.queryByText("Release notes")).not.toBeInTheDocument();
-    expect(screen.getByText("draft")).toBeInTheDocument();
+    expect(screen.getByText("草稿")).toBeInTheDocument();
   });
 
   it("shows the Alan-style empty guidance before a query", () => {

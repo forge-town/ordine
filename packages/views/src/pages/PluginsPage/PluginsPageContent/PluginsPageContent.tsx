@@ -13,12 +13,7 @@ export const PluginsPageContent = () => {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <PageHeader
-        eyebrow={t("nav.groups.capabilities")}
-        icon={<Puzzle className="h-4 w-4 text-primary" />}
-        sub={t("plugins.subtitle")}
-        title={t("plugins.title")}
-      />
+      <PageHeader icon={<Puzzle className="h-4 w-4 text-primary" />} title={t("plugins.title")} />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
         {plugins.length === 0 ? (

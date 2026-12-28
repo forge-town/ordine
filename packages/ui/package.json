@@ -13,6 +13,7 @@
     "./dialog": "./src/dialog/index.ts",
     "./dropdown-menu": "./src/dropdown-menu/index.ts",
     "./input": "./src/input.tsx",
+    "./ordine-mark": "./src/ordine-mark.tsx",
     "./label": "./src/label.tsx",
     "./scroll-area": "./src/scroll-area/index.ts",
     "./separator": "./src/separator.tsx",

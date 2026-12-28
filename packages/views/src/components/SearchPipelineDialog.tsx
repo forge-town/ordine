@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../hooks/useWorkspace";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, Workflow } from "lucide-react";
@@ -7,6 +8,7 @@ import { useStore } from "zustand";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@repo/ui/dialog";
 import { Input } from "@repo/ui/input";
+import { Skeleton } from "@repo/ui/skeleton";
 import { Button } from "@repo/ui/button";
 import { ResourceName } from "../constants";
 import type { PipelineData } from "@repo/schemas";
@@ -29,20 +31,22 @@ export const SearchPipelineDialog = () => {
     [handleSearchDialogOpenChange],
   );
 
-  const { result: pipelinesResult } = useList<PipelineData>({
+  const { result: pipelinesResult, query: pipelineQuery } = useList<PipelineData>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.pipelines,
+    queryOptions: { enabled: open },
   });
   const pipelinesData = pipelinesResult?.data;
 
   const filtered = useMemo(() => {
     const items = pipelinesData ?? [];
     const q = query.toLowerCase().trim();
-    if (!q) return items;
+    if (!open || !q) return [];
 
     return items.filter(
       (p) => p.name.toLowerCase().includes(q) || (p.description ?? "").toLowerCase().includes(q),
     );
-  }, [pipelinesData, query]);
+  }, [open, pipelinesData, query]);
 
   const handleSelect = (pipeline: PipelineData) => {
     handleSearchDialogOpenChange(false);
@@ -61,7 +65,11 @@ export const SearchPipelineDialog = () => {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-2xl" initialFocus={searchInput}>
+      <DialogContent
+        quick
+        className="gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        initialFocus={searchInput}
+      >
         <DialogTitle className="sr-only">{t("nav.search")}</DialogTitle>
         <DialogDescription className="sr-only">{t("pipelines.title")}</DialogDescription>
         <div className="flex items-center border-b px-3">
@@ -69,17 +77,26 @@ export const SearchPipelineDialog = () => {
           <Input
             ref={searchInput}
             aria-label={t("nav.search")}
-            className="h-11 border-0 px-0 shadow-none focus-visible:ring-0"
+            autoCapitalize="none"
+            autoComplete="off"
+            autoCorrect="off"
+            className="h-11 border-0 pl-0 pr-9 shadow-none focus-visible:ring-0"
             placeholder={t("nav.search")}
+            spellCheck={false}
             value={query}
             onChange={handleQueryChange}
           />
         </div>
         <div className="max-h-[min(520px,70vh)] overflow-y-auto p-2">
           {normalizedQuery ? (
-            filtered.length === 0 ? (
+            pipelineQuery?.isLoading ? (
+              <div aria-label={t("common.loading")} className="space-y-2 p-2" role="status">
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-9 w-4/5" />
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                {t("pipelines.noPipelines")} “{query}”
+                {t("common.noResults")} “{query}”
               </div>
             ) : (
               <section className="py-1">
@@ -106,7 +123,13 @@ export const SearchPipelineDialog = () => {
                           {pipeline.description || t("pipelines.title")}
                         </span>
                       </span>
-                      <Tag>{pipeline.status ?? "pipeline"}</Tag>
+                      <Tag>
+                        {pipeline.status
+                          ? t(`pipelines.status.${pipeline.status}`, {
+                              defaultValue: pipeline.status,
+                            })
+                          : t("nav.pipelines")}
+                      </Tag>
                     </Button>
                   ))}
                 </div>

@@ -9,7 +9,7 @@ const isOperationValidationError = (error: Error): error is Error & { issues: un
   error.name === "OperationConfigValidationError";
 
 operationsRoutes.get("/", async (c) => {
-  const operations = await operationsService.getAll();
+  const operations = await operationsService.getAll(c.req.query("workspaceId"));
 
   return c.json(operations);
 });
@@ -30,6 +30,8 @@ operationsRoutes.put("/", async (c) => {
   const body = await c.req.json();
   const existing = await operationsService.getById(body.id);
   if (existing) {
+    if (Object.hasOwn(body, "workspaceId") && body.workspaceId !== existing.workspaceId)
+      return c.json({ error: "Workspace cannot be changed." }, 409);
     const { id: _, ...patch } = body;
     const result = await operationsService.update(body.id, patch);
     if (result.isErr()) {
@@ -61,6 +63,8 @@ operationsRoutes.get("/:id", async (c) => {
 operationsRoutes.patch("/:id", async (c) => {
   const id = c.req.param("id");
   const body = await c.req.json();
+  if (Object.hasOwn(body, "workspaceId") || Object.hasOwn(body, "id"))
+    return c.json({ error: "Identity and workspace cannot be patched." }, 409);
   const result = await operationsService.update(id, body);
   if (result.isErr()) {
     return isOperationValidationError(result.error)

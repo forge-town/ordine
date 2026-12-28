@@ -27,7 +27,7 @@ import {
   type Operation,
   type PipelineAsset,
   type PipelineData,
-  type Project,
+  type Workspace,
   type Routine,
   type Skill,
 } from "@repo/schemas";
@@ -204,9 +204,9 @@ const canvasStorySettings = [
   },
 ];
 
-const canvasStoryProjects: Project[] = [
+const canvasStoryWorkspaces: Workspace[] = [
   {
-    id: "project-story",
+    id: "workspace-story",
     name: "Ordine Workspace",
     description: "Shared automation pipelines and reusable operations.",
     createdAt: new Date("2026-04-08T16:00:00.000Z"),
@@ -579,7 +579,7 @@ const getCanvasStoryRecords = (resource: string, params?: GetListParams): BaseRe
   if (resource === ResourceName.settings) return canvasStorySettings;
   if (resource === ResourceName.agentRuntimes) return canvasStoryAgentRuntimes;
   if (resource === ResourceName.connectors) return canvasStoryConnectors;
-  if (resource === ResourceName.projects) return canvasStoryProjects;
+  if (resource === ResourceName.workspaces) return canvasStoryWorkspaces;
   if (resource === ResourceName.operations) return canvasStoryOperations;
   if (resource === ResourceName.pipelineAssets) return canvasStoryPipelineAssets;
   if (resource === ResourceName.githubProjects) return canvasStoryGithubProjects;

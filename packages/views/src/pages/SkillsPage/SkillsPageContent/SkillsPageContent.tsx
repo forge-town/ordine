@@ -47,9 +47,7 @@ export const SkillsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          eyebrow={t("nav.groups.capabilities")}
           icon={<Wand2 className="size-[18px] text-muted-foreground" />}
-          sub={t("skills.subtitle")}
           title={t("skills.title")}
         />
         <PageLoadingState variant="grid" />
@@ -67,13 +65,11 @@ export const SkillsPageContent = () => {
           </Button>
         }
         badge={<span className="text-xs text-muted-foreground">{skills.length}</span>}
-        eyebrow={t("nav.groups.capabilities")}
         icon={<Wand2 className="size-[18px] text-muted-foreground" />}
-        sub={t("skills.subtitle")}
         title={t("skills.title")}
       />
 
-      <div className="flex flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-7">
         <div className="relative min-w-52 flex-1 sm:max-w-xs">
           <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -98,7 +94,7 @@ export const SkillsPageContent = () => {
         </div>
       </div>
 
-      <div className="border-b border-border bg-muted/20 px-4 py-3 sm:px-6">
+      <div className="border-b border-border bg-muted/20 px-4 py-3 sm:px-7">
         <div className="flex flex-wrap items-center gap-2">
           <Input
             className="h-8 min-w-64 flex-1 text-sm sm:max-w-xl"

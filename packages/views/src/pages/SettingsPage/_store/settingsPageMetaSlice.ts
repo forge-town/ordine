@@ -1,4 +1,5 @@
 import { browserStorage } from "@repo/ui/lib/browserStorage";
+import { SETTINGS_STORAGE_KEY } from "../../../lib/i18n";
 import type { StateCreator } from "zustand";
 import type { AppSettings, SettingsPageState } from "./settingsPageStore";
 
@@ -8,8 +9,6 @@ export interface SettingsPageMetaSlice {
   save: () => void;
   resetSaved: () => void;
 }
-
-export const STORAGE_KEY = "ordine_settings_v1";
 
 export const createSettingsPageMetaSlice: StateCreator<
   SettingsPageState,
@@ -28,7 +27,7 @@ export const createSettingsPageMetaSlice: StateCreator<
   save: () => {
     const { language } = get();
     const saved = browserStorage.setItem(
-      STORAGE_KEY,
+      SETTINGS_STORAGE_KEY,
       JSON.stringify({ language } satisfies AppSettings),
     );
     set({ saved });

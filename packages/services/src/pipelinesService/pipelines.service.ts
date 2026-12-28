@@ -27,6 +27,7 @@ export interface PipelinesServiceOptions {
 }
 
 export interface PendingOperationInput {
+  workspaceId?: string;
   id: string;
   name: string;
   description: string;

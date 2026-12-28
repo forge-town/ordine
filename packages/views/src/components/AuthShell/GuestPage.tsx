@@ -1,6 +1,6 @@
 import { Navigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { Skeleton } from "@repo/ui/skeleton";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth";
 import { AuthShell } from "./AuthShell";
@@ -16,8 +16,8 @@ export const GuestPage = ({ children }: { children: ReactNode }) => {
           className="flex items-center justify-center gap-2 rounded-lg bg-surface px-4 py-5 text-sm text-muted-foreground shadow-soft ring-1 ring-border"
           role="status"
         >
-          <Loader2 className="size-4 animate-spin" />
-          {t("common.loading")}
+          <span className="sr-only">{t("common.loading")}</span>
+          <Skeleton className="h-5 w-2/3" />
         </div>
       </AuthShell>
     );

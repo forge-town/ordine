@@ -34,7 +34,7 @@ export const AgentContextPayloadSchema = z.object({
   anchors: z.array(AgentContextAnchorSchema).default([]),
   /** 跨会话记忆尚未实现——字段先行保留，当前永远缺省、ContextStrip 中不点亮。 */
   memory: z.object({ summary: z.string() }).optional(),
-  project: z
+  pipeline: z
     .object({
       pipelineId: z.string(),
       pipelineName: z.string().optional(),

@@ -13,7 +13,7 @@ export const JobSchema = z.object({
   status: JobStatusSchema,
   parentJobId: z.string().nullable(),
   pipelineId: z.string().nullable().optional(),
-  projectId: z.string().nullable().optional(),
+  workspaceId: z.string().nullable().optional(),
   totalTokens: z.number().nullable().optional(),
   nodeStatuses: z.record(z.string(), NodeRunStatusSchema).nullable().optional(),
   triggeredBy: JobTriggeredBySchema.optional(),

@@ -31,14 +31,14 @@ export const ContextStrip = ({ context, defaultOpen = false }: ContextStripProps
   const trackedNodeCount = context.runState
     ? Object.values(context.runState.nodeStatuses).filter((status) => status !== "idle").length
     : 0;
-  const projectLabel = context.project?.pipelineName ?? context.project?.pipelineId;
+  const pipelineLabel = context.pipeline?.pipelineName ?? context.pipeline?.pipelineId;
   const items: ContextItem[] = [
     {
-      id: "project",
-      label: projectLabel
-        ? `${t("workspace.agentBar.context.items.project")} · ${projectLabel}`
-        : t("workspace.agentBar.context.items.project"),
-      on: Boolean(context.project),
+      id: "pipeline",
+      label: pipelineLabel
+        ? `${t("workspace.agentBar.context.items.pipeline")} · ${pipelineLabel}`
+        : t("workspace.agentBar.context.items.pipeline"),
+      on: Boolean(context.pipeline),
       rule: t("workspace.agentBar.context.rules.always"),
     },
     {

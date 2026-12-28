@@ -15,7 +15,8 @@ import { type JobsCalendarProps } from "./JobsCalendar";
 export const useCalendarWeek = (props: JobsCalendarProps) => {
   const { jobs, onNewRoutine, routines } = props;
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language;
 
   const [weekOffset, setWeekOffset] = useState(0);
 
@@ -100,7 +101,9 @@ export const useCalendarWeek = (props: JobsCalendarProps) => {
 
   const nowTop = (now.getHours() + now.getMinutes() / 60 - CAL_START) * HOUR_HEIGHT;
 
-  const rangeLabel = `${weekStart.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+  const dateFormat = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  const rangeLabel = `${dateFormat.format(weekStart)} – ${dateFormat.format(days[6])}`;
 
   return {
     t,
@@ -116,5 +119,6 @@ export const useCalendarWeek = (props: JobsCalendarProps) => {
     gridHeight,
     nowTop,
     rangeLabel,
+    weekdayFormat,
   };
 };

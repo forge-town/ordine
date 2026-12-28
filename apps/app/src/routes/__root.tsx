@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import appCss from "../styles.css?url";
 import "@/lib/i18n";
+import { getServerLanguage } from "@/lib/i18n-server";
 import "@/plugins/init";
 import { auth } from "@/integrations/better-auth";
 import { getServerEnv } from "@/integrations/server-env";
@@ -14,7 +15,7 @@ const fetchSession = createServerFn({ method: "GET" }).handler(async () => {
   const session = await auth.api.getSession({ headers: request.headers });
   const { ORDINE_LOCAL_MODE } = getServerEnv();
 
-  return { session, isLocalMode: ORDINE_LOCAL_MODE };
+  return { session, isLocalMode: ORDINE_LOCAL_MODE, language: getServerLanguage(request.headers) };
 });
 
 export type RouterContext = {
@@ -28,12 +29,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     const globalWindow = "window" in globalThis ? globalThis.window : undefined;
 
     if (globalWindow && "__TAURI_INTERNALS__" in globalWindow) {
-      return { session: null, isLocalMode: true };
+      return { session: null, isLocalMode: true, language: undefined };
     }
 
-    const { session, isLocalMode } = await fetchSession();
-
-    return { session, isLocalMode };
+    return fetchSession();
   },
   head: () => ({
     meta: [

@@ -1,0 +1,41 @@
+@keyframes ordine-stem {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes ordine-arc {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ordine-cap {
+  from {
+    opacity: 0;
+    transform: translateY(-7%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ordine-mark {
+    --mark-duration: 280ms;
+    --mark-ease: cubic-bezier(0.22, 0.76, 0.22, 1);
+  }
+
+  .ordine-mark-stem {
+    transform-origin: center;
+    animation: ordine-stem calc(var(--mark-duration) * 0.57) var(--mark-ease) both;
+  }
+
+  .ordine-mark-arc {
+    animation: ordine-arc calc(var(--mark-duration) * 0.78) cubic-bezier(0.56, 0, 0.24, 1)
+      calc(var(--mark-duration) * 0.12) both;
+  }
+
+  .ordine-mark-cap {
+    animation: ordine-cap calc(var(--mark-duration) * 0.36) var(--mark-ease)
+      calc(var(--mark-duration) * 0.64) both;
+  }
+}

@@ -1,3 +1,4 @@
+import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarClock, Pencil, Play, Plus } from "lucide-react";
@@ -37,6 +38,7 @@ export const SchedulePageContent = () => {
     resource: ResourceName.routines,
   });
   const { result: pipelinesResult } = useList<PipelineData>({
+    filters: useWorkspaceFilters(),
     resource: ResourceName.pipelines,
   });
   const { result: jobsResult, query: jobsQuery } = useList<ExecutionJobSummary>({
@@ -46,10 +48,12 @@ export const SchedulePageContent = () => {
   });
   const [scheduling, setScheduling] = useState<SchedulingState>(null);
 
-  const routines = routinesResult.data;
   const pipelines = pipelinesResult.data;
-  const jobs = jobsResult.data;
   const pipelineNameById = new Map(pipelines.map((pipeline) => [pipeline.id, pipeline.name]));
+  const routines = routinesResult.data.filter((routine) =>
+    pipelineNameById.has(routine.pipelineId),
+  );
+  const jobs = jobsResult.data.filter((job) => pipelineNameById.has(job.pipelineId));
 
   const cronLabel = (cronExpression: string | null) => {
     if (!cronExpression) return t("jobs.scheduleEditor.noCron");
@@ -83,7 +87,6 @@ export const SchedulePageContent = () => {
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
           icon={<CalendarClock className="h-4 w-4 text-primary" />}
-          sub={t("schedule.subtitle")}
           title={t("schedule.title")}
         />
         <PageLoadingState variant="list" />
@@ -106,15 +109,14 @@ export const SchedulePageContent = () => {
           </Button>
         }
         icon={<CalendarClock className="h-4 w-4 text-primary" />}
-        sub={t("schedule.subtitle")}
         title={t("schedule.title")}
       />
 
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
         {routines.length === 0 ? (
           <PageState
+            className="min-h-0 py-3 [&_p:first-child]:mt-0"
             description={t("schedule.emptyDescription")}
-            icon={<CalendarClock />}
             title={t("schedule.emptyTitle")}
           />
         ) : (

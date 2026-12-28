@@ -40,7 +40,7 @@ export const initializeAuthoringDatabase = (options: {
         throw safeError();
       const directoryEntries = await readdir(options.migrationsDirectory);
       const names = directoryEntries.filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/u.test(name)).sort();
-      if (names.length !== 14 || !names[0]!.startsWith("0000_") || !names[13]!.startsWith("0013_"))
+      if (names.length !== 16 || !names[0]!.startsWith("0000_") || !names[15]!.startsWith("0015_"))
         throw safeError();
       const sources = await Promise.all(
         names.map(
@@ -50,15 +50,18 @@ export const initializeAuthoringDatabase = (options: {
       );
       const hash = checksum(sources.join("\n"));
       const sqlSources = sources.map((source) => source.slice(source.indexOf("\n") + 1));
-      const expectedTables = [
-        ...new Set(
-          sqlSources.flatMap((source) =>
-            [...source.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?"([a-z_]+)"/gu)].map(
-              (match) => match[1]!,
-            ),
-          ),
-        ),
-      ].sort();
+      const tables = new Set<string>();
+      for (const source of sqlSources) {
+        for (const [, name] of source.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?"([a-z_]+)"/gu))
+          tables.add(name!);
+        for (const [, previous, next] of source.matchAll(
+          /ALTER TABLE "([a-z_]+)" RENAME TO "([a-z_]+)"/gu,
+        )) {
+          tables.delete(previous!);
+          tables.add(next!);
+        }
+      }
+      const expectedTables = [...tables].sort();
       if (
         !expectedTables.includes("pipelines") ||
         !expectedTables.includes("agent_runs") ||

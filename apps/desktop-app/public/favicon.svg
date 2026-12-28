@@ -1,4 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="6" fill="#18181b"/>
-  <text x="16" y="23" font-size="18" font-family="system-ui" fill="white" text-anchor="middle" font-weight="bold">O</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <defs>
+    <linearGradient id="porcelain" x2="0" y2="1">
+      <stop stop-color="#fffdf9"/>
+      <stop offset=".07" stop-color="#f8f5ef"/>
+      <stop offset=".90" stop-color="#f2eee7"/>
+      <stop offset="1" stop-color="#e6e0d8"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".55" stop-color="#ede9e2"/>
+      <stop offset="1" stop-color="#d9d3cb"/>
+    </linearGradient>
+    <clipPath id="segments">
+      <rect width="109" height="256"/>
+      <rect x="120" width="16" height="80"/>
+      <rect x="147" width="109" height="256"/>
+    </clipPath>
+    <clipPath id="outline">
+      <circle cx="128" cy="128" r="78"/>
+    </clipPath>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="48" fill="url(#porcelain)" stroke="url(#rim)"/>
+  <circle cx="128" cy="128" r="70" fill="none" stroke="#141412" stroke-width="16" clip-path="url(#segments)"/>
+  <rect x="120" y="80" width="16" height="128" fill="#141412" clip-path="url(#outline)"/>
 </svg>

@@ -25,9 +25,12 @@ export const DesktopMcpConfiguration = () => {
   return (
     <section
       aria-label={t("executionUi.nativeMcpConfiguration")}
-      className="flex flex-wrap items-center justify-end gap-3 border-b border-border px-5 py-3"
+      className="flex min-w-0 flex-wrap items-center justify-end gap-2"
     >
-      <span className="text-xs text-muted-foreground" role="status">
+      <span
+        className="max-w-sm break-words text-xs text-muted-foreground empty:hidden"
+        role="status"
+      >
         {notice}
       </span>
       <Button size="sm" variant="outline" onClick={handleCopyMcp}>

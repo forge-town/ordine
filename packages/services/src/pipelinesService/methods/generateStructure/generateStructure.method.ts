@@ -2,6 +2,7 @@ import "../../../text-imports.d.ts";
 
 import { logger } from "@repo/logger";
 import {
+  DEFAULT_WORKSPACE_ID,
   PipelineSchema,
   type AgentRuntime,
   type ObjectNodeType,
@@ -41,6 +42,7 @@ export const createGenerateStructureMethod =
     >,
   ) =>
   async (opts: {
+    workspaceId?: string;
     name: string;
     description: string;
     matchedOperations?: Array<{ operationId: string; operationName: string; reason: string }>;
@@ -67,7 +69,9 @@ export const createGenerateStructureMethod =
     }
 
     const settings = normalizeSettingsRecord(await serviceBindings.settingsDao.get());
-    const operations = await serviceBindings.operationsDao.findMany();
+    const operations = await serviceBindings.operationsDao.findMany(
+      opts.workspaceId ?? DEFAULT_WORKSPACE_ID,
+    );
 
     const pendingOperations: Array<{
       id: string;

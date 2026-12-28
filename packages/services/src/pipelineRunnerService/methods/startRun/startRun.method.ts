@@ -67,6 +67,7 @@ export const createStartRunMethod =
     }
 
     const operationReferenceCheck = await checkPipelineOperationReferences({
+      workspaceId: pipeline.workspaceId,
       nodes: pipeline.nodes,
       operationsDao: serviceBindings.operationsDao,
       pipelineId: pipeline.id,
@@ -100,7 +101,7 @@ export const createStartRunMethod =
       type: "pipeline_run",
       error: null,
       pipelineId: pipeline.id,
-      projectId: pipeline.projectId ?? null,
+      workspaceId: pipeline.workspaceId ?? null,
       status: "queued",
       startedAt: null,
       finishedAt: null,

@@ -6,4 +6,4 @@ export * from "./GeneralSection";
 export * from "./LanguageSection";
 export * from "./NotificationsSection";
 export * from "./PagesSection";
-export * from "./ProjectSection";
+export * from "./WorkspaceSection";

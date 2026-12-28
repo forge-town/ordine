@@ -8,6 +8,8 @@ import {
 import { RuntimeGraphSchema } from "./RuntimeGraphSchema";
 
 export const PipelineDefinitionContentSchema = z.strictObject({
+  workspaceId: ExecutionIdentifierSchema.optional(),
+  sourceOperationId: ExecutionIdentifierSchema.optional(),
   name: z.string().min(1).max(240),
   description: z.string().max(16_384).default(""),
   sharedContext: z.string().max(65_536).default(""),

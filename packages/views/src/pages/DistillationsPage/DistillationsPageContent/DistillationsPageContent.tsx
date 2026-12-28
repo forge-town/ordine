@@ -38,9 +38,7 @@ export const DistillationsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          eyebrow={t("nav.groups.monitor")}
           icon={<FlaskConical className="h-4 w-4 text-primary" />}
-          sub={t("distillations.subtitle")}
           title={t("distillations.title")}
         />
         <PageLoadingState variant="list" />
@@ -57,9 +55,7 @@ export const DistillationsPageContent = () => {
             {t("distillations.openStudio")}
           </Link>
         }
-        eyebrow={t("nav.groups.monitor")}
         icon={<FlaskConical className="h-4 w-4 text-primary" />}
-        sub={t("distillations.subtitle")}
         title={t("distillations.title")}
       />
 

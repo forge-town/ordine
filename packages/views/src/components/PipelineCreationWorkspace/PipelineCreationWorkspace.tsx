@@ -1,4 +1,5 @@
-import { AlertCircle, CheckCircle2, ExternalLink, Loader2, Plus } from "lucide-react";
+import { Skeleton } from "@repo/ui/skeleton";
+import { AlertCircle, CheckCircle2, ExternalLink, Plus } from "lucide-react";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import { cn } from "@repo/ui/lib/utils";
@@ -97,7 +98,8 @@ export const PipelineCreationWorkspace = (props: PipelineCreationWorkspaceProps)
   if (isRestoring) {
     return (
       <div className="flex min-h-48 w-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
-        <Loader2 className="size-5 animate-spin" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-4 w-1/2" />
         <span>{t("newPipelineDialog.restoring")}</span>
       </div>
     );

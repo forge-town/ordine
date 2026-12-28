@@ -10,7 +10,7 @@ import { createOperationsService } from "./operationsService";
 import { createPipelineAssetsService } from "./pipelineAssetsService";
 import { createPipelinesService } from "./pipelinesService";
 import { createPipelineRunnerService } from "./pipelineRunnerService";
-import { createProjectsService } from "./projectsService";
+import { createWorkspacesService } from "./workspacesService";
 import { createRefinementsService } from "./refinementsService";
 import { createRoutinesService } from "./routinesService";
 import { createSettingsService } from "./settingsService";
@@ -31,7 +31,7 @@ export const serviceFactory = {
   createPipelineAssetsService: () => createPipelineAssetsService(db),
   createPipelinesService: () => createPipelinesService(db),
   createPipelineRunnerService: () => createPipelineRunnerService(db),
-  createProjectsService: () => createProjectsService(db),
+  createWorkspacesService: () => createWorkspacesService(db),
   createRefinementsService: () => createRefinementsService(db),
   createRoutinesService: () =>
     createRoutinesService(db, {

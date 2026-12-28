@@ -1,3 +1,4 @@
+import { activeWorkspaceId } from "../../../hooks/useWorkspace";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -128,6 +129,7 @@ export const useCreateOperation = () => {
     const result = await createOpMutate({
       resource: ResourceName.operations,
       values: {
+        workspaceId: activeWorkspaceId(),
         id: `op-${Date.now()}`,
         name: values.name,
         description: values.description || null,

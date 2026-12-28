@@ -66,7 +66,7 @@ export const useCreationRequests = (
         provider: getDataProvider(),
         name: t("pipelines.createNew"),
         description: text,
-        projectId: sharedSidebarStore.getState().currentProjectId,
+        workspaceId: sharedSidebarStore.getState().currentWorkspaceId,
       });
       if (createResult.isErr()) {
         draftInFlight.current = false;
@@ -240,7 +240,7 @@ export const useCreationRequests = (
     const materializationResult = await ResultAsync.fromPromise(
       materializePipeline(
         generationResult.value.pipelineId,
-        sharedSidebarStore.getState().currentProjectId,
+        sharedSidebarStore.getState().currentWorkspaceId,
       ),
       (error) => (error instanceof Error ? error : new Error(String(error))),
     );
