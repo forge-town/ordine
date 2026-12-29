@@ -5,7 +5,7 @@ import { z } from "zod/v4";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@repo/ui/form";
 import { Input } from "@repo/ui/input";
 import { useAuth } from "../../auth";
@@ -39,22 +39,23 @@ export const SignUpPageContent = () => {
     const result = await signUpWithEmail({ ...values, callbackURL: "/" });
     result.match(
       () => navigate({ to: "/" }),
-      (error) => setError(error.message),
+      (submitError) => setError(submitError.message),
     );
   };
 
   return (
     <AuthShell>
-      <Card className="w-full shadow-float" variant="surface">
-        <CardHeader className="pb-1 text-center">
-          <CardTitle className="text-xl tracking-[-0.02em]">{t("auth.createAccount")}</CardTitle>
-          <CardDescription className="text-[12.5px]">{t("auth.signUpDescription")}</CardDescription>
+      <Card className="w-full rounded-2xl py-6" variant="surface">
+        <CardHeader className="px-6 pb-2 text-center">
+          <CardTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+            {t("auth.createAccount")}
+          </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-6">
           <Form {...form}>
             <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
               {error && (
-                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                <div className="rounded-lg bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
                   {error}
                 </div>
               )}
@@ -62,11 +63,14 @@ export const SignUpPageContent = () => {
                 control={form.control}
                 name="name"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("auth.name")}</FormLabel>
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs text-muted-foreground">
+                      {t("auth.name")}
+                    </FormLabel>
                     <FormControl>
                       <Input
                         autoComplete="name"
+                        className="h-10 rounded-lg"
                         placeholder={t("auth.namePlaceholder")}
                         type="text"
                         {...field}
@@ -80,11 +84,14 @@ export const SignUpPageContent = () => {
                 control={form.control}
                 name="email"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("auth.email")}</FormLabel>
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs text-muted-foreground">
+                      {t("auth.email")}
+                    </FormLabel>
                     <FormControl>
                       <Input
                         autoComplete="email"
+                        className="h-10 rounded-lg"
                         placeholder="you@example.com"
                         type="email"
                         {...field}
@@ -98,11 +105,14 @@ export const SignUpPageContent = () => {
                 control={form.control}
                 name="password"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("auth.password")}</FormLabel>
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs text-muted-foreground">
+                      {t("auth.password")}
+                    </FormLabel>
                     <FormControl>
                       <Input
                         autoComplete="new-password"
+                        className="h-10 rounded-lg"
                         placeholder={t("auth.passwordPlaceholder")}
                         type="password"
                         {...field}
@@ -112,20 +122,20 @@ export const SignUpPageContent = () => {
                   </FormItem>
                 )}
               />
-              <Button className="w-full" disabled={loading} type="submit">
+              <Button className="mt-1 h-10 w-full rounded-lg" disabled={loading} type="submit">
                 {loading ? t("auth.creatingAccount") : t("auth.createAccount")}
               </Button>
             </form>
           </Form>
-
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            {t("auth.hasAccount")}{" "}
-            <a className="text-primary underline-offset-4 hover:underline" href="/login">
-              {t("auth.signIn")}
-            </a>
-          </p>
         </CardContent>
       </Card>
+
+      <p className="mt-5 text-center text-xs text-muted-foreground">
+        {t("auth.hasAccount")}{" "}
+        <a className="font-medium text-foreground underline-offset-4 hover:underline" href="/login">
+          {t("auth.signIn")}
+        </a>
+      </p>
     </AuthShell>
   );
 };

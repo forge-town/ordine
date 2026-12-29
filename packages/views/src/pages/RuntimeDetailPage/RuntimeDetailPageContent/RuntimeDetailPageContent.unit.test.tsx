@@ -4,13 +4,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { RuntimeDetailPageContent } from "./RuntimeDetailPageContent";
 
-const mocks = vi.hoisted(() => ({ remove: vi.fn(), navigate: vi.fn(), pending: false }));
+const mocks = vi.hoisted(() => ({
+  remove: vi.fn(),
+  update: vi.fn(async () => ({ data: {} })),
+  navigate: vi.fn(),
+  pending: false,
+}));
 vi.mock("@refinedev/core", () => ({
   useOne: () => ({
     result: { id: "runtime-1", name: "Codex", type: "codex", connection: { mode: "local" } },
-    query: { isLoading: false },
+    query: { isLoading: false, refetch: vi.fn() },
   }),
   useDelete: () => ({ mutate: mocks.remove, mutation: { isPending: mocks.pending } }),
+  useUpdate: () => ({ mutateAsync: mocks.update, mutation: { isPending: false } }),
 }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mocks.navigate,
@@ -49,5 +55,24 @@ describe("Runtime deletion", () => {
     render(<RuntimeDetailPageContent />);
     expect(screen.getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it("renders white-box capability toggles and persists changes on click", async () => {
+    const user = userEvent.setup();
+    render(<RuntimeDetailPageContent />);
+    expect(screen.getByTestId("runtime-capabilities-card")).toBeInTheDocument();
+    await user.click(screen.getByTestId("runtime-capability-allowShellTools"));
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resource: "agentRuntimes",
+        id: "runtime-1",
+        values: expect.objectContaining({
+          connection: expect.objectContaining({
+            mode: "local",
+            capabilities: expect.objectContaining({ allowShellTools: false }),
+          }),
+        }),
+      }),
+    );
   });
 });

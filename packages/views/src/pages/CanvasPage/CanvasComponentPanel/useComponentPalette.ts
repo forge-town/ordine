@@ -1,5 +1,11 @@
 import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useList } from "@refinedev/core";
 import type { Operation, Skill } from "@repo/schemas";
 import { Boxes, Sparkles, Workflow } from "lucide-react";
@@ -13,6 +19,7 @@ import {
   type CanvasComponentDragPayload,
 } from "../utils/canvasComponentDragPayload";
 import { getNodeMeta, getNodeTypeLabel, getNodeTypeShortLabel } from "../utils/nodeTypeMeta";
+import { buildStarterOperation, STARTER_OPERATION_TEMPLATES } from "../utils/starterOperations";
 import {
   type CanvasComponentPanelProps,
   type PaletteObjectType,
@@ -20,11 +27,29 @@ import {
   INPUT_NODE_TYPES,
   OUTPUT_NODE_TYPES,
   OBJECT_ICONS,
+  OBJECT_ICON_STYLES,
   normalizeSearch,
   includesSearch,
   isEditableElement,
   createDragImage,
 } from "./paletteEntries";
+
+const POINTER_DRAG_THRESHOLD_PX = 5;
+
+export interface ActivePointerDrag {
+  entry: PaletteEntry;
+  overCanvas: boolean;
+  x: number;
+  y: number;
+}
+
+const isPointInsideCanvasViewport = (x: number, y: number): boolean => {
+  const viewport = document.querySelector<HTMLElement>('[data-testid="canvas-flow-viewport"]');
+  if (!viewport) return false;
+  const rect = viewport.getBoundingClientRect();
+
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+};
 
 export const useComponentPalette = (props: CanvasComponentPanelProps) => {
   const { getCreateNodeScreenPosition } = props;
@@ -32,18 +57,19 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
   const { t } = useTranslation();
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const pointerCleanupRef = useRef<(() => void) | null>(null);
 
   const [draggingComponentId, setDraggingComponentId] = useState<string | null>(null);
-
-  const [searchVisible, setSearchVisible] = useState(false);
+  const [pointerDrag, setPointerDrag] = useState<ActivePointerDrag | null>(null);
 
   const store = useCanvasPageStore();
 
   const isSidebarOpen = useStore(store, (state) => state.isSidebarOpen);
 
-  const sidebarPanel = useStore(store, (state) => state.sidebarPanel);
-
   const agentPanelIsOpen = useStore(store, (state) => state.agentPanel.isOpen);
+
+  const isAgentStructureLocked = useStore(store, (state) => state.isAgentStructureLocked);
 
   const handleToggleSidebar = useStore(store, (state) => state.handleToggleSidebar);
 
@@ -126,18 +152,27 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
 
   const compoundEntry: PaletteEntry = {
     icon: Boxes,
-    iconBg: "bg-surface-2",
+    iconBg: "bg-indigo-500/12",
+    iconColor: "text-indigo-600 dark:text-indigo-400",
     id: "object-compound",
     label: getNodeTypeLabel(t, "compound"),
     payload: { kind: "object", type: "compound" },
     shortLabel: getNodeTypeShortLabel(t, "compound"),
   };
 
-  const panelOpen = isSidebarOpen && sidebarPanel === "components";
+  const panelOpen = isSidebarOpen;
 
   const panelToggleLabel = panelOpen
     ? t("canvas.operationsPanel.collapse")
     : t("canvas.operationsPanel.expand");
+
+  useEffect(
+    () => () => {
+      pointerCleanupRef.current?.();
+      pointerCleanupRef.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     const handleSearchShortcut = (event: KeyboardEvent) => {
@@ -157,7 +192,7 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
       }
 
       event.preventDefault();
-      setSearchVisible(true);
+      searchInputRef.current?.focus();
     };
 
     globalThis.addEventListener("keydown", handleSearchShortcut);
@@ -167,18 +202,11 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
     };
   }, []);
 
-  useEffect(() => {
-    if (searchVisible) {
-      searchInputRef.current?.focus();
-    }
-  }, [searchVisible]);
-
-  const handleCategoryHeaderClick = (category: CanvasComponentCategory) => () => {
-    toggleComponentCategory(category);
-  };
-
-  const handleEntryClick = (payload: CanvasComponentDragPayload) => () => {
-    const position = getCreateNodeScreenPosition();
+  const placeNodeAtScreenPosition = (
+    payload: CanvasComponentDragPayload,
+    position: { x: number; y: number },
+  ) => {
+    if (isAgentStructureLocked) return;
 
     if (payload.kind === "object") {
       handleCreateObjectNode(payload.type, position);
@@ -188,6 +216,83 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
       void handleCreateSkillOperationNode(payload.skill, position);
     }
   };
+
+  const handleCategoryHeaderClick = (category: CanvasComponentCategory) => () => {
+    toggleComponentCategory(category);
+  };
+
+  const handleEntryClick = (payload: CanvasComponentDragPayload) => () => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+
+      return;
+    }
+
+    placeNodeAtScreenPosition(payload, getCreateNodeScreenPosition());
+  };
+
+  const handleEntryPointerDown =
+    (entry: PaletteEntry) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0 || isAgentStructureLocked) return;
+
+      pointerCleanupRef.current?.();
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const dragState = { started: false };
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+
+        if (!dragState.started && Math.hypot(dx, dy) < POINTER_DRAG_THRESHOLD_PX) {
+          return;
+        }
+
+        if (!dragState.started) {
+          dragState.started = true;
+          document.body.style.userSelect = "none";
+          document.body.style.cursor = "grabbing";
+          setDraggingComponentId(entry.id);
+        }
+
+        setPointerDrag({
+          entry,
+          overCanvas: isPointInsideCanvasViewport(moveEvent.clientX, moveEvent.clientY),
+          x: moveEvent.clientX,
+          y: moveEvent.clientY,
+        });
+      };
+
+      const finish = (upEvent?: PointerEvent) => {
+        globalThis.removeEventListener("pointermove", handlePointerMove);
+        globalThis.removeEventListener("pointerup", handlePointerUp);
+        globalThis.removeEventListener("pointercancel", handlePointerCancel);
+        pointerCleanupRef.current = null;
+
+        if (!dragState.started) return;
+
+        document.body.style.removeProperty("user-select");
+        document.body.style.removeProperty("cursor");
+        setDraggingComponentId(null);
+        setPointerDrag(null);
+        suppressNextClickRef.current = true;
+        globalThis.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 0);
+
+        if (upEvent && isPointInsideCanvasViewport(upEvent.clientX, upEvent.clientY)) {
+          placeNodeAtScreenPosition(entry.payload, { x: upEvent.clientX, y: upEvent.clientY });
+        }
+      };
+
+      const handlePointerUp = (upEvent: PointerEvent) => finish(upEvent);
+      const handlePointerCancel = () => finish();
+
+      pointerCleanupRef.current = () => finish();
+      globalThis.addEventListener("pointermove", handlePointerMove);
+      globalThis.addEventListener("pointerup", handlePointerUp);
+      globalThis.addEventListener("pointercancel", handlePointerCancel);
+    };
 
   const handleComponentDragStart =
     ({
@@ -221,9 +326,9 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
     setDraggingComponentId(null);
   };
 
-  const handleSearchClose = () => {
+  const handleSearchClear = () => {
     setComponentSearchQuery("");
-    setSearchVisible(false);
+    searchInputRef.current?.focus();
   };
 
   const handlePanelToggle = () => {
@@ -239,12 +344,13 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
   };
 
   const createObjectEntry = (type: PaletteObjectType): PaletteEntry => {
-    const meta = getNodeMeta(type);
     const label = getNodeTypeLabel(t, type);
+    const iconStyle = OBJECT_ICON_STYLES[type];
 
     return {
       icon: OBJECT_ICONS[type],
-      iconBg: meta?.iconBg ?? "bg-surface-2",
+      iconBg: iconStyle.bg,
+      iconColor: iconStyle.color,
       id: `object-${type}`,
       label,
       payload: { kind: "object", type },
@@ -268,7 +374,12 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
     return search === "" || includesSearch([label, shortLabel, meta?.label, type], search);
   }).map(createObjectEntry);
 
-  const operationItems: PaletteEntry[] = operations
+  const effectiveOperations =
+    operations.length > 0
+      ? operations
+      : STARTER_OPERATION_TEMPLATES.map((template) => buildStarterOperation(template, t));
+
+  const operationItems: PaletteEntry[] = effectiveOperations
     .filter((operation) =>
       search === ""
         ? true
@@ -276,7 +387,8 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
     )
     .map((operation) => ({
       icon: Workflow,
-      iconBg: "bg-violet-500",
+      iconBg: "bg-violet-500/12",
+      iconColor: "text-violet-600 dark:text-violet-400",
       id: `operation-${operation.id}`,
       label: operation.name,
       payload: { kind: "operation", operation },
@@ -291,7 +403,8 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
     )
     .map((skill) => ({
       icon: Sparkles,
-      iconBg: "bg-amber-500",
+      iconBg: "bg-emerald-500/12",
+      iconColor: "text-emerald-600 dark:text-emerald-400",
       id: `skill-${skill.id}`,
       label: skill.label,
       payload: { kind: "skill", skill },
@@ -319,7 +432,7 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
     t,
     searchInputRef,
     draggingComponentId,
-    searchVisible,
+    pointerDrag,
     agentPanelIsOpen,
     componentSearchQuery,
     collapsedComponentCategories,
@@ -332,9 +445,10 @@ export const useComponentPalette = (props: CanvasComponentPanelProps) => {
     panelToggleLabel,
     handleCategoryHeaderClick,
     handleEntryClick,
+    handleEntryPointerDown,
     handleComponentDragStart,
     handleComponentDragEnd,
-    handleSearchClose,
+    handleSearchClear,
     handlePanelToggle,
     compoundItems,
     groups,

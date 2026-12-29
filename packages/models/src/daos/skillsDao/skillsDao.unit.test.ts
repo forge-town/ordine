@@ -118,28 +118,7 @@ describe("skillsDao", () => {
     expect(mockWhere).toHaveBeenCalled();
   });
 
-  it("seedIfEmpty inserts seed data when empty", async () => {
-    mockLimit.mockResolvedValueOnce([]);
-
-    await dao.seedIfEmpty();
-
-    expect(mockValues).toHaveBeenCalled();
-    expect(mockOnConflictDoNothing).toHaveBeenCalled();
-    expect(mockValues).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: "error-handling-best-practice",
-          description: expect.stringContaining("neverthrow"),
-          origin: "builtin",
-          tags: expect.arrayContaining(["Neverthrow"]),
-        }),
-      ]),
-    );
-  });
-
-  it("seedIfEmpty does nothing when data exists", async () => {
-    mockLimit.mockResolvedValueOnce([makeRow("skill-1")]);
-
+  it("seedIfEmpty does not seed built-in best-practice skills", async () => {
     await dao.seedIfEmpty();
 
     expect(mockValues).not.toHaveBeenCalled();

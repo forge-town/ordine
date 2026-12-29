@@ -132,7 +132,7 @@ vi.mock("@xyflow/react", async (importOriginal) => {
         </div>
       );
     },
-    Background: () => <div data-testid="flow-background" />,
+    Background: ({ id }: { id?: string }) => <div data-testid={id ?? "flow-background"} />,
     Controls: () => <div data-testid="flow-controls" />,
     MiniMap: () => <div data-testid="mini-map" />,
     useUpdateNodeInternals: xyflowMocks.useUpdateNodeInternals,
@@ -286,7 +286,8 @@ describe("CanvasFlow", () => {
     renderWithStore([makeNode("a"), makeNode("b")]);
 
     expect(screen.getByTestId("mini-map")).toBeInTheDocument();
-    expect(screen.getByTestId("flow-background")).toBeInTheDocument();
+    expect(screen.getByTestId("canvas-grid-lines")).toBeInTheDocument();
+    expect(screen.getByTestId("canvas-grid-dots")).toBeInTheDocument();
     expect(screen.queryByTestId("flow-controls")).not.toBeInTheDocument();
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-auto-fit", "false");
   });
@@ -317,7 +318,8 @@ describe("CanvasFlow", () => {
     );
 
     expect(screen.queryByTestId("mini-map")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("flow-background")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("canvas-grid-lines")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("canvas-grid-dots")).not.toBeInTheDocument();
     expect(screen.queryByTestId("flow-controls")).not.toBeInTheDocument();
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-snap-to-grid", "true");
   });

@@ -40,7 +40,7 @@ export const eventStyle = (status: CalendarEvent["status"]): string => {
     return "bg-surface-2/60 text-muted-foreground ring-1 ring-border";
   }
 
-  return "bg-surface text-foreground ring-1 ring-border shadow-soft";
+  return "bg-surface text-foreground ring-1 ring-border";
 };
 export const placeDayEvents = (events: CalendarEvent[]) => {
   const sorted = events

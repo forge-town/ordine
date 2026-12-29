@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useDataProvider } from "@refinedev/core";
 import {
   setCanvasDataProvider,
@@ -6,6 +6,7 @@ import {
 } from "../../../lib/canvasDataProvider";
 import { CanvasPageStoreContext, createCanvasPageStore } from "./canvasPageStore";
 import type { PipelineNode, PipelineEdge } from "./canvasSlice";
+import type { CanvasViewMode } from "./uiSlice";
 import { AgentBarStoreProvider } from "../AgentPanel/_store";
 
 interface LoadedPipeline {
@@ -20,10 +21,15 @@ interface LoadedPipeline {
 
 interface Props {
   children: ReactNode;
+  initialViewMode?: CanvasViewMode;
   pipeline?: LoadedPipeline | null;
 }
 
-export const CanvasPageStoreProvider = ({ children, pipeline }: Props) => {
+export const CanvasPageStoreProvider = ({
+  children,
+  initialViewMode = "canvas",
+  pipeline,
+}: Props) => {
   // Register the app's Refine DataProvider so non-React store actions can use it
   // (keeps @repo/views free of any client-specific data layer).
   const getDataProvider = useDataProvider();
@@ -42,10 +48,15 @@ export const CanvasPageStoreProvider = ({ children, pipeline }: Props) => {
       pipeline?.name ?? "",
       pipeline?.sharedContext ?? "",
       pipeline?.version ?? 1,
+      initialViewMode,
     );
     if (storeRef.current.getState().executionSubmission.request)
       storeRef.current.setState({ isConsoleOpen: true });
   }
+
+  useEffect(() => {
+    storeRef.current?.getState().setCanvasViewMode(initialViewMode);
+  }, [initialViewMode]);
 
   return (
     <CanvasPageStoreContext.Provider value={storeRef.current}>

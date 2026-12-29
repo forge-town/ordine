@@ -62,13 +62,19 @@ describe("langflow canvas store state", () => {
     expect(store.getState().canvasTool).toBe("hand");
   });
 
-  it("switches between components and properties as canvas selection changes", () => {
+  it("selects a node without hiding components or auto-opening properties until configured", () => {
     const store = createCanvasPageStore([fileNode]);
 
     store.getState().focusNode(fileNode.id);
 
     expect(store.getState().selectedNodeId).toBe(fileNode.id);
-    expect(store.getState().sidebarPanel).toBe("properties");
+    expect(store.getState().sidebarPanel).toBe("components");
+    expect(store.getState().isPropertiesPanelOpen).toBe(false);
+
+    store.getState().openNodeProperties(fileNode.id);
+
+    expect(store.getState().selectedNodeId).toBe(fileNode.id);
+    expect(store.getState().sidebarPanel).toBe("components");
     expect(store.getState().isPropertiesPanelOpen).toBe(true);
 
     store.getState().clearSelection();
@@ -76,6 +82,23 @@ describe("langflow canvas store state", () => {
     expect(store.getState().selectedNodeId).toBeNull();
     expect(store.getState().sidebarPanel).toBe("components");
     expect(store.getState().isPropertiesPanelOpen).toBe(false);
+  });
+
+  it("closes properties panel cleanly when asking Agent about a node", () => {
+    const store = createCanvasPageStore([fileNode]);
+    store.setState((state) => ({
+      agentPanel: { ...state.agentPanel, isOpen: false },
+      isPropertiesPanelOpen: true,
+    }));
+
+    store.getState().focusNode(fileNode.id);
+    store.getState().closePropertiesPanel();
+    store.getState().toggleAgentPanel();
+
+    expect(store.getState().selectedNodeId).toBe(fileNode.id);
+    expect(store.getState().isPropertiesPanelOpen).toBe(false);
+    expect(store.getState().isSidebarOpen).toBe(true);
+    expect(store.getState().agentPanel.isOpen).toBe(true);
   });
 
   it("toggles compact and expanded node card mode", () => {

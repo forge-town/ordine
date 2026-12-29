@@ -55,7 +55,9 @@ export const makeDefaultNodeData = (
       return {
         label: options?.label ?? "Local output",
         nodeType: "output-local-path",
+        storage: "artifact",
         localPath: "",
+        outputFileName: "output.md",
         description: "",
       };
     }

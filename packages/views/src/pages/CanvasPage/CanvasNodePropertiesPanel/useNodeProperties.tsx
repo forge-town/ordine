@@ -1,12 +1,13 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { useList } from "@refinedev/core";
-import { type AgentRuntimeConfig, type Operation } from "@repo/schemas";
+import { type Operation } from "@repo/schemas";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { Textarea } from "@repo/ui/textarea";
-import { ResourceName } from "../../../constants";
 import { selectSelectedNode, useCanvasPageStore } from "../_store";
+import { useSelectableLocalRuntimes } from "../utils/useSelectableLocalRuntimes";
+import type { OperationFormSaveHandle } from "./canvasExecutorConfig";
 import { fieldId } from "./nodePropertyLabels";
 
 const handlePanelClick = (event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation();
@@ -39,15 +40,37 @@ export const useNodeProperties = () => {
     (state) => state.handleNodeRemoveExcludedPath,
   );
 
-  const clearSelection = useStore(store, (state) => state.clearSelection);
+  const closePropertiesPanel = useStore(store, (state) => state.closePropertiesPanel);
+  const saveHandleRef = useRef<OperationFormSaveHandle | null>(null);
+  const [isSavingPanel, setIsSavingPanel] = useState(false);
 
-  const handleClearSelection = () => clearSelection();
+  const handleClosePropertiesPanel = () => closePropertiesPanel();
 
-  const { result: runtimesResult } = useList<AgentRuntimeConfig>({
-    resource: ResourceName.agentRuntimes,
-  });
+  const handleSaveAndClose = () => {
+    void (async () => {
+      if (saveHandleRef.current) {
+        setIsSavingPanel(true);
+        const saved = await saveHandleRef.current.save();
+        setIsSavingPanel(false);
+        if (!saved) return;
+      }
+      closePropertiesPanel();
+    })();
+  };
 
-  const runtimes = runtimesResult.data;
+  const runtimes = useSelectableLocalRuntimes();
+
+  useEffect(() => {
+    if (
+      selectedNode?.data.nodeType === "operation" &&
+      !selectedNode.data.agentId &&
+      !selectedNode.data.agentRuntime &&
+      !selectedNode.data.executionOverrides?.runtimeConfigId &&
+      runtimes[0]
+    ) {
+      handleOperationRuntimeChange(selectedNode.id, runtimes[0].id);
+    }
+  }, [handleOperationRuntimeChange, runtimes, selectedNode]);
 
   if (!selectedNode) {
     return null;
@@ -190,7 +213,10 @@ export const useNodeProperties = () => {
     handleOperationMaxLoopChange,
     handleNodeAddExcludedPath,
     handleNodeRemoveExcludedPath,
-    handleClearSelection,
+    handleClosePropertiesPanel,
+    handleSaveAndClose,
+    saveHandleRef,
+    isSavingPanel,
     handlePanelClick,
     runtimes,
     data,

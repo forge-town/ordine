@@ -16,7 +16,19 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("./WorkspaceSwitcher/WorkspaceSwitcher", () => ({
-  WorkspaceSwitcher: () => <div>Workspace switcher</div>,
+  WorkspaceSwitcher: ({ compact }: { compact?: boolean }) => (
+    <div data-compact={String(Boolean(compact))} data-testid="workspace-switcher">
+      Workspace switcher
+    </div>
+  ),
+}));
+
+vi.mock("./SidebarPipelinesList", () => ({
+  SidebarPipelinesList: () => <div data-testid="sidebar-pipelines-list-slot" />,
+}));
+
+vi.mock("./SidebarRunningPipelines", () => ({
+  SidebarRunningPipelines: () => <div data-testid="sidebar-running-pipelines-slot" />,
 }));
 
 const localUsername = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
@@ -43,41 +55,40 @@ describe("AppSidebar", () => {
     localUsername.mockResolvedValue(null);
   });
 
-  it("renders the flat main navigation and valid routes", async () => {
+  it("places compact workspace switcher, search icon, and collapse toggle in the top row and pipelines on top", async () => {
     localUsername.mockResolvedValue("Ada");
     const store = createSidebarStore();
     const notificationStore = createNotificationStore();
+    const handleSearch = vi.fn();
     render(
       <NotificationStoreContext.Provider value={notificationStore}>
         <SidebarStoreContext.Provider value={store}>
           <SidebarProvider>
-            <AppSidebar />
+            <AppSidebar onSearch={handleSearch} />
           </SidebarProvider>
         </SidebarStoreContext.Provider>
       </NotificationStoreContext.Provider>,
     );
 
-    expect(screen.getByRole("link", { name: "运行记录" })).toHaveAttribute(
-      "href",
-      "/pipelines/jobs",
-    );
-    expect(screen.getByRole("link", { name: "操作库" })).toHaveAttribute(
-      "href",
-      "/pipelines/operations",
-    );
-    expect(screen.getByRole("link", { name: "流水线" })).toHaveAttribute("href", "/pipelines");
-    expect(screen.getByRole("link", { name: "定时任务" })).toHaveAttribute("href", "/schedule");
-    expect(screen.getByRole("link", { name: "插件" })).toHaveAttribute("href", "/plugins");
-    expect(screen.getByRole("link", { name: "智能体" })).toHaveAttribute("href", "/agents");
-    expect(screen.getByRole("link", { name: "对话" })).toHaveAttribute("href", "/assistant");
+    const workspace = screen.getByTestId("workspace-switcher");
+    expect(workspace).toHaveAttribute("data-compact", "true");
+
+    const searchBtn = screen.getByTestId("sidebar-search-button");
+    fireEvent.click(searchBtn);
+    expect(handleSearch).toHaveBeenCalledOnce();
+
+    expect(screen.getByTestId("sidebar-pipelines-list-slot")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-running-pipelines-slot")).toBeInTheDocument();
+
+    // Secondary/settings pages are no longer cluttering the main sidebar
+    expect(screen.queryByRole("link", { name: "运行记录" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "定时任务" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "智能体" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "运行时" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "操作库" })).not.toBeInTheDocument();
+
     const profile = await screen.findByRole("link", { name: /Ada.*设置/ });
     expect(profile).toHaveAttribute("href", "/settings");
-    expect(profile).toHaveTextContent("Ada");
-    expect(screen.getByText("A")).toBeInTheDocument();
-    expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1);
-    expect(screen.queryByText("Ordine Desktop")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "组件" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "连接器" })).not.toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "Resize or toggle sidebar" })).toBeInTheDocument();
   });
 
@@ -95,7 +106,7 @@ describe("AppSidebar", () => {
     expect(screen.getByRole("button", { name: "Web account" })).toBeInTheDocument();
   });
 
-  it("centers the only visible header control when collapsed", async () => {
+  it("collapses into a compact icon rail while keeping search and workspace accessible", async () => {
     const store = createSidebarStore();
     const notificationStore = createNotificationStore();
     render(
@@ -108,21 +119,13 @@ describe("AppSidebar", () => {
       </NotificationStoreContext.Provider>,
     );
 
-    const brand = screen.getByText("ordine").parentElement;
-    expect(brand?.querySelector('[data-slot="ordine-mark"]')).toBeInTheDocument();
+    expect(screen.queryByTestId("sidebar-collapsed-controls")).not.toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
     fireEvent.click(trigger);
 
-    expect(await screen.findByRole("link", { name: /本地用户.*设置/ })).toHaveAttribute(
-      "href",
-      "/settings",
-    );
-    expect(brand).toHaveAttribute("aria-hidden", "true");
-    expect(trigger).toHaveClass(
-      "right-0.5",
-      "top-0.5",
-      "active:translate-y-0!",
-      "group-data-[state=collapsed]/sidebar:right-[calc(50%_-_0.875rem)]",
-    );
+    expect(screen.getByTestId("sidebar-collapsed-controls")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-search-button")).toBeInTheDocument();
+    expect(screen.getByTestId("workspace-switcher")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-pipelines-list-slot")).toBeInTheDocument();
   });
 });

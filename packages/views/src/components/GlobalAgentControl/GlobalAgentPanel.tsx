@@ -1,15 +1,6 @@
 import { ChoiceSelect } from "@repo/ui/select";
-import {
-  AlertCircle,
-  CircleDot,
-  LoaderCircle,
-  MessageSquareText,
-  Send,
-  Square,
-  Undo2,
-} from "lucide-react";
+import { AlertCircle, ArrowUp, CircleDot, MessageSquareText, Square, Undo2 } from "lucide-react";
 import Markdown from "react-markdown";
-import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import { ScrollArea } from "@repo/ui/scroll-area";
 import { Textarea } from "@repo/ui/textarea";
@@ -18,7 +9,6 @@ import { AgentExecutionPicker } from "../AgentExecutionPicker";
 import { AgentActivitySurface } from "../AgentActivity";
 import { AgentApprovalCard } from "./AgentApprovalCard";
 import { AgentExecutionRequests } from "./AgentExecutionRequests";
-import { AgentContextChips } from "./AgentContextChips";
 import { useAgentPanel } from "./useAgentPanel";
 import { AgentActivityLog } from "./AgentActivityLog";
 
@@ -56,7 +46,6 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
     recentActions,
     visibleRuntimeEvents,
     disabled,
-    statusLabel,
     handleSubmit,
     handleKeyDown,
   } = agentPanel;
@@ -79,55 +68,19 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
       className={cn("flex h-full min-h-0 flex-col bg-surface", className)}
       data-testid="global-agent-panel"
     >
-      <header className="shrink-0 space-y-3 border-b border-border py-3.5 pr-12 pl-4">
-        <div className="flex items-center gap-3">
-          <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <CircleDot className="size-4.5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{t("agentControl.title")}</p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {isRunning
-                ? t("agentControl.workingDescription")
-                : t("agentControl.toolCount", { count: capabilities?.toolCount ?? 22 })}
-            </p>
-          </div>
-          <Badge variant={error ? "destructive" : isRunning ? "secondary" : "outline"}>
-            {isRunning && (
-              <LoaderCircle
-                className="animate-spin motion-reduce:animate-none"
-                data-icon="inline-start"
-              />
-            )}
-            {statusLabel}
-          </Badge>
-        </div>
-
-        <div className="space-y-1" data-testid="agent-control-execution-picker">
-          <AgentExecutionPicker
-            catalog={executionCatalog}
-            choice={selectableExecutionChoice}
-            className="w-full justify-start border border-border bg-muted/35 px-2.5"
-            disabled={isRunning}
-            isLoading={isExecutionChoiceLoading}
-            isolationDescription={t("agentControl.runtimeIsolation")}
-            runtimeDisabledReasons={runtimeDisabledReasons}
-            onChange={handleChoiceChange}
-            onRuntimeChange={handleRuntimeChange}
-          />
-          <p className="px-1 text-[10px] leading-4 text-muted-foreground">
-            {t("agentControl.runtimePicker")}
-          </p>
-        </div>
-
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border pl-3.5 pr-10">
+        <span
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            error ? "bg-destructive" : isRunning ? "animate-pulse bg-foreground" : "bg-success",
+          )}
+        />
+        <p className="truncate text-xs font-semibold text-foreground">{t("agentControl.title")}</p>
         {threads.length > 0 ? (
-          <label className="block space-y-1">
-            <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              {t("agentControl.thread.label")}
-            </span>
+          <div className="ml-auto min-w-0 max-w-36">
             <ChoiceSelect
               aria-label={t("agentControl.thread.label")}
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs outline-none focus:border-ring"
+              className="h-7 w-full rounded-md border border-border bg-background px-2 text-[11px] outline-none focus:border-ring"
               disabled={isRunning || isBootstrapping}
               options={[
                 { value: "", label: t("agentControl.thread.new") },
@@ -142,31 +95,29 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
               value={activeThreadId ?? ""}
               onValueChange={handleThreadChange}
             />
-          </label>
-        ) : (
-          <p className="text-[11px] text-muted-foreground">{t("agentControl.thread.empty")}</p>
-        )}
+          </div>
+        ) : null}
       </header>
 
       <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-4 p-4">
+        <div className="space-y-3 p-3.5">
           {!isBootstrapping && !capabilities?.enabled && (
-            <div className="rounded-xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            <div className="rounded-lg border border-border bg-muted/40 p-2.5 text-xs text-muted-foreground">
               {t("agentControl.disabled")}
             </div>
           )}
           {!isBootstrapping && capabilities?.enabled && supportedRuntimes.length === 0 && (
-            <div className="rounded-xl border border-warning/35 bg-warning/5 p-3 text-xs text-muted-foreground">
+            <div className="rounded-lg border border-warning/35 bg-warning/5 p-2.5 text-xs text-muted-foreground">
               {t("agentControl.unsupported")}
             </div>
           )}
           {error && (
             <div
-              className="rounded-xl border border-destructive/30 bg-destructive/5 p-3"
+              className="rounded-lg border border-destructive/30 bg-destructive/5 p-2.5"
               data-testid="agent-control-error"
             >
               <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+                <AlertCircle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-destructive">
                     {t("agentControl.failure.title")}
@@ -193,25 +144,15 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
                 <article
                   key={message.id}
                   className={cn(
-                    "rounded-2xl px-3 py-2.5 text-sm",
+                    "rounded-xl px-3 py-2 text-xs",
                     message.role === "user" &&
-                      "ml-auto max-w-[88%] rounded-br-md bg-primary text-primary-foreground",
+                      "ml-auto max-w-[88%] rounded-br-sm bg-foreground text-background",
                     message.role === "assistant" &&
-                      "mr-auto max-w-[92%] rounded-bl-md border border-border bg-background text-foreground",
+                      "mr-auto max-w-[94%] rounded-bl-sm border border-border bg-background text-foreground",
                     message.role === "system" &&
                       "w-full rounded-lg border border-warning/25 bg-warning/5 text-foreground",
                   )}
                 >
-                  <p
-                    className={cn(
-                      "mb-1 text-[10px] font-semibold uppercase tracking-wide",
-                      message.role === "user"
-                        ? "text-primary-foreground/70"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {t(`agentControl.messageRole.${message.role}`)}
-                  </p>
                   {message.role === "assistant" ? (
                     <div className="break-words leading-5 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.9em] [&_li]:my-0.5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-2 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5">
                       <Markdown>{message.content}</Markdown>
@@ -222,10 +163,7 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
                 </article>
               ))}
               {streamingText && !currentRunId && (
-                <article className="mr-auto max-w-[92%] rounded-2xl rounded-bl-md border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm text-foreground">
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                    {t("agentControl.messageRole.assistant")}
-                  </p>
+                <article className="mr-auto max-w-[94%] rounded-xl rounded-bl-sm border border-border bg-background px-3 py-2 text-xs text-foreground">
                   <p className="whitespace-pre-wrap break-words leading-5">{streamingText}</p>
                 </article>
               )}
@@ -245,12 +183,12 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
             return (
               <article
                 key={changeSet.id}
-                className="rounded-xl border border-primary/25 bg-primary/5 p-3"
+                className="rounded-xl border border-border bg-background p-3"
                 data-status={changeSet.status}
                 data-testid="agent-change-set"
               >
                 <div className="flex items-start gap-2">
-                  <Undo2 className="mt-0.5 size-4 text-primary" />
+                  <Undo2 className="mt-0.5 size-3.5 text-foreground/70" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium">{t("agentControl.changeSet.title")}</p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
@@ -260,7 +198,7 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
                       })}
                     </p>
                     {changeSet.status === "ready" && (
-                      <div className="mt-3 flex gap-2">
+                      <div className="mt-2.5 flex gap-2">
                         <Button
                           data-testid="agent-change-set-apply"
                           size="sm"
@@ -289,12 +227,11 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
             recentActions.length === 0 &&
             visibleRuntimeEvents.length === 0 &&
             capabilities?.enabled && (
-              <div className="grid min-h-52 place-items-center px-6 text-center">
-                <div>
-                  <CircleDot className="mx-auto size-7 text-primary" />
-                  <p className="mt-3 text-sm font-medium">{t("agentControl.empty.title")}</p>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                    {t("agentControl.empty.description")}
+              <div className="grid min-h-40 place-items-center px-4 text-center">
+                <div className="space-y-1.5">
+                  <CircleDot className="mx-auto size-5 text-muted-foreground/60" />
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t("agentControl.empty.title")}
                   </p>
                 </div>
               </div>
@@ -302,37 +239,56 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
         </div>
       </ScrollArea>
 
-      <form className="shrink-0 space-y-2.5 border-t border-border p-3" onSubmit={handleSubmit}>
-        <AgentContextChips />
-        <Textarea
-          aria-label={t("agentControl.composer.label")}
-          className="min-h-24 resize-none rounded-xl"
-          data-testid="agent-composer-input"
-          disabled={disabled}
-          placeholder={t("agentControl.composer.placeholder")}
-          value={draft}
-          onChange={handleDraftChange}
-          onKeyDown={handleKeyDown}
-        />
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-[10px] text-muted-foreground">
-            {t("agentControl.composer.shortcut")}
-          </span>
-          {isRunning ? (
-            <Button type="button" variant="outline" onClick={handleStop}>
-              <Square className="size-3.5 fill-current" />
-              {t("agentControl.composer.stop")}
-            </Button>
-          ) : (
-            <Button
-              data-testid="agent-composer-submit"
-              disabled={disabled || !draft.trim()}
-              type="submit"
-            >
-              <Send />
-              {t("agentControl.composer.send")}
-            </Button>
-          )}
+      <form className="shrink-0 border-t border-border p-2.5" onSubmit={handleSubmit}>
+        <div className="rounded-xl border border-border bg-background transition-colors focus-within:border-border-strong">
+          <Textarea
+            aria-label={t("agentControl.composer.label")}
+            className="min-h-[56px] max-h-36 resize-none border-none bg-transparent px-3 pt-2.5 pb-1 text-xs shadow-none focus-visible:ring-0"
+            data-testid="agent-composer-input"
+            disabled={disabled}
+            placeholder={t("agentControl.composer.placeholder")}
+            value={draft}
+            onChange={handleDraftChange}
+            onKeyDown={handleKeyDown}
+          />
+          <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-1">
+            <div className="min-w-0 flex-1" data-testid="agent-control-execution-picker">
+              <AgentExecutionPicker
+                compact
+                catalog={executionCatalog}
+                choice={selectableExecutionChoice}
+                disabled={isRunning}
+                isLoading={isExecutionChoiceLoading}
+                isolationDescription={t("agentControl.runtimeIsolation")}
+                runtimeDisabledReasons={runtimeDisabledReasons}
+                onChange={handleChoiceChange}
+                onRuntimeChange={handleRuntimeChange}
+              />
+            </div>
+            {isRunning ? (
+              <Button
+                aria-label={t("agentControl.composer.stop")}
+                className="size-7 shrink-0 rounded-lg"
+                size="icon"
+                type="button"
+                variant="outline"
+                onClick={handleStop}
+              >
+                <Square className="size-3 fill-current" />
+              </Button>
+            ) : (
+              <Button
+                aria-label={t("agentControl.composer.send")}
+                className="size-7 shrink-0 rounded-lg"
+                data-testid="agent-composer-submit"
+                disabled={disabled || !draft.trim()}
+                size="icon"
+                type="submit"
+              >
+                <ArrowUp className="size-3.5" />
+              </Button>
+            )}
+          </div>
         </div>
       </form>
     </section>

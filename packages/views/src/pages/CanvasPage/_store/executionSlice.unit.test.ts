@@ -37,6 +37,9 @@ const job = ExecutionJobSchema.parse({
   warnings: [],
 });
 const draft = {
+  create: vi.fn(async ({ variables }: { variables: { id?: string } }) => ({
+    data: { id: variables.id ?? "draft" },
+  })),
   update: vi.fn(async () => ({ data: {} })),
   custom: vi.fn(async () => ({
     data: { pipeline, inputs: {}, executionOverrides: { firstOutputTimeoutMs: 1500 } },
@@ -65,6 +68,34 @@ beforeEach(() => {
 });
 
 describe("Canvas v2 execution submission", () => {
+  it("auto-creates an unsaved pipeline with nodes before publishing and running", async () => {
+    const unsaved = createCanvasPageStore(
+      [
+        {
+          id: "node-1",
+          type: "prompt",
+          position: { x: 0, y: 0 },
+          data: { label: "Input", nodeType: "prompt", prompt: "hello" },
+        },
+      ],
+      [],
+      null,
+      "New Flow",
+    );
+
+    await unsaved.getState().handleRunTest({ runtimeConfigId: "local-codex" });
+
+    expect(draft.create).toHaveBeenCalledOnce();
+    expect(unsaved.getState().pipelineId).toBeTruthy();
+    expect(draft.custom).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "execution/publish-canvas",
+        method: "post",
+      }),
+    );
+    expect(execution.create).toHaveBeenCalledOnce();
+  });
+
   it("omits untouched global defaults and preserves a timeout-only zero override", async () => {
     const untouched = createCanvasPageStore([], [], "draft", "Canvas");
     await untouched.getState().handleRunTest(null);

@@ -9,6 +9,7 @@ import { CanvasNodePropertiesPanel } from "./CanvasNodePropertiesPanel";
 
 vi.mock("@refinedev/core", async (importOriginal) => ({
   ...(await importOriginal<typeof RefineCore>()),
+  useCustom: () => ({ result: { data: [] }, query: { isLoading: false } }),
   useList: ({ resource }: { resource: string }) => ({
     result: {
       data:
@@ -106,7 +107,7 @@ const folderNode = {
 
 const renderPanel = (node: PipelineNode = fileNode) => {
   const store = createCanvasPageStore([node]);
-  store.setState({ selectedNodeId: node.id, sidebarPanel: "properties" });
+  store.setState({ selectedNodeId: node.id, isPropertiesPanelOpen: true });
 
   render(
     <CanvasPageStoreContext.Provider value={store}>
@@ -118,20 +119,24 @@ const renderPanel = (node: PipelineNode = fileNode) => {
 };
 
 describe("CanvasNodePropertiesPanel", () => {
-  it("renders the selected node in the Alan modal shell", () => {
+  it("renders the selected node in a flat right-docked inspector drawer", () => {
     renderPanel();
 
-    const modal = screen.getByTestId("canvas-v2-node-config");
+    const drawer = screen.getByTestId("canvas-v2-node-config");
     const panel = screen.getByTestId("canvas-properties-panel");
 
-    expect(modal).toHaveClass("absolute", "inset-0", "z-40", "grid", "place-items-center", "p-6");
-    expect(panel).toHaveClass(
-      "relative",
-      "w-[440px]",
-      "max-w-[calc(100vw-3rem)]",
-      "rounded-2xl",
+    expect(drawer).toHaveClass(
+      "absolute",
+      "inset-y-0",
+      "right-0",
+      "z-30",
+      "w-[340px]",
+      "border-l",
+      "border-border",
       "bg-surface",
     );
+    expect(panel).toHaveClass("flex", "h-full", "min-h-0", "flex-col");
+    expect(screen.queryByTestId("node-config-backdrop")).not.toBeInTheDocument();
     expect(screen.getByTestId("node-config-label")).toHaveValue("Source File");
     expect(screen.getByTestId("node-config-close")).toBeInTheDocument();
     expect(screen.getByTestId("node-config-done")).toBeInTheDocument();
@@ -166,26 +171,23 @@ describe("CanvasNodePropertiesPanel", () => {
     );
   });
 
-  it("closes from the modal footer and clears the selected node", async () => {
+  it("closes the inspector drawer without hiding the component panel or clearing selection", async () => {
     const user = userEvent.setup();
     const store = renderPanel();
 
     await user.click(screen.getByTestId("node-config-done"));
 
+    expect(store.getState().isPropertiesPanelOpen).toBe(false);
     expect(store.getState().sidebarPanel).toBe("components");
-    expect(store.getState().selectedNodeId).toBeNull();
+    expect(store.getState().selectedNodeId).toBe(fileNode.id);
   });
 
-  it("closes from the header and backdrop", async () => {
+  it("closes from the header close button", async () => {
     const user = userEvent.setup();
     const store = renderPanel();
 
     await user.click(screen.getByTestId("node-config-close"));
-    expect(store.getState().selectedNodeId).toBeNull();
-
-    const backdropStore = renderPanel();
-    await user.click(screen.getByTestId("node-config-backdrop"));
-    expect(backdropStore.getState().selectedNodeId).toBeNull();
+    expect(store.getState().isPropertiesPanelOpen).toBe(false);
   });
 
   it("stores operation max loop count edits as a number", () => {

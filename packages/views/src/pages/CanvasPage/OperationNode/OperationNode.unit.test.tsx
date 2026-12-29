@@ -9,7 +9,12 @@ import { createCanvasPageStore, CanvasPageStoreContext, type PipelineNode } from
 import { OperationNode } from "./OperationNode";
 
 vi.mock("@xyflow/react", () => ({
-  Handle: () => null,
+  Handle: ({ id, type }: { id?: string; type: string }) => (
+    <div
+      data-handleid={id}
+      data-testid={type === "target" ? "op-target-handle" : "op-source-handle"}
+    />
+  ),
   Position: { Top: "top", Bottom: "bottom", Left: "left", Right: "right" },
   ReactFlowProvider: ({ children }: React.PropsWithChildren) => <>{children}</>,
   useNodeId: () => "operation-node",
@@ -18,6 +23,7 @@ vi.mock("@xyflow/react", () => ({
 
 vi.mock("@refinedev/core", async (importOriginal) => ({
   ...(await importOriginal<typeof RefineCore>()),
+  useCustom: () => ({ result: { data: [] }, query: { isLoading: false } }),
   useList: ({ resource }: { resource: string }) => {
     if (resource === "agentRuntimes") {
       return {
@@ -196,10 +202,13 @@ describe("OperationNode", () => {
     const hermesOption = await screen.findByRole("option", { name: /请重新选择运行时/ });
     expect(hermesOption).toHaveAttribute("aria-disabled", "true");
 
-    await user.click(await screen.findByRole("option", { name: "继承运行配置" }));
+    await user.click(await screen.findByRole("option", { name: "Claude" }));
 
     await waitFor(() => {
-      expect(store.getState().nodes[0]?.data).toMatchObject({ agentId: undefined });
+      expect(store.getState().nodes[0]?.data).toMatchObject({
+        agentId: undefined,
+        executionOverrides: { runtimeConfigId: "runtime-claude" },
+      });
     });
   });
 
@@ -246,5 +255,15 @@ describe("OperationNode", () => {
       });
     });
     expect(parentClick).not.toHaveBeenCalled();
+  });
+
+  it("renders default input and output ports when operation omits declared ports", () => {
+    renderOperationNode();
+
+    expect(screen.getByTestId("op-target-handle")).toHaveAttribute("data-handleid", "input:input");
+    expect(screen.getByTestId("op-source-handle")).toHaveAttribute(
+      "data-handleid",
+      "output:output",
+    );
   });
 });

@@ -4,23 +4,8 @@ import type { AgentRuntimeCatalogEntry } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { cn } from "@repo/ui/lib/utils";
-import { Mono, StatusPill, Tag } from "../../components/primitives";
-
-const RUNTIME_MONO: Record<AgentRuntimeCatalogEntry["runtime"], string> = {
-  "claude-code": "CC",
-  codex: "Cx",
-  hermes: "He",
-  mastra: "Ma",
-  openclaw: "OC",
-  "pi-agent": "Pi",
-  opencode: "Oc",
-  "kimi-code": "Ki",
-  "deepseek-harness": "DS",
-  "mistral-vibe": "Vi",
-  "deepseek-reasonix": "Rx",
-  kiro: "Kr",
-  trae: "Tr",
-};
+import { StatusPill, Tag } from "../../components/primitives";
+import { RuntimeIcon } from "./RuntimeIcon";
 
 interface LocalAgentCardProps {
   entry: AgentRuntimeCatalogEntry;
@@ -52,9 +37,16 @@ export const LocalAgentCard = ({ entry, onConnectionTest }: LocalAgentCardProps)
   return (
     <article className={cn(surfaceCardVariants(), "flex min-h-[210px] flex-col p-4")}>
       <div className="flex items-center gap-3">
-        <Mono className={entry.path ? "bg-foreground text-primary-foreground" : undefined}>
-          {RUNTIME_MONO[entry.runtime]}
-        </Mono>
+        <div
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-lg ring-1 transition-colors",
+            entry.path
+              ? "bg-surface-2/80 ring-border"
+              : "bg-surface-2/45 opacity-75 ring-border/70",
+          )}
+        >
+          <RuntimeIcon className="size-5" type={entry.runtime} />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-sm font-semibold">{entry.displayName}</span>

@@ -54,7 +54,8 @@ describe("PipelineCard", () => {
     );
 
     expect(screen.getByText("8")).toBeInTheDocument();
-    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.queryByText("75%")).not.toBeInTheDocument();
+    expect(screen.queryByText("成功率")).not.toBeInTheDocument();
     expect(screen.getByText("12s")).toBeInTheDocument();
     expect(screen.getByText("已保存技能")).toBeInTheDocument();
     expect(screen.getByText("已调度")).toBeInTheDocument();
@@ -77,8 +78,8 @@ describe("PipelineCard", () => {
 
     const card = screen.getByText("Release pipeline").closest('[data-slot="card"]');
     expect(card).toHaveAttribute("data-variant", "surface");
-    expect(card).toHaveClass("rounded-lg", "shadow-soft", "ring-border", "p-4");
-    expect(card).toHaveClass("hover:shadow-float", "hover:ring-border-strong");
+    expect(card).toHaveClass("rounded-lg", "shadow-none", "ring-border", "p-4");
+    expect(card).toHaveClass("hover:bg-surface-2/40", "hover:ring-border-strong");
   });
 
   it("opens Canvas and keeps delete as a separate action", () => {
@@ -101,5 +102,29 @@ describe("PipelineCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "删除 Release pipeline" }));
     expect(deletePipeline).toHaveBeenCalledWith({ resource: "pipelines", id: "pipeline-1" });
     expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders a default Play button without hover open-in-canvas text and triggers onPlay directly", () => {
+    const handlePlay = vi.fn();
+    render(
+      <PipelineCard
+        metrics={{
+          totalRuns: 0,
+          successRate: null,
+          avgDurationMs: null,
+          isSavedSkill: false,
+          isScheduled: false,
+        }}
+        pipeline={pipeline}
+        onPlay={handlePlay}
+      />,
+    );
+
+    expect(screen.queryByText("在画布中打开")).not.toBeInTheDocument();
+    const playButton = screen.getByTestId("pipeline-card-play");
+    expect(playButton).toBeVisible();
+    fireEvent.click(playButton);
+    expect(handlePlay).toHaveBeenCalledOnce();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

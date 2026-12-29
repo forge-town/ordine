@@ -7,7 +7,6 @@ export const SKILL_SOURCE_FILTERS = [
   "Hermes",
   "Imported",
   "Custom",
-  "Built-in",
 ] as const;
 
 export type SkillSourceFilter = (typeof SKILL_SOURCE_FILTERS)[number];

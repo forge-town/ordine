@@ -57,7 +57,7 @@ export const CanvasStatusBar = () => {
   return (
     <Popover>
       <PopoverTrigger
-        className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs text-foreground shadow-soft ring-1 ring-border transition-colors hover:ring-border-strong data-[popup-open]:bg-foreground data-[popup-open]:text-background max-[480px]:px-2"
+        className="pointer-events-auto flex h-7 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground transition-colors hover:bg-surface-2 data-[popup-open]:bg-foreground data-[popup-open]:text-background max-[480px]:px-2"
         data-testid="canvas-v2-state-legend-trigger"
       >
         <CircleDashed className="size-3.5" />

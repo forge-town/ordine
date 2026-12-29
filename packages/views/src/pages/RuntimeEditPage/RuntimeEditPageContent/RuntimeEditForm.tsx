@@ -24,11 +24,13 @@ import {
   AgentRuntimeSchema,
   AgentRuntimeConfigSchema,
   type AgentRuntimeConfig,
+  type LocalExecutionCapabilities,
 } from "@repo/schemas";
 import { PageHeader } from "../../../components/PageHeader";
 import { ResultAsync } from "neverthrow";
 import { ResourceName } from "../../../constants";
 import { RuntimeIcon } from "../../../pages/RuntimesPage/RuntimeIcon";
+import { RuntimeCapabilitiesCard } from "../../RuntimeDetailPage/RuntimeCapabilitiesCard";
 
 const AGENT_TYPE_OPTIONS = AgentRuntimeSchema.options;
 const CONNECTION_MODES = ["local", "ssh"] as const;
@@ -51,6 +53,22 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
     defaultValues: runtime,
   });
   const connectionMode = form.watch("connection.mode");
+  const runtimeType = form.watch("type");
+  const localCapabilities = form.watch("connection.capabilities") as
+    | LocalExecutionCapabilities
+    | undefined;
+  const handleCapabilitiesChange = useCallback(
+    (next: LocalExecutionCapabilities) => {
+      const currentConnection = form.getValues("connection");
+      if (currentConnection.mode !== "local") return;
+      form.setValue(
+        "connection",
+        { ...currentConnection, capabilities: next },
+        { shouldDirty: true },
+      );
+    },
+    [form],
+  );
   const handleFormSubmit = form.handleSubmit(async ({ name, type, connection }) => {
     const result = await ResultAsync.fromPromise(
       update({
@@ -186,6 +204,17 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
                   )}
                 />
               </div>
+
+              {connectionMode === "local" && (
+                <>
+                  <Separator />
+                  <RuntimeCapabilitiesCard
+                    runtimeType={runtimeType}
+                    value={localCapabilities}
+                    onChange={handleCapabilitiesChange}
+                  />
+                </>
+              )}
 
               {connectionMode === "ssh" && (
                 <>

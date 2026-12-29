@@ -39,9 +39,9 @@ describe("CanvasStatusBar", () => {
     );
 
     expect(screen.getByTestId("canvas-v2-state-legend-trigger")).toHaveClass(
-      "rounded-full",
-      "shadow-soft",
-      "ring-1",
+      "rounded-lg",
+      "border",
+      "border-border",
       "max-[480px]:px-2",
     );
     expect(screen.getByTestId("canvas-v2-state-legend-trigger").querySelector("span")).toHaveClass(

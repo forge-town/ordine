@@ -7,7 +7,7 @@ const CanvasPage = lazy(() =>
 );
 
 const RouteComponent = () => {
-  const { id } = Route.useSearch();
+  const { id, mode } = Route.useSearch();
   const navigate = useNavigate();
   const handleGeneratedPipeline = (pipelineId: string) =>
     navigate({ to: "/canvas", search: { id: pipelineId } });
@@ -23,6 +23,7 @@ const RouteComponent = () => {
       <CanvasPage
         embedded
         id={id}
+        initialViewMode={mode === "app" ? "app" : "canvas"}
         showCanvasMiniSidebar={false}
         onGeneratedPipeline={handleGeneratedPipeline}
       />
@@ -31,8 +32,9 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/canvas")({
-  validateSearch: (search: Record<string, unknown>): { id?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { id?: string; mode?: "canvas" | "app" } => ({
     id: search.id as string | undefined,
+    mode: search.mode === "app" ? "app" : undefined,
   }),
   component: RouteComponent,
 });

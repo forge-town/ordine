@@ -12,6 +12,7 @@ import {
 } from "@repo/ui/sheet";
 import { AgentActivitySurface } from "../../components/AgentActivity";
 import { usePlatform } from "../../platform";
+import { RuntimeIcon } from "./RuntimeIcon";
 
 interface RuntimeConnectionTestSheetProps {
   entry: AgentRuntimeCatalogEntry | null;
@@ -115,7 +116,10 @@ export const RuntimeConnectionTestSheet = ({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent className="w-full sm:max-w-md" side="right">
         <SheetHeader>
-          <SheetTitle>{entry?.displayName ?? "Runtime"} connection test</SheetTitle>
+          <SheetTitle className="flex items-center gap-2">
+            {entry && <RuntimeIcon className="size-4 shrink-0" type={entry.runtime} />}
+            <span>{entry?.displayName ?? "Runtime"} connection test</span>
+          </SheetTitle>
           <SheetDescription>
             This performs one real model call and may consume provider quota.
           </SheetDescription>

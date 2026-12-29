@@ -19,7 +19,6 @@ import { NodeContextMenu } from "../NodeContextMenu";
 import { RunConsole } from "../RunConsole";
 import { CanvasAgentControlPanel } from "../AgentControlBridge";
 import { LlmContentCard } from "../LlmContentCard/LlmContentCard";
-import { CanvasEmptyState } from "../CanvasEmptyState";
 import { CanvasNodeCreationPalette } from "../CanvasNodeCreationPalette";
 import { CanvasSettingsDrawer } from "../CanvasSettingsDrawer";
 import { CanvasTopChrome } from "../CanvasTopChrome";
@@ -27,10 +26,11 @@ import { CanvasToolbar } from "../CanvasToolbar";
 import { CanvasMiniSidebar } from "../CanvasMiniSidebar";
 import { CanvasComponentPanel } from "../CanvasComponentPanel";
 import { CanvasNodePropertiesPanel } from "../CanvasNodePropertiesPanel";
+import { CanvasPackagedAppView } from "../CanvasPackagedApp";
 import { CanvasWorkspaceSidebarOverlay } from "../CanvasWorkspaceSidebarOverlay";
 import { getScreenViewportCenter, getViewportRectCenter } from "../utils/nodePosition";
 
-const AGENT_PANEL_COLLAPSE_AT = 248;
+const AGENT_PANEL_COLLAPSE_AT = 220;
 
 export const CanvasInner = ({
   showCanvasMiniSidebar = true,
@@ -53,10 +53,10 @@ export const CanvasInner = ({
   const agentPanelWidth = useStore(store, (state) => state.agentPanelWidth);
   const setAgentPanelWidth = useStore(store, (state) => state.setAgentPanelWidth);
   const toggleAgentPanel = useStore(store, (state) => state.toggleAgentPanel);
-  const nodes = useStore(store, (state) => state.nodes);
-  const sidebarPanel = useStore(store, (state) => state.sidebarPanel);
+  const isPropertiesPanelOpen = useStore(store, (state) => state.isPropertiesPanelOpen);
+  const canvasViewMode = useStore(store, (state) => state.canvasViewMode);
   const selectedNode = useStore(store, selectSelectedNode);
-  const showPropertiesPanel = sidebarPanel === "properties" && !!selectedNode;
+  const showPropertiesPanel = isPropertiesPanelOpen && !!selectedNode;
 
   const getFlowViewportScreenCenter = useCallback(() => {
     const rect = flowViewportRef.current?.getBoundingClientRect();
@@ -89,93 +89,93 @@ export const CanvasInner = ({
     >
       {showCanvasMiniSidebar && <CanvasMiniSidebar />}
 
-      <div className="relative flex min-w-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <CanvasTopChrome />
+
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          <main
-            className={cn(
-              "relative min-w-0 flex-1 overflow-hidden",
-              agentPanelIsOpen && "max-[1180px]:z-40",
-            )}
-          >
-            <CanvasComponentPanel getCreateNodeScreenPosition={getFlowViewportScreenCenter} />
-            {showPropertiesPanel && <CanvasNodePropertiesPanel />}
-            <CanvasToolbar />
-            <CanvasFlow viewportRef={flowViewportRef} />
+          {canvasViewMode === "app" ? (
+            <CanvasPackagedAppView />
+          ) : (
+            <>
+              <CanvasComponentPanel getCreateNodeScreenPosition={getFlowViewportScreenCenter} />
 
-            {nodes.length === 0 && <CanvasEmptyState />}
+              <main className="relative min-w-0 flex-1 overflow-hidden">
+                {showPropertiesPanel && <CanvasNodePropertiesPanel />}
+                <CanvasToolbar />
+                <CanvasFlow viewportRef={flowViewportRef} />
 
-            {isQuickAddOpen && (
-              <CanvasNodeCreationPalette
-                getCreateNodeScreenPosition={getFlowViewportScreenCenter}
-              />
-            )}
+                {isQuickAddOpen && (
+                  <CanvasNodeCreationPalette
+                    getCreateNodeScreenPosition={getFlowViewportScreenCenter}
+                  />
+                )}
 
-            {contextMenu && <CanvasContextMenu />}
+                {contextMenu && <CanvasContextMenu />}
 
-            {connectionMenu && <ConnectionMenu />}
+                {connectionMenu && <ConnectionMenu />}
 
-            <CanvasEdgeInspector />
+                <CanvasEdgeInspector />
 
-            {nodeContextMenu && <NodeContextMenu />}
+                {nodeContextMenu && <NodeContextMenu />}
 
-            <LlmContentCard />
+                <LlmContentCard />
 
-            <RunConsole visible={isConsoleOpen} />
-          </main>
+                <RunConsole visible={isConsoleOpen} />
+              </main>
+            </>
+          )}
+
+          {agentPanelIsOpen ? (
+            <div
+              className={cn(
+                "absolute inset-y-0 right-0 z-30 flex justify-end min-[768px]:static min-[768px]:z-auto min-[768px]:h-full min-[768px]:w-auto min-[768px]:shrink-0 min-[768px]:self-stretch",
+                "max-[767px]:w-[min(100%,300px)]",
+              )}
+              data-testid="canvas-agent-panel-region-wrapper"
+            >
+              <div
+                className="flex w-px shrink-0 justify-center min-[768px]:h-full"
+                data-testid="canvas-agent-panel-resize-gutter"
+              >
+                <ResizeHandle
+                  ariaLabel={t("canvas.agentPanel.resize")}
+                  line={false}
+                  max={MAX_AGENT_PANEL_WIDTH}
+                  min={MIN_AGENT_PANEL_WIDTH}
+                  side="right"
+                  value={agentPanelWidth}
+                  onCollapse={handleToggleAgentPanel}
+                  onDelta={handleAgentPanelDelta}
+                  onDragStart={handleAgentPanelDragStart}
+                />
+              </div>
+              <div
+                className="min-h-0 min-w-0 flex-1 overflow-hidden min-[768px]:h-full min-[768px]:flex-none min-[768px]:shrink-0"
+                data-testid="canvas-agent-panel-region"
+              >
+                <div
+                  ref={agentPanelShellRef}
+                  className="relative h-full min-h-0 min-w-0 w-full overflow-hidden border-l border-border bg-surface max-[767px]:!w-full"
+                  data-testid="canvas-agent-panel-shell"
+                  style={{ width: `${agentPanelWidth}px`, maxWidth: "100%" }}
+                >
+                  <Button
+                    aria-label={t("canvas.agentPanel.close")}
+                    className="absolute right-2 top-2 z-10 size-7 text-muted-foreground hover:text-foreground"
+                    data-testid="canvas-agent-panel-close"
+                    size="icon"
+                    variant="ghost"
+                    onClick={handleToggleAgentPanel}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                  <CanvasAgentControlPanel />
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
-
-      <CanvasTopChrome />
-
-      {agentPanelIsOpen ? (
-        <div
-          className={cn(
-            "pointer-events-none absolute bottom-0 right-0 top-16 z-40 flex justify-end min-[1181px]:static min-[1181px]:inset-y-0 min-[1181px]:z-auto min-[1181px]:h-full min-[1181px]:w-auto min-[1181px]:shrink-0 min-[1181px]:self-stretch",
-            showCanvasMiniSidebar ? "w-[calc(100%_-_3.5rem)] max-[480px]:!w-full" : "w-full",
-          )}
-          data-testid="canvas-agent-panel-region-wrapper"
-        >
-          <div
-            className="pointer-events-none flex w-px shrink-0 justify-center min-[1181px]:h-full min-[1181px]:w-1.5"
-            data-testid="canvas-agent-panel-resize-gutter"
-          >
-            <ResizeHandle
-              ariaLabel={t("canvas.agentPanel.resize")}
-              line={false}
-              max={MAX_AGENT_PANEL_WIDTH}
-              min={MIN_AGENT_PANEL_WIDTH}
-              side="right"
-              value={agentPanelWidth}
-              onCollapse={handleToggleAgentPanel}
-              onDelta={handleAgentPanelDelta}
-              onDragStart={handleAgentPanelDragStart}
-            />
-          </div>
-          <div
-            className="pointer-events-none min-h-0 min-w-0 overflow-hidden max-[480px]:flex-1 min-[1181px]:h-full min-[1181px]:shrink-0 min-[1181px]:p-3"
-            data-testid="canvas-agent-panel-region"
-          >
-            <div
-              ref={agentPanelShellRef}
-              className="pointer-events-auto relative h-full min-h-0 min-w-0 w-full shrink overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-raised max-[480px]:!w-full"
-              data-testid="canvas-agent-panel-shell"
-              style={{ width: `${agentPanelWidth}px`, maxWidth: "100%" }}
-            >
-              <Button
-                aria-label={t("canvas.agentPanel.close")}
-                className="absolute top-3 right-2 z-10"
-                data-testid="canvas-agent-panel-close"
-                size="icon"
-                variant="ghost"
-                onClick={handleToggleAgentPanel}
-              >
-                <X />
-              </Button>
-              <CanvasAgentControlPanel />
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       <CanvasSettingsDrawer />
       <CanvasWorkspaceSidebarOverlay />

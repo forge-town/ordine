@@ -26,12 +26,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/dropdown-menu";
+import { OrdineMark } from "@repo/ui/ordine-mark";
 import { SidebarMenuButton } from "@repo/ui/sidebar";
+import { cn } from "@repo/ui/lib/utils";
 import { useSidebarStore } from "../../store/sidebarStore";
 
 const WORKSPACE_RESOURCE = "workspaces";
 
-export const WorkspaceSwitcher = () => {
+export interface WorkspaceSwitcherProps {
+  compact?: boolean;
+}
+
+export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) => {
   const { t } = useTranslation();
   const [createOpen, setCreateOpen] = useState(false);
   const [workspaceName, setWorkspaceName] = useState("");
@@ -116,24 +122,38 @@ export const WorkspaceSwitcher = () => {
   const handleCreateSubmitClick = () => void handleCreateWorkspace();
 
   return (
-    <div className="py-2">
+    <div className={cn(compact ? "min-w-0 flex-1" : "py-2")}>
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={t("nav.workspaces", { defaultValue: "Workspaces" })}
           render={
             <SidebarMenuButton
-              className="group/workspace h-9 w-full rounded-lg data-open:bg-sidebar-accent"
+              className={cn(
+                "group/workspace w-full rounded-lg data-open:bg-sidebar-accent group-data-[collapsible=icon]/sidebar:justify-center group-data-[collapsible=icon]/sidebar:p-0!",
+                compact ? "h-8 gap-2 px-1.5" : "h-9",
+              )}
               tooltip={currentWorkspaceName}
             />
           }
         >
-          <FolderKanban />
-          {query.isLoading ? (
-            <Skeleton className="h-3 w-24 bg-foreground/10" />
+          {compact ? (
+            <OrdineMark className="size-[17px] shrink-0 text-foreground" />
           ) : (
-            <span className="truncate text-left">{currentWorkspaceName}</span>
+            <FolderKanban />
           )}
-          <ChevronDown className="ml-auto transition-transform duration-150 ease-out group-data-open/workspace:rotate-180 motion-reduce:transition-none" />
+          {query.isLoading ? (
+            <Skeleton className="h-3 w-24 bg-foreground/10 group-data-[collapsible=icon]/sidebar:hidden" />
+          ) : (
+            <span
+              className={cn(
+                "truncate text-left group-data-[collapsible=icon]/sidebar:hidden",
+                compact && "text-[13.5px] font-semibold tracking-[-0.02em] text-foreground",
+              )}
+            >
+              {currentWorkspaceName}
+            </span>
+          )}
+          <ChevronDown className="ml-auto transition-transform duration-150 ease-out group-data-open/workspace:rotate-180 group-data-[collapsible=icon]/sidebar:hidden motion-reduce:transition-none" />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"

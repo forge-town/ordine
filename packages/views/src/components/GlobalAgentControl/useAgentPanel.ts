@@ -139,7 +139,16 @@ export const useAgentPanel = () => {
   };
 
   useEffect(() => {
-    if (selectableExecutionChoice && selectableExecutionChoice !== storedExecutionChoice) {
+    if (!selectableExecutionChoice) return;
+    const isSameChoice =
+      storedExecutionChoice !== null &&
+      storedExecutionChoice.runtimeConfigId === selectableExecutionChoice.runtimeConfigId &&
+      storedExecutionChoice.model === selectableExecutionChoice.model &&
+      storedExecutionChoice.reasoningEffort === selectableExecutionChoice.reasoningEffort &&
+      storedExecutionChoice.speed === selectableExecutionChoice.speed &&
+      storedExecutionChoice.firstOutputTimeoutSeconds ===
+        selectableExecutionChoice.firstOutputTimeoutSeconds;
+    if (!isSameChoice) {
       setExecutionChoice(selectableExecutionChoice);
     }
   }, [selectableExecutionChoice, setExecutionChoice, storedExecutionChoice]);

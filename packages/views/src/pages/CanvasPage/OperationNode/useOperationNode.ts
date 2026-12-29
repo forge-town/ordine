@@ -1,14 +1,15 @@
 import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
-import { type SyntheticEvent } from "react";
+import { useEffect, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { useCanvasPageStore, selectNodeRunState, selectNodePortCounts } from "../_store";
-import type { Operation, AgentRuntimeConfig } from "@repo/schemas";
+import type { Operation } from "@repo/schemas";
 import { useList } from "@refinedev/core";
 import { ResourceName } from "../../../constants";
 import { usePlatform } from "../../../platform";
 import { useNodeCardActions } from "../NodeCard";
+import { useSelectableLocalRuntimes } from "../utils/useSelectableLocalRuntimes";
 import { statusConfig, stopCanvasInteraction } from "./operationStatus";
 import { type OperationNodeProps } from "./OperationNode";
 
@@ -32,13 +33,9 @@ export const useOperationNode = (props: OperationNodeProps) => {
     resource: ResourceName.operations,
   });
 
-  const { result: runtimesResult } = useList<AgentRuntimeConfig>({
-    resource: ResourceName.agentRuntimes,
-  });
-
   const operations = operationsResult.data;
 
-  const runtimes = runtimesResult.data;
+  const runtimes = useSelectableLocalRuntimes();
 
   const {
     isTestRunning,
@@ -92,23 +89,42 @@ export const useOperationNode = (props: OperationNodeProps) => {
 
   const semanticEdges = useStore(store, (state) => state.edges);
 
-  const inputPortIds =
+  const declaredInputPortIds =
     operation?.config.inputs?.flatMap((port) => (port.id ? [port.id] : [])) ?? [];
 
-  const outputPortIds =
+  const declaredOutputPortIds =
     operation?.config.outputs?.flatMap((port) => (port.id ? [port.id] : [])) ?? [];
+
+  const inputPortIds = declaredInputPortIds.length > 0 ? declaredInputPortIds : ["input"];
+
+  const outputPortIds = declaredOutputPortIds.length > 0 ? declaredOutputPortIds : ["output"];
 
   const hasLegacyRuntime = Boolean(data.agentId || data.agentRuntime);
 
-  const selectedRuntimeId = data.executionOverrides?.runtimeConfigId ?? "";
+  const selectedRuntimeId =
+    data.executionOverrides?.runtimeConfigId ?? (hasLegacyRuntime ? "" : (runtimes[0]?.id ?? ""));
 
   const selectedRuntime = runtimes.find((runtime) => runtime.id === selectedRuntimeId);
 
+  useEffect(() => {
+    if (!hasLegacyRuntime && !data.executionOverrides?.runtimeConfigId && runtimes[0]) {
+      handleOperationRuntimeChange(id, runtimes[0].id);
+    }
+  }, [
+    data.executionOverrides?.runtimeConfigId,
+    handleOperationRuntimeChange,
+    hasLegacyRuntime,
+    id,
+    runtimes,
+  ]);
+
   const selectedRuntimeLabel = hasLegacyRuntime
     ? "旧 Agent 配置，请重新选择运行时"
-    : selectedRuntimeId
-      ? (selectedRuntime?.name ?? `${selectedRuntimeId}（未找到）`)
-      : "继承运行配置";
+    : selectedRuntime
+      ? selectedRuntime.name
+      : selectedRuntimeId
+        ? `${selectedRuntimeId}（未找到）`
+        : "请选择本地运行时";
 
   const hasLlmContent = !!nodeLlmContent[id];
 

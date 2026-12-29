@@ -18,7 +18,7 @@ const valueToneClassName: Record<StatTone, string> = {
 };
 
 export const Stat = ({ className, label, secondary, tone = "default", value }: StatProps) => (
-  <div className={cn("rounded-lg bg-surface p-4 shadow-soft ring-1 ring-border", className)}>
+  <div className={cn("rounded-lg bg-surface p-4 ring-1 ring-border", className)}>
     <div className="text-[11px] font-medium uppercase text-muted-foreground">{label}</div>
     <div className={cn("mt-1.5 text-2xl font-semibold leading-none", valueToneClassName[tone])}>
       {value}

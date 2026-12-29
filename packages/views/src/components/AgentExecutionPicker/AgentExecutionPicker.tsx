@@ -13,6 +13,7 @@ import {
   runtimeCatalogEntryIsSelectable,
 } from "./agentExecutionChoice";
 import { SearchableModelSelect } from "./SearchableModelSelect";
+import { RuntimeIcon } from "../../pages/RuntimesPage/RuntimeIcon";
 
 interface AgentExecutionPickerProps {
   catalog: AgentRuntimeCatalogEntry[];
@@ -113,7 +114,7 @@ export const AgentExecutionPicker = ({
             !isButtonTrigger &&
             "h-auto rounded-none p-0 text-[10.5px] hover:bg-transparent",
           isButtonTrigger &&
-            "h-auto rounded-full bg-surface px-3.5 py-1.5 font-medium text-foreground shadow-pill ring-1 ring-border hover:bg-surface hover:ring-border-strong max-[480px]:px-2",
+            "h-7 rounded-lg border border-border bg-background px-2.5 font-medium text-foreground hover:bg-surface-2 max-[480px]:px-2",
           className,
         )}
         data-testid="agent-execution-picker-trigger"
@@ -191,9 +192,7 @@ export const AgentExecutionPicker = ({
                   variant="outline"
                   onClick={handleRuntimeClick}
                 >
-                  <Check
-                    className={cn("size-3.5 shrink-0", active ? "opacity-100" : "opacity-0")}
-                  />
+                  <RuntimeIcon className="size-4 shrink-0" type={entry.runtime} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-medium">{entry.displayName}</span>
                     <span className="block truncate text-[10px] text-muted-foreground">
@@ -206,6 +205,9 @@ export const AgentExecutionPicker = ({
                             : t("agentExecutionPicker.experimental")}
                     </span>
                   </span>
+                  <Check
+                    className={cn("size-3.5 shrink-0", active ? "opacity-100" : "opacity-0")}
+                  />
                 </Button>
               );
             })}

@@ -320,17 +320,27 @@ export const CanvasFlow = ({ viewportRef }: CanvasFlowProps) => {
         {...structuralHandlers}
       >
         {canvasSettings.showBackground && (
-          <Background
-            color="var(--canvas-dot)"
-            gap={snapGrid[0]}
-            size={1.5}
-            variant={BackgroundVariant.Dots}
-          />
+          <>
+            <Background
+              color="var(--canvas-grid-line)"
+              gap={snapGrid[0] * 4}
+              id="canvas-grid-lines"
+              lineWidth={1}
+              variant={BackgroundVariant.Lines}
+            />
+            <Background
+              color="var(--canvas-dot)"
+              gap={snapGrid[0]}
+              id="canvas-grid-dots"
+              size={1.6}
+              variant={BackgroundVariant.Dots}
+            />
+          </>
         )}
         {canvasSettings.showControls && (
           <Controls
             showInteractive
-            className="border-border! bg-surface! text-foreground! shadow-soft!"
+            className="border-border! bg-surface! text-foreground! shadow-none!"
             position="bottom-left"
           />
         )}
@@ -338,10 +348,10 @@ export const CanvasFlow = ({ viewportRef }: CanvasFlowProps) => {
           <MiniMap
             pannable
             zoomable
-            className="border border-border bg-surface/90 shadow-soft"
+            className="border border-border bg-surface/95 shadow-none"
             nodeBorderRadius={6}
             nodeColor="var(--muted-foreground)"
-            position="bottom-right"
+            position="bottom-left"
           />
         )}
       </ReactFlow>

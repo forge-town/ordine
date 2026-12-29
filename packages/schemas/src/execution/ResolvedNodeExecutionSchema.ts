@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { AgentRuntimeSchema } from "../agent-runtime/AgentRuntimeSchema";
+import { LocalExecutionCapabilitiesSchema } from "../agent-runtime/LocalConnectionSchema";
 import { ExecutionOverridesSchema } from "./ExecutionOptionsSchema";
 import { EXECUTION_MAX_TIMEOUT_MS, ExecutionIdentifierSchema } from "./ExecutionProtocolSchema";
 
@@ -40,6 +41,7 @@ export const ResolvedNodeExecutionSchema = z
     model: ExecutionOverridesSchema.shape.model,
     reasoningEffort: ExecutionOverridesSchema.shape.reasoningEffort,
     speed: ExecutionOverridesSchema.shape.speed,
+    capabilities: LocalExecutionCapabilitiesSchema.optional(),
     timeouts: ExecutionTimeoutsSchema,
     origins: z.partialRecord(ExecutionOverridesSchema.keyof(), ExecutionOptionOriginSchema),
   })
@@ -55,7 +57,7 @@ export const ResolvedNodeExecutionSchema = z
           });
       }
     } else {
-      for (const field of [...runtimeFields, "reasoningEffort", "speed"] as const) {
+      for (const field of [...runtimeFields, "reasoningEffort", "speed", "capabilities"] as const) {
         if (value[field] !== undefined)
           context.addIssue({
             code: "custom",

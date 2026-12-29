@@ -52,6 +52,7 @@
     "signingIn": "正在登录...",
     "creatingAccount": "正在创建账户...",
     "continueWith": "或使用以下方式继续",
+    "or": "或",
     "email": "邮箱",
     "password": "密码",
     "name": "姓名",
@@ -102,7 +103,7 @@
     "conversations": "对话",
     "logout": "退出登录",
     "groups": {
-      "assembly": "装配",
+      "assembly": "资源与配置",
       "capabilities": "能力",
       "monitor": "监控",
       "main": "主导航"
@@ -195,7 +196,10 @@
     "scanFailed": "扫描失败。请确认应用以本地模式运行，并重试。",
     "empty": "未检测到本地 Agent",
     "emptyHint": "重新扫描此设备，以同步可用的 Agent 运行时。",
-    "detected": "已同步 {{count}} / {{total}} 个受支持的本地 Agent。"
+    "detected": "已同步 {{count}} / {{total}} 个受支持的本地 Agent。",
+    "detectedGroup": "本机已检测",
+    "notDetectedGroup": "本机未检测到",
+    "noneDetectedOnMachine": "本机暂未检测到可用的 Agent 运行时，请先安装对应 CLI 后点击重新扫描。"
   },
   "agentExecutionPicker": {
     "label": "选择本地智能体与模型",
@@ -216,7 +220,7 @@
     "detected": "已检测",
     "notLaunchable": "无法启动",
     "experimental": "实验性",
-    "controlModeUnsupported": "控制模式未通过验收",
+    "controlModeUnsupported": "暂不支持对话控制",
     "nativeSandbox": "Codex 使用原生沙箱；工作区写入与网络访问由 CLI 强制执行。",
     "bestEffortPolicy": "工作区与网络限制由 CLI 策略执行，属于尽力隔离。",
     "openSettings": "打开运行时设置"
@@ -1111,7 +1115,8 @@
       "processingObject": "处理对象",
       "operationNode": "操作节点",
       "outputEndpoint": "输出终点",
-      "noOperationsForType": "没有接受此类型的 Operation",
+      "noOperationsForType": "暂无接受此类型的操作节点",
+      "createOperation": "新建操作节点",
       "newNode": "新建节点",
       "group": "编组",
       "newCompoundNode": "新建复合节点",
@@ -1172,7 +1177,22 @@
       }
     },
     "compoundNode": {
-      "childCount": "{{count}} 个节点"
+      "childCount": "{{count}} 个节点",
+      "dropHint": "拖入节点到此编组"
+    },
+    "starterOperations": {
+      "aiProcess": {
+        "name": "AI 智能处理",
+        "description": "使用 Agent 对输入内容进行智能处理"
+      },
+      "codeReview": {
+        "name": "代码审查",
+        "description": "检查代码正确性、安全风险与可维护性"
+      },
+      "summarize": {
+        "name": "内容总结",
+        "description": "提炼核心要点与结构化结论"
+      }
     },
     "llmContent": {
       "title": "{{label}} - 思考内容",
@@ -1381,7 +1401,7 @@
     "oneComponentDesc": "强制每个文件只包含一个 React/Vue 组件，不允许多组件共存。",
     "refineTrpc": "Refine tRPC 规范",
     "refineTrpcDesc": "在 React 组件中通过 Refine hooks 经由 DataProvider 访问数据，禁止直接调用 tRPC。",
-    "title": "Skills",
+    "title": "技能",
     "subtitle": "展示可复用指令的输入输出、来源，以及可生成的 Operation。",
     "createSkill": "创建技能",
     "search": "搜索技能...",
@@ -2295,7 +2315,7 @@
     "title": "通知"
   },
   "components": {
-    "title": "组件库",
+    "title": "组件",
     "subtitle": "集中管理可复用的构件。Ordine 会优先复用它们，再考虑创建新内容。",
     "newComponent": "新建组件",
     "newOperation": "新建操作",

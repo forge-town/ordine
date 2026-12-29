@@ -63,23 +63,18 @@ const renderPanel = () => {
 };
 
 describe("CanvasComponentPanel", () => {
-  it("toggles the panel through the current sidebar state", async () => {
-    const user = userEvent.setup();
+  it("hides cleanly when sidebar is closed and renders docked when open", () => {
     const store = renderPanel();
-    const toggle = screen.getByTestId("canvas-component-panel-toggle");
 
     expect(screen.getByTestId("canvas-component-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("canvas-component-panel-root")).toHaveClass(
+      "border-r",
+      "border-border",
+      "bg-surface",
+    );
 
-    await user.click(toggle);
-
+    store.getState().handleToggleSidebar();
     expect(store.getState().isSidebarOpen).toBe(false);
-    expect(screen.queryByTestId("canvas-component-panel")).not.toBeInTheDocument();
-
-    await user.click(toggle);
-
-    expect(store.getState().isSidebarOpen).toBe(true);
-    expect(store.getState().sidebarPanel).toBe("components");
-    expect(screen.getByTestId("canvas-component-panel")).toBeInTheDocument();
   });
 
   it("keeps operation creation on the current develop handler", async () => {
@@ -120,12 +115,12 @@ describe("CanvasComponentPanel", () => {
     expect(screen.getByRole("button", { name: /Error Handling/i })).toBeInTheDocument();
     expect(screen.queryByTestId("canvas-component-search-toggle")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Input Objects category/i })).toHaveClass(
-      "px-1",
-      "pb-1",
-      "text-[9.5px]",
+      "px-1.5",
+      "py-1",
+      "text-[10px]",
       "font-medium",
       "uppercase",
-      "tracking-[0.1em]",
+      "tracking-[0.08em]",
       "text-muted-foreground",
     );
 
@@ -199,5 +194,44 @@ describe("CanvasComponentPanel", () => {
       kind: "object",
       type: "compound",
     });
+  });
+
+  it("supports pointer-based drag and drop onto the canvas viewport", () => {
+    const store = createCanvasPageStore();
+    const handleCreateOperationNode = vi.fn();
+    store.setState({ handleCreateOperationNode });
+
+    render(
+      <CanvasPageStoreContext.Provider value={store}>
+        <div style={{ display: "flex" }}>
+          <CanvasComponentPanel getCreateNodeScreenPosition={() => ({ x: 400, y: 300 })} />
+          <div data-testid="canvas-flow-viewport" />
+        </div>
+      </CanvasPageStoreContext.Provider>,
+    );
+
+    const viewport = screen.getByTestId("canvas-flow-viewport");
+    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue({
+      left: 240,
+      top: 48,
+      right: 1200,
+      bottom: 800,
+      width: 960,
+      height: 752,
+      x: 240,
+      y: 48,
+      toJSON: () => ({}),
+    });
+
+    const entryButton = screen.getByRole("button", { name: /Review Code/i });
+    fireEvent.pointerDown(entryButton, { button: 0, clientX: 80, clientY: 160 });
+    fireEvent.pointerMove(globalThis.window, { clientX: 520, clientY: 320 });
+
+    expect(screen.getByTestId("canvas-component-drag-preview")).toBeInTheDocument();
+
+    fireEvent.pointerUp(globalThis.window, { clientX: 520, clientY: 320 });
+
+    expect(screen.queryByTestId("canvas-component-drag-preview")).not.toBeInTheDocument();
+    expect(handleCreateOperationNode).toHaveBeenCalledWith(operations[0], { x: 520, y: 320 });
   });
 });

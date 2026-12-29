@@ -113,7 +113,7 @@ export const createExecutionApplication = (options: {
           return runtimes
             .filter(
               (row) =>
-                row.config.type === "codex" &&
+                (row.config.type === "codex" || row.config.type === "claude-code") &&
                 row.config.connection.mode === "local" &&
                 row.config.connection.path,
             )

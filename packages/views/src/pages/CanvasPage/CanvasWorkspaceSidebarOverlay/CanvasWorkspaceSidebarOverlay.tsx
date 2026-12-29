@@ -1,12 +1,20 @@
 import {
+  Blocks,
+  BookOpen,
   Bot,
+  Box,
+  Boxes,
   CalendarClock,
+  Cpu,
   FileDown,
   FileUp,
+  FlaskConical,
+  Gauge,
+  History,
   Home,
   Layers,
   MessageSquare,
-  Puzzle,
+  Plug,
   Redo2,
   Save,
   Settings2,
@@ -34,10 +42,18 @@ import { useCanvasWorkspacePersistence } from "../useCanvasWorkspacePersistence"
 
 const workspaceLinks = [
   { icon: Layers, labelKey: "nav.pipelines", to: "/pipelines" },
-  { icon: CalendarClock, labelKey: "nav.schedule", to: "/schedule" },
-  { icon: Puzzle, labelKey: "nav.plugins", to: "/plugins" },
+  { icon: Blocks, labelKey: "nav.operations", to: "/pipelines/operations" },
+  { icon: Boxes, labelKey: "nav.components", to: "/components" },
+  { icon: Box, labelKey: "nav.objects", to: "/pipelines/objects" },
+  { icon: FlaskConical, labelKey: "nav.distillations", to: "/distillations" },
   { icon: Bot, labelKey: "nav.agents", to: "/agents" },
+  { icon: Cpu, labelKey: "nav.runtimes", to: "/runtimes" },
+  { icon: BookOpen, labelKey: "nav.skills", to: "/skills" },
+  { icon: Plug, labelKey: "nav.items.connectors", to: "/connectors" },
+  { icon: History, labelKey: "nav.jobs", to: "/pipelines/jobs" },
+  { icon: CalendarClock, labelKey: "nav.schedule", to: "/schedule" },
   { icon: MessageSquare, labelKey: "nav.conversations", to: "/assistant" },
+  { icon: Gauge, labelKey: "nav.items.usage", to: "/usage" },
 ] as const;
 
 export const CanvasWorkspaceSidebarOverlay = () => {

@@ -60,9 +60,8 @@ describe("ErrorNode", () => {
     expect(screen.getByTitle("Failed")).toBeInTheDocument();
     expect(container.querySelector('[data-slot="card"]')).toHaveClass(
       "bg-surface",
-      "shadow-float",
       "ring-2",
-      "ring-foreground/40",
+      "ring-foreground/45",
     );
     expect(screen.getByTestId("target-handle")).toHaveClass(
       "before:h-3",

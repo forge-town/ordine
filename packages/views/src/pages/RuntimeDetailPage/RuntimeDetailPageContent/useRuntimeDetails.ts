@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useOne, useDelete } from "@refinedev/core";
+import { useOne, useDelete, useUpdate } from "@refinedev/core";
+import { ResultAsync } from "neverthrow";
 import { useTranslation } from "react-i18next";
-import { AgentRunSchema, type AgentRun, type AgentRuntimeConfig } from "@repo/schemas";
+import {
+  AgentRunSchema,
+  type AgentRun,
+  type AgentRuntimeConfig,
+  type LocalExecutionCapabilities,
+} from "@repo/schemas";
 import { usePlatform } from "../../../platform";
+import { toastStore } from "../../../store/toastStore";
 import { type McpSetupResult } from "./runtimeSetupTypes";
 
 export const useRuntimeDetails = () => {
@@ -21,6 +28,9 @@ export const useRuntimeDetails = () => {
   });
 
   const { mutate: deleteRuntime, mutation: deleteMutation } = useDelete();
+  const { mutateAsync: updateRuntime, mutation: updateMutation } = useUpdate<AgentRuntimeConfig>({
+    mutationOptions: { retry: false },
+  });
 
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
@@ -129,6 +139,46 @@ export const useRuntimeDetails = () => {
     setDeleteConfirm(false);
   }, []);
 
+  const handleCapabilitiesChange = useCallback(
+    async (capabilities: LocalExecutionCapabilities) => {
+      if (!runtime || runtime.connection.mode !== "local") return;
+      const outcome = await ResultAsync.fromPromise(
+        updateRuntime({
+          resource: "agentRuntimes",
+          id: runtime.id,
+          values: {
+            name: runtime.name,
+            type: runtime.type,
+            connection: {
+              ...runtime.connection,
+              capabilities,
+            },
+          },
+          successNotification: false,
+          errorNotification: false,
+        }),
+        (cause) => (cause instanceof Error ? cause.message : "更新运行能力配置失败"),
+      );
+      outcome.match(
+        () => {
+          toastStore.getState().addToast({
+            type: "success",
+            title: "已更新运行时能力开关",
+          });
+          void runtimeQuery.refetch?.();
+        },
+        (message) => {
+          toastStore.getState().addToast({
+            type: "error",
+            title: "更新运行能力配置失败",
+            description: message,
+          });
+        },
+      );
+    },
+    [runtime, runtimeQuery, updateRuntime],
+  );
+
   const handleDeleteClick = useCallback(() => {
     if (!deleteConfirm) {
       setDeleteConfirm(true);
@@ -162,6 +212,8 @@ export const useRuntimeDetails = () => {
     handleConnectionTest,
     runMcpAction,
     handleEdit,
+    handleCapabilitiesChange,
+    isSavingCapabilities: updateMutation.isPending,
     handleDeleteBlur,
     handleDeleteClick,
   };

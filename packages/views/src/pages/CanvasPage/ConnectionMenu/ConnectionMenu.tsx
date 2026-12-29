@@ -27,6 +27,7 @@ import { ResourceName } from "../../../constants";
 import type { Operation, BuiltinNodeType } from "@repo/schemas";
 import { getAllowedConnections } from "../utils/getAllowedConnections";
 import { getNodeTypeLabel } from "../utils/nodeTypeMeta";
+import { buildStarterOperation, STARTER_OPERATION_TEMPLATES } from "../utils/starterOperations";
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   operation: Zap,
@@ -46,7 +47,11 @@ export const ConnectionMenu = () => {
     filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
-  const operations = operationsResult?.data;
+  const persistedOperations = operationsResult.data;
+  const operations =
+    persistedOperations.length > 0
+      ? persistedOperations
+      : STARTER_OPERATION_TEMPLATES.map((template) => buildStarterOperation(template, t));
   const store = useCanvasPageStore();
   const connectionMenu = useStore(store, (s) => s.connectionMenu);
   const connectStart = useStore(store, (s) => s.connectStart);
@@ -119,7 +124,7 @@ export const ConnectionMenu = () => {
         align="start"
         alignOffset={0}
         anchor={virtualAnchor}
-        className="max-h-[80vh] min-w-50 rounded-2xl border border-border bg-surface p-2 shadow-float ring-1 ring-border"
+        className="max-h-[80vh] min-w-52 rounded-xl border border-border bg-surface p-2"
         positionMethod="fixed"
         side="bottom"
         sideOffset={0}
@@ -209,6 +214,15 @@ export const ConnectionMenu = () => {
               <p className="px-2 py-1 text-xs text-muted-foreground">
                 {t("canvas.contextMenu.noOperationsForType")}
               </p>
+              <ContextMenuItem
+                className="rounded-lg px-2 py-1.5 text-xs font-medium text-foreground"
+                render={<a href="/pipelines/operations/new" />}
+              >
+                <Plus className="size-3.5 text-muted-foreground" />
+                <span>
+                  {t("canvas.contextMenu.createOperation", { defaultValue: "New operation" })}
+                </span>
+              </ContextMenuItem>
             </ContextMenuGroup>
           </>
         )}

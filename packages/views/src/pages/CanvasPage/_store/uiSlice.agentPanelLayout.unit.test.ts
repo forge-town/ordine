@@ -5,16 +5,16 @@ describe("uiSlice AgentPanel layout", () => {
   it("stores an independent, clamped right panel width", () => {
     const store = createCanvasPageStore();
 
-    expect(store.getState().agentPanelWidth).toBe(344);
-
-    store.getState().setAgentPanelWidth(240);
     expect(store.getState().agentPanelWidth).toBe(300);
 
-    store.getState().setAgentPanelWidth(440);
-    expect(store.getState().agentPanelWidth).toBe(440);
+    store.getState().setAgentPanelWidth(200);
+    expect(store.getState().agentPanelWidth).toBe(260);
+
+    store.getState().setAgentPanelWidth(360);
+    expect(store.getState().agentPanelWidth).toBe(360);
 
     store.getState().setAgentPanelWidth(640);
-    expect(store.getState().agentPanelWidth).toBe(520);
+    expect(store.getState().agentPanelWidth).toBe(440);
   });
 
   it("toggles the right panel without changing the left panel selection", () => {

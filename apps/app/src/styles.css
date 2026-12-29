@@ -11,6 +11,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+[data-slot="sidebar-collapsed-trigger"] {
+  display: none;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -36,6 +40,7 @@
   --color-warning: var(--warning);
   --color-canvas: var(--canvas);
   --color-canvas-dot: var(--canvas-dot);
+  --color-canvas-grid-line: var(--canvas-grid-line);
   --color-edge: var(--edge);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -104,7 +109,8 @@
   --input: #e4e7ec;
   --ring: #266df0;
   --canvas: oklch(0.99 0 0);
-  --canvas-dot: oklch(0.18 0 0 / 7%);
+  --canvas-dot: oklch(0.18 0 0 / 20%);
+  --canvas-grid-line: oklch(0.18 0 0 / 5%);
   --edge: oklch(0.18 0 0 / 32%);
   --font-sans: "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -151,7 +157,8 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --canvas: oklch(0.18 0 0);
-  --canvas-dot: oklch(1 0 0 / 9%);
+  --canvas-dot: oklch(1 0 0 / 20%);
+  --canvas-grid-line: oklch(1 0 0 / 5%);
   --edge: oklch(1 0 0 / 32%);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);

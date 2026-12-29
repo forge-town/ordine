@@ -1,10 +1,14 @@
-import { readFile, mkdir, writeFile, unlink, stat } from "node:fs/promises";
+import { readFile, mkdir, writeFile, unlink, stat, symlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { parse, stringify } from "smol-toml";
 import { Result, ResultAsync } from "neverthrow";
 import { z } from "zod/v4";
+import {
+  DEFAULT_LOCAL_EXECUTION_CAPABILITIES,
+  type LocalExecutionCapabilities,
+} from "@repo/schemas";
 import { ExecutionPromptError, parsePromptJson, requirePromptResult } from "./errors";
 
 const ConfigSchema = z.object({
@@ -172,6 +176,7 @@ const loadCodexProfile = async () => {
       .update(JSON.stringify({ source, providerId, selected, environment, authentication }))
       .digest("hex")}`,
     config,
+    source,
     authentication,
     environment,
     redact: (text: string) =>
@@ -186,7 +191,11 @@ export const inspectCodexCredentialRef = async () => {
 };
 
 /** Copies the currently authorized profile only when it matches the approved opaque reference. */
-export const prepareCodexHome = async (home: string, expectedCredentialRef: string) => {
+export const prepareCodexHome = async (
+  home: string,
+  expectedCredentialRef: string,
+  capabilities?: LocalExecutionCapabilities,
+) => {
   const profile = await loadCodexProfile();
   if (profile.credentialRef !== expectedCredentialRef)
     throw new ExecutionPromptError(
@@ -194,6 +203,17 @@ export const prepareCodexHome = async (home: string, expectedCredentialRef: stri
       "Provider or credentials changed after preparation; submit a new request for approval.",
       "preparation",
     );
+  const resolvedCaps = capabilities ?? DEFAULT_LOCAL_EXECUTION_CAPABILITIES;
+  const runtimeConfig = capabilities
+    ? {
+        ...profile.config,
+        sandbox_mode: resolvedCaps.sandboxMode,
+        web_search: resolvedCaps.allowWebSearch ? "live" : "disabled",
+        shell_environment_policy: {
+          inherit: resolvedCaps.allowShellTools ? "all" : "none",
+        },
+      }
+    : profile.config;
   await mkdir(home, { recursive: true, mode: 0o700 });
   if (profile.authentication.content)
     await writeFile(join(home, "auth.json"), profile.authentication.content, {
@@ -201,11 +221,21 @@ export const prepareCodexHome = async (home: string, expectedCredentialRef: stri
       mode: 0o600,
       flag: "wx",
     });
-  await writeFile(join(home, "config.toml"), stringify(profile.config), {
+  await writeFile(join(home, "config.toml"), stringify(runtimeConfig), {
     encoding: "utf8",
     mode: 0o600,
     flag: "wx",
   });
+  if (capabilities?.allowSkillDiscovery) {
+    const hostSkillsDir = join(profile.source, "skills");
+    const hostSkillsInfo = await ResultAsync.fromPromise(stat(hostSkillsDir), () => null);
+    if (hostSkillsInfo.isOk() && hostSkillsInfo.value?.isDirectory()) {
+      await ResultAsync.fromPromise(
+        symlink(hostSkillsDir, join(home, "skills"), "dir"),
+        () => undefined,
+      );
+    }
+  }
 
   const environment: Record<string, string> = { ...profile.environment, CODEX_HOME: home };
 
@@ -215,7 +245,7 @@ export const prepareCodexHome = async (home: string, expectedCredentialRef: stri
   };
 };
 export const cleanupCodexCredentials = async (home: string) => {
-  for (const file of ["auth.json", "config.toml"]) {
+  for (const file of ["auth.json", "config.toml", "skills"]) {
     const result = await ResultAsync.fromPromise(
       unlink(join(home, file)),
       (error) => error as NodeJS.ErrnoException,

@@ -14,22 +14,24 @@ export const PageState = ({ action, className, description, icon, title }: PageS
   <div
     className={cn(
       surfaceCardVariants(),
-      "grid min-h-48 place-items-center bg-surface-2/35 px-5 py-12 text-center shadow-none",
+      "canvas-grid flex min-h-[340px] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong/75 bg-surface-2/35 px-6 py-12 text-center shadow-none ring-0 ring-border",
       className,
     )}
     data-testid="page-state"
   >
     <div className="max-w-sm">
       {icon ? (
-        <div className="mx-auto flex size-10 items-center justify-center rounded-lg bg-surface text-muted-foreground shadow-soft ring-1 ring-border [&_svg]:size-4">
+        <div className="mx-auto flex size-13 items-center justify-center rounded-2xl border border-border bg-surface text-foreground/75 [&_svg]:size-5">
           {icon}
         </div>
       ) : null}
-      <p className="mt-3 text-[13px] font-medium text-foreground">{title}</p>
+      <p className="mt-4 text-[15px] font-semibold tracking-[-0.015em] text-foreground">{title}</p>
       {description ? (
-        <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{description}</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-pretty text-muted-foreground">
+          {description}
+        </p>
       ) : null}
-      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
+      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </div>
   </div>
 );

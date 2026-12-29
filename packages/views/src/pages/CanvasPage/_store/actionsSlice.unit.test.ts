@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { FinalConnectionState } from "@xyflow/system";
+import type { Operation } from "@repo/schemas";
+import { decorateEdgesWithPortHandles } from "../NodeCard/nodePorts";
 import { createCanvasPageStore } from "./canvasPageStore";
 import type { PipelineNode } from "./canvasSlice";
 
@@ -216,6 +218,87 @@ describe("canvas connection actions", () => {
 
     expect(store.getState().connectStart).toBeNull();
     expect(store.getState().connectionMenu).toBeNull();
+  });
+
+  it("auto-connects a dragged folder port to an operation input handle and preserves it", () => {
+    const folder = makeFolderNode("folder-1");
+    const store = createCanvasPageStore([folder], [], null, "");
+    const operation: Operation = {
+      id: "op-general",
+      name: "AI Process",
+      description: "General operation",
+      acceptedObjectTypes: ["folder", "file", "prompt"],
+      config: { inputs: [], outputs: [] },
+    };
+
+    store.getState().handleConnectStart({
+      nodeId: folder.id,
+      handleId: "right-port-0",
+      handleType: "source",
+    });
+    store.getState().openConnectionMenu({
+      screenX: 300,
+      screenY: 200,
+      flowX: 300,
+      flowY: 200,
+    });
+    store.getState().connectOperationNode(operation);
+
+    const { nodes, edges } = store.getState();
+    expect(nodes).toHaveLength(2);
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({
+      source: folder.id,
+      sourceHandle: "right-port-0",
+      target: nodes[1]?.id,
+      targetHandle: "input:input",
+    });
+
+    const decorated = decorateEdgesWithPortHandles(nodes, edges);
+    expect(decorated[0]).toMatchObject({
+      sourceHandle: "right-port-0",
+      targetHandle: "input:input",
+    });
+  });
+
+  it("auto-connects a dragged prompt port to an operation with an explicit semantic handoff", () => {
+    const prompt = makeNode("prompt-1", "prompt");
+    const store = createCanvasPageStore([prompt], [], null, "");
+    const operation: Operation = {
+      id: "op-custom",
+      name: "Custom Op",
+      description: "Operation with named input port",
+      acceptedObjectTypes: ["prompt"],
+      config: {
+        inputs: [{ id: "brief", name: "Brief", kind: "prompt", required: true }],
+        outputs: [{ id: "result", name: "Result", contentType: "text", templateIds: [] }],
+      },
+    };
+
+    store.getState().handleConnectStart({
+      nodeId: prompt.id,
+      handleId: "output:output",
+      handleType: "source",
+    });
+    store.getState().openConnectionMenu({
+      screenX: 300,
+      screenY: 200,
+      flowX: 300,
+      flowY: 200,
+    });
+    store.getState().connectOperationNode(operation);
+
+    const { nodes, edges } = store.getState();
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({
+      source: prompt.id,
+      sourceHandle: "output:output",
+      target: nodes[1]?.id,
+      targetHandle: "input:brief",
+      data: {
+        handoff: { kind: "handoff", sourcePortId: "output", targetPortId: "brief" },
+      },
+    });
   });
 });
 

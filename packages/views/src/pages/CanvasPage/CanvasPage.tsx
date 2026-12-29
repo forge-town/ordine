@@ -15,6 +15,7 @@ import { isAuthoringPipelineMissing } from "./canvasAuthoringState";
 interface CanvasPageProps {
   // Pipeline id to load, read from the route's search params by each app.
   id?: string;
+  initialViewMode?: "canvas" | "app";
   embedded?: boolean;
   showCanvasMiniSidebar?: boolean;
   onGeneratedPipeline?: (pipelineId: string) => Promise<void> | void;
@@ -23,6 +24,7 @@ interface CanvasPageProps {
 export const CanvasPage = ({
   embedded = false,
   id,
+  initialViewMode = "canvas",
   onGeneratedPipeline: handleGeneratedPipeline,
   showCanvasMiniSidebar = true,
 }: CanvasPageProps) => {
@@ -80,7 +82,7 @@ export const CanvasPage = ({
 
   return (
     <CanvasLayout embedded={embedded}>
-      <CanvasPageStoreProvider pipeline={pipeline}>
+      <CanvasPageStoreProvider initialViewMode={initialViewMode} pipeline={pipeline}>
         <CanvasAgentControlBridge />
         <CanvasPageContent
           showCanvasMiniSidebar={showCanvasMiniSidebar}

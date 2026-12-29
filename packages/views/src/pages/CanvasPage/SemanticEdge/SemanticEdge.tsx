@@ -92,19 +92,20 @@ export const SemanticEdge = ({
       />
       <EdgeLabelRenderer>
         <div
-          className="nodrag nopan absolute -translate-x-1/2 -translate-y-1/2"
+          className="nodrag nopan pointer-events-none absolute top-0 left-0"
+          data-testid="canvas-v2-semantic-edge-label-wrapper"
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
         >
           <div
             className={cn(
-              "flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] shadow-soft ring-1 transition-all",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] leading-none ring-1 transition-all",
               edgeLabelClass[semanticState],
               isLoopEdge && "bg-warning/10 text-foreground ring-warning/30",
             )}
             data-testid="canvas-v2-semantic-edge-label"
           >
-            <Icon className="h-2.5 w-2.5" />
-            <span className="max-w-28 truncate font-mono">{label}</span>
+            <Icon className="h-2.5 w-2.5 shrink-0" />
+            <span className="max-w-28 truncate font-mono leading-tight">{label}</span>
           </div>
         </div>
       </EdgeLabelRenderer>

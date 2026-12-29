@@ -15,7 +15,6 @@ import { Chip, Icon, SearchInput } from "../../../components/primitives";
 import { Button } from "@repo/ui/button";
 import { cn } from "@repo/ui/lib/utils";
 import { JOB_STATUS_FILTERS, useJobsPageStore, type JobStatusFilter } from "../_store";
-import { JobDetailDrawer } from "../JobDetailDrawer";
 import { JobsCalendar } from "../JobsCalendar";
 import { JobsTable } from "../JobsTable";
 import { jobStateFilter } from "../jobState";
@@ -45,7 +44,21 @@ export const JobsPageContent = () => {
     dataProviderName: "execution",
     resource: "job-summaries",
     pagination: { mode: "off" },
-    queryOptions: { retry: false, refetchInterval: 1500 },
+    queryOptions: {
+      retry: false,
+      refetchOnWindowFocus: false,
+      refetchInterval: (query) => {
+        if (query.state.status === "error") return false;
+        const rows = query.state.data?.data ?? [];
+        const hasActiveJob = rows.some((job) => {
+          const category = jobStateFilter[job.state];
+
+          return category === "Running" || category === "Waiting";
+        });
+
+        return hasActiveJob ? 1500 : 5000;
+      },
+    },
   });
   const { result: routinesResult, query: routinesQuery } = useList<Routine>({
     resource: ResourceName.routines,
@@ -67,7 +80,6 @@ export const JobsPageContent = () => {
   const handleSearchClearButtonClick = useStore(store, (s) => s.handleSearchClearButtonClick);
   const handleStatusFilterButtonClick = useStore(store, (s) => s.handleStatusFilterButtonClick);
   const [view, setView] = useState<JobsView>("list");
-  const [detailJob, setDetailJob] = useState<ExecutionJobSummary | null>(null);
   const [scheduling, setScheduling] = useState<SchedulingState>(null);
 
   const filterCounts: Record<JobStatusFilter, number> = {
@@ -92,7 +104,7 @@ export const JobsPageContent = () => {
   });
 
   const handleOpenJob = (job: ExecutionJobSummary) => {
-    setDetailJob(job);
+    void navigate({ to: "/pipelines/jobs/$jobId", params: { jobId: job.id } });
   };
   const handleJobsChanged = () => {
     void jobsQuery?.refetch?.();
@@ -108,7 +120,6 @@ export const JobsPageContent = () => {
       routine,
     });
   };
-  const handleDetailClose = () => setDetailJob(null);
   const handlePickerClose = () => setScheduling(null);
   const handlePipelinePick = (pipeline: PipelineData) => {
     setScheduling({
@@ -122,7 +133,7 @@ export const JobsPageContent = () => {
     void routinesQuery?.refetch?.();
   };
 
-  if (jobsQuery?.isLoading) {
+  if (jobsQuery?.isLoading && !jobsQuery?.isError && jobs.length === 0) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
@@ -217,25 +228,41 @@ export const JobsPageContent = () => {
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-px sm:px-7">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-px sm:px-7">
         {jobsQuery.isError ? (
           <div
-            className="space-y-3 rounded-lg border border-destructive/30 p-4 text-sm"
+            className="flex min-h-[280px] flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/[0.04] px-6 py-12 text-center text-sm"
             role="alert"
           >
-            <p>{jobsQuery.error?.message ?? t("executionUi.couldNotLoadJobs")}</p>
+            <p className="max-w-md text-destructive">
+              {jobsQuery.error?.message ?? t("executionUi.couldNotLoadJobs")}
+            </p>
             <Button size="sm" variant="outline" onClick={handleJobsChanged}>
               {t("executionUi.reload")}
             </Button>
           </div>
         ) : view === "list" ? (
           filtered.length === 0 ? (
-            <div className="grid place-items-center rounded-2xl bg-surface-2/50 py-16 text-center text-muted-foreground">
-              <ListChecks className="h-8 w-8 text-muted-foreground/30" />
-              <p className="mt-2 text-[13px] font-medium text-foreground">
+            <div className="canvas-grid flex min-h-[340px] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong/75 px-6 py-12 text-center">
+              <div className="flex size-13 items-center justify-center rounded-2xl border border-border bg-surface text-foreground/75">
+                <ListChecks className="h-5 w-5" />
+              </div>
+              <p className="mt-4 text-[15px] font-semibold tracking-[-0.015em] text-foreground">
                 {jobs.length === 0 ? t("jobs.emptyTitle") : t("jobs.noMatchTitle")}
               </p>
-              <p className="mt-0.5 text-[11.5px] text-muted-foreground">{t("jobs.emptyBody")}</p>
+              <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-pretty text-muted-foreground">
+                {t("jobs.emptyBody")}
+              </p>
+              {jobs.length === 0 ? (
+                <Button
+                  className="mt-5 h-9 gap-1.5 rounded-xl px-4 shadow-soft"
+                  size="sm"
+                  onClick={handleNewRunClick}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {t("jobs.newRun")}
+                </Button>
+              ) : null}
             </div>
           ) : (
             <JobsTable jobs={filtered} onChanged={handleJobsChanged} onOpen={handleOpenJob} />
@@ -251,13 +278,6 @@ export const JobsPageContent = () => {
         )}
       </div>
 
-      {detailJob ? (
-        <JobDetailDrawer
-          job={detailJob}
-          onChanged={handleJobsChanged}
-          onClose={handleDetailClose}
-        />
-      ) : null}
       {scheduling === "pick" ? (
         <PipelinePickerDialog
           pipelines={pipelines}

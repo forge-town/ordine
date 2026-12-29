@@ -1,3 +1,6 @@
+import { readFile, stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 import { ResultAsync } from "neverthrow";
 import { z } from "zod/v4";
 import {
@@ -23,6 +26,91 @@ import {
 import { type createExecutionGateway, ExecutionGatewayError } from "./createExecutionGateway";
 import { contentIdentity, createSubmissionRecovery } from "./submissionRecovery";
 import type { PublishExecutionConfiguration } from "./createExecutionConfigurationPublisher";
+import {
+  CanvasCompilationError,
+  normalizeAuthoringCanvas,
+  type AuthoringSkillSummary,
+  type LoadedSkillDocument,
+} from "./normalizeAuthoringCanvas";
+
+const MAX_SKILL_DOC_BYTES = 128 * 1024;
+
+const readSkillFile = async (filePath: string): Promise<LoadedSkillDocument | null> => {
+  const info = await ResultAsync.fromPromise(stat(filePath), () => null);
+  if (info.isErr() || !info.value?.isFile() || info.value.size > MAX_SKILL_DOC_BYTES) {
+    return null;
+  }
+  const content = await ResultAsync.fromPromise(readFile(filePath, "utf8"), () => null);
+  if (content.isErr() || !content.value?.trim()) return null;
+
+  return {
+    content: content.value,
+    filePath,
+    directory: dirname(filePath),
+  };
+};
+
+const loadSkillDocuments = async (
+  operations: readonly Operation[],
+  skills: readonly AuthoringSkillSummary[],
+): Promise<Map<string, LoadedSkillDocument>> => {
+  const referencedSkillIds = new Set(
+    operations.flatMap((operation) =>
+      operation.config.executor?.type === "agent" &&
+      operation.config.executor.agentMode === "skill" &&
+      operation.config.executor.skillId
+        ? [operation.config.executor.skillId]
+        : [],
+    ),
+  );
+  const documents = new Map<string, LoadedSkillDocument>();
+  if (referencedSkillIds.size === 0) return documents;
+
+  const hostRoots = [
+    join(homedir(), ".codex", "skills"),
+    join(homedir(), ".agents", "skills"),
+    join(homedir(), ".claude", "skills"),
+  ];
+
+  for (const skillId of referencedSkillIds) {
+    const skill = skills.find((entry) => entry.id === skillId || entry.name === skillId);
+    const candidateFiles: string[] = [];
+
+    for (const source of skill?.sources ?? []) {
+      const trimmed = source.path.trim();
+      if (!trimmed) continue;
+      if (trimmed.toLowerCase().endsWith(".md")) {
+        candidateFiles.push(trimmed);
+      } else {
+        candidateFiles.push(join(trimmed, "SKILL.md"));
+      }
+    }
+
+    const nameCandidates = [
+      ...new Set([skill?.name, skill?.id, skillId].filter(Boolean)),
+    ] as string[];
+    for (const name of nameCandidates) {
+      if (name.includes("/") || name.includes("\\") || name.includes("..")) continue;
+      for (const root of hostRoots) {
+        candidateFiles.push(join(root, name, "SKILL.md"));
+      }
+    }
+
+    for (const filePath of candidateFiles) {
+      const loaded = await readSkillFile(filePath);
+      if (loaded) {
+        documents.set(skillId, loaded);
+        if (skill) {
+          documents.set(skill.id, loaded);
+          documents.set(skill.name, loaded);
+        }
+        break;
+      }
+    }
+  }
+
+  return documents;
+};
 
 type Gateway = ReturnType<typeof createExecutionGateway>;
 const unwrap = <T>(result: { isErr: () => boolean; error?: Error; value?: T }): T => {
@@ -47,6 +135,8 @@ export const createCanvasExecutionPublisher = (options: {
   gateway: Gateway;
   readPipeline: (id: string) => Promise<unknown>;
   readOperations: () => Promise<unknown>;
+  readSkills?: () => Promise<unknown>;
+  normalizeAuthoringCanvas?: boolean;
   publishConfiguration?: PublishExecutionConfiguration;
 }) => {
   const publish = async (rawInput: {
@@ -56,9 +146,10 @@ export const createCanvasExecutionPublisher = (options: {
     executionOverrides?: ExecutionOverrides;
   }) => {
     const input = PublishInputSchema.parse(rawInput);
-    const [rawPipeline, rawOperations, currentResult, headsResult] = await Promise.all([
+    const [rawPipeline, rawOperations, rawSkills, currentResult, headsResult] = await Promise.all([
       options.readPipeline(input.pipelineId),
       options.readOperations(),
+      options.readSkills ? options.readSkills() : Promise.resolve([]),
       options.gateway.getPipeline(input.pipelineId),
       options.gateway.listOperations(),
     ]);
@@ -73,7 +164,7 @@ export const createCanvasExecutionPublisher = (options: {
     const referenced = rawOperations.filter(
       (record) => record && typeof record === "object" && referencedIds.has(record.id),
     );
-    const operations = referenced.map((operation) => {
+    const rawNormalizedOperations = referenced.map((operation) => {
       const { sourceSkillId, description, ...fields } = operation as Record<string, unknown>;
       const normalized = {
         ...fields,
@@ -83,6 +174,45 @@ export const createCanvasExecutionPublisher = (options: {
 
       return { ...OperationSchema.parse(normalized), ...(normalized as Operation) };
     });
+    const skills: AuthoringSkillSummary[] = Array.isArray(rawSkills)
+      ? rawSkills.flatMap((entry) => {
+          if (!entry || typeof entry !== "object") return [];
+          const record = entry as Record<string, unknown>;
+          if (typeof record.id !== "string" || typeof record.name !== "string") return [];
+          const rawSources = Array.isArray(record.sources)
+            ? record.sources.flatMap((source) =>
+                source &&
+                typeof source === "object" &&
+                typeof (source as { path?: unknown }).path === "string"
+                  ? [{ path: (source as { path: string }).path }]
+                  : [],
+              )
+            : [];
+
+          return [
+            {
+              id: record.id,
+              name: record.name,
+              ...(typeof record.label === "string" ? { label: record.label } : {}),
+              ...(typeof record.description === "string"
+                ? { description: record.description }
+                : {}),
+              ...(rawSources.length > 0 ? { sources: rawSources } : {}),
+            },
+          ];
+        })
+      : [];
+    const skillDocuments = options.normalizeAuthoringCanvas
+      ? await loadSkillDocuments(rawNormalizedOperations, skills)
+      : undefined;
+    const { pipeline: effectivePipeline, operations } = options.normalizeAuthoringCanvas
+      ? normalizeAuthoringCanvas({
+          pipeline: { ...pipeline, timeoutMs: null },
+          operations: rawNormalizedOperations,
+          skills,
+          skillDocuments,
+        })
+      : { pipeline: { ...pipeline, timeoutMs: null }, operations: rawNormalizedOperations };
     const executionOverrides = ExecutionOverridesSchema.parse({
       ...(pipeline.timeoutMs === null ? {} : { activeRunTimeoutMs: pipeline.timeoutMs }),
       ...input.executionOverrides,
@@ -100,7 +230,7 @@ export const createCanvasExecutionPublisher = (options: {
     const expectedRevision = input.expectedRevision ?? current?.revision ?? 0;
     if (expectedRevision !== (current?.revision ?? 0))
       throw new Error("已发布流程发生变化，请重新载入后再提交。");
-    const operationIds = getCanvasExecutionOperationIds(pipeline);
+    const operationIds = getCanvasExecutionOperationIds(effectivePipeline);
     const bindings = Object.fromEntries(
       operationIds.map((id) => {
         const head = heads.find((operation) => operation.id === id);
@@ -113,12 +243,12 @@ export const createCanvasExecutionPublisher = (options: {
     );
     // Authoring timeout is a run preference, not an executable graph property.
     const converted = compileCanvasExecution({
-      pipeline: { ...pipeline, timeoutMs: null },
+      pipeline: effectivePipeline,
       operations,
       operationRevisions: bindings,
     });
     if (!converted.success)
-      throw new Error(
+      throw new CanvasCompilationError(
         converted.diagnostics
           .map(
             (item) =>
@@ -171,7 +301,7 @@ export const createCanvasExecutionPublisher = (options: {
         })),
       },
     });
-    const inputs = getCanvasExecutionInputs(pipeline);
+    const inputs = getCanvasExecutionInputs(effectivePipeline);
     if (
       current &&
       contentIdentity(PipelineDefinitionContentSchema.strip().parse(current)) ===

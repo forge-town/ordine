@@ -78,8 +78,13 @@ describe("CompoundNode", () => {
     const { container } = render(<CompoundNode data={data} id="compound-1" />);
     const root = screen.getByTestId("canvas-v2-node-shell-root");
 
-    expect(root).toHaveClass("size-full", "min-h-30", "min-w-50", "bg-surface/80");
-    expect(root).toHaveClass("shadow-soft", "ring-1", "ring-border");
+    expect(root).toHaveClass(
+      "size-full",
+      "min-h-[220px]",
+      "min-w-[320px]",
+      "border-dashed",
+      "bg-surface-2/35",
+    );
     expect(screen.getByDisplayValue("Review Group")).toBeInTheDocument();
     expect(screen.getByText("2 nodes")).toBeInTheDocument();
     expect(screen.getByTestId("target-handle")).toHaveClass(
@@ -102,7 +107,7 @@ describe("CompoundNode", () => {
     const { rerender } = render(<CompoundNode selected data={data} id="compound-1" />);
     const root = screen.getByTestId("canvas-v2-node-shell-root");
 
-    expect(root).toHaveClass("shadow-float", "ring-2", "ring-foreground/40");
+    expect(root).toHaveClass("border-solid", "border-foreground/45");
     fireEvent.change(screen.getByRole("textbox", { name: "Node label" }), {
       target: { value: "Updated Group" },
     });
@@ -110,6 +115,18 @@ describe("CompoundNode", () => {
 
     mocks.hoveredCompoundId = "compound-1";
     rerender(<CompoundNode data={data} id="compound-1" />);
-    expect(root).toHaveClass("shadow-float", "ring-2", "ring-foreground/30");
+    expect(root).toHaveClass("border-primary/65", "ring-2", "ring-primary/15");
+  });
+
+  it("hides connection ports and shows a drop hint when empty", () => {
+    render(<CompoundNode data={{ ...data, childNodeIds: [] }} id="compound-empty" />);
+
+    expect(screen.queryByTestId("target-handle")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("source-handle")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Drag nodes into this group|拖入节点到此编组|canvas\.compoundNode\.dropHint/,
+      ),
+    ).toBeInTheDocument();
   });
 });

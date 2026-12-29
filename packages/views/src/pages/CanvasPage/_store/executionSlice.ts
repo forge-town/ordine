@@ -19,6 +19,7 @@ import {
   uncertainSubmission,
   type SubmissionState,
 } from "../../../execution/submission";
+import { activeWorkspaceId } from "../../../hooks/useWorkspace";
 import {
   getCanvasDataProvider,
   getCanvasExecutionDataProvider,
@@ -167,8 +168,8 @@ export const createCanvasExecutionSlice = (
       pending(state.executionSubmission, state.executionJob)
     )
       return;
-    if (!state.pipelineId) {
-      set({ executionError: "请先保存 Pipeline。", isConsoleOpen: true });
+    if (!state.pipelineId && state.nodes.length === 0) {
+      set({ executionError: "请先在画布中添加节点后再运行。", isConsoleOpen: true });
 
       return;
     }
@@ -184,19 +185,53 @@ export const createCanvasExecutionSlice = (
       isConsoleCollapsed: false,
       executionSubmission: idleSubmission(),
     });
+    const resolvedState = { pipelineId: state.pipelineId };
     const result = await ResultAsync.fromPromise(
       Promise.resolve().then(async () => {
         const provider = getCanvasDataProvider();
-        await provider.update({
-          resource: ResourceName.pipelines,
-          id: state.pipelineId!,
-          variables: {
-            name: state.pipelineName,
-            sharedContext: state.pipelineSharedContext,
-            nodes: state.nodes,
-            edges: state.edges,
-          },
-        });
+        const activePipelineId = await (async () => {
+          if (resolvedState.pipelineId) {
+            await provider.update({
+              resource: ResourceName.pipelines,
+              id: resolvedState.pipelineId,
+              variables: {
+                name: state.pipelineName,
+                sharedContext: state.pipelineSharedContext,
+                nodes: state.nodes,
+                edges: state.edges,
+              },
+            });
+
+            return resolvedState.pipelineId;
+          }
+
+          const newId = crypto.randomUUID();
+          const created = await provider.create({
+            resource: ResourceName.pipelines,
+            variables: {
+              workspaceId: activeWorkspaceId(),
+              id: newId,
+              name: state.pipelineName || "未命名流水线",
+              description: "",
+              sharedContext: state.pipelineSharedContext,
+              tags: [],
+              timeoutMs: null,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+              nodes: state.nodes,
+              edges: state.edges,
+            },
+          });
+          const createdId =
+            typeof (created.data as { id?: unknown } | undefined)?.id === "string"
+              ? (created.data as { id: string }).id
+              : newId;
+          resolvedState.pipelineId = createdId;
+          get().handlePipelineIdChange(createdId);
+
+          return createdId;
+        })();
+
         const executionOverrides = ExecutionOverridesSchema.parse(
           Object.fromEntries(
             Object.entries({
@@ -215,7 +250,7 @@ export const createCanvasExecutionSlice = (
         const publication = await provider.custom({
           url: "execution/publish-canvas",
           method: "post",
-          payload: { pipelineId: state.pipelineId, executionOverrides },
+          payload: { pipelineId: activePipelineId, executionOverrides },
         });
         const published = PublishedCanvasSchema.parse(publication.data);
         const request = RunRequestInputSchema.parse({
@@ -227,7 +262,7 @@ export const createCanvasExecutionSlice = (
           inputs: published.inputs,
         });
         const submission = beginSubmission(idleSubmission(), request);
-        const stored = persist(state.pipelineId!, submission);
+        const stored = persist(activePipelineId, submission);
         if (stored.isErr()) throw stored.error;
         set({ executionSubmission: submission });
         const response = await getCanvasExecutionDataProvider().create({
@@ -248,7 +283,7 @@ export const createCanvasExecutionSlice = (
         : current.executionSubmission.phase === "submitting"
           ? uncertainSubmission(current.executionSubmission, result.error.message)
           : current.executionSubmission;
-      if (state.pipelineId) persist(state.pipelineId, submission);
+      if (resolvedState.pipelineId) persist(resolvedState.pipelineId, submission);
       set({
         executionSubmission: submission,
         executionError: result.error.message,

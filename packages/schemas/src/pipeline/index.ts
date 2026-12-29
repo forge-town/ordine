@@ -1,4 +1,5 @@
 export * from "./PipelineSchema";
+export * from "./PipelineAppConfigSchema";
 export * from "./PipelineStatusSchema";
 export * from "./PipelineGraphSnapshotSchema";
 export * from "./PipelineOperationReferenceDiagnosticSchema";

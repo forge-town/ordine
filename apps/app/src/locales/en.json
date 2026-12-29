@@ -52,6 +52,7 @@
     "signingIn": "Signing in...",
     "creatingAccount": "Creating account...",
     "continueWith": "Or continue with",
+    "or": "or",
     "email": "Email",
     "password": "Password",
     "name": "Name",
@@ -195,7 +196,10 @@
     "scanFailed": "Scan failed. Make sure the app is running in local mode, then retry.",
     "empty": "No local agents detected",
     "emptyHint": "Re-scan this machine to sync available agent runtimes.",
-    "detected": "{{count}} of {{total}} supported Local Agents are synced."
+    "detected": "{{count}} of {{total}} supported Local Agents are synced.",
+    "detectedGroup": "On this machine",
+    "notDetectedGroup": "Not detected",
+    "noneDetectedOnMachine": "No agent runtimes detected on this machine yet. Install a CLI and click Re-scan."
   },
   "agentExecutionPicker": {
     "label": "Choose local agent and model",
@@ -216,7 +220,7 @@
     "detected": "Detected",
     "notLaunchable": "Not launchable",
     "experimental": "Experimental",
-    "controlModeUnsupported": "Control mode not accepted",
+    "controlModeUnsupported": "Not supported in Agent chat",
     "nativeSandbox": "Codex uses its native sandbox. Workspace write and network access are enforced by the CLI.",
     "bestEffortPolicy": "Workspace and network restrictions are enforced as CLI policy and are best-effort isolation.",
     "openSettings": "Open runtime settings"
@@ -1113,6 +1117,7 @@
       "operationNode": "Operation",
       "outputEndpoint": "Output",
       "noOperationsForType": "No operations accept this type",
+      "createOperation": "New operation",
       "newNode": "New Node",
       "group": "Group",
       "newCompoundNode": "New compound node",
@@ -1173,7 +1178,22 @@
       }
     },
     "compoundNode": {
-      "childCount": "{{count}} nodes"
+      "childCount": "{{count}} nodes",
+      "dropHint": "Drag nodes into this group"
+    },
+    "starterOperations": {
+      "aiProcess": {
+        "name": "AI Task",
+        "description": "Process inputs with an AI agent prompt"
+      },
+      "codeReview": {
+        "name": "Code Review",
+        "description": "Review code for correctness, security, and maintainability"
+      },
+      "summarize": {
+        "name": "Summarize",
+        "description": "Distill key points and actionable summary"
+      }
     },
     "llmContent": {
       "title": "{{label}} - Thought content",

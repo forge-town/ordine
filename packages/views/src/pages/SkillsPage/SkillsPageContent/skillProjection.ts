@@ -23,7 +23,6 @@ export const IO_BY_CATEGORY: Record<string, string> = {
   "code-quality": "repo -> review report",
 };
 export const SOURCE_TONES: Record<string, SkillCardItem["sourceTone"]> = {
-  "Built-in": "neutral",
   "Claude Code": "orange",
   Codex: "blue",
   Custom: "green",
@@ -41,12 +40,10 @@ export const getSkillSource = (skill: Skill): SkillSourceFilter => {
   if (includesAny(tokens, ["codex"])) return "Codex";
   if (includesAny(tokens, ["hermes"])) return "Hermes";
   if (skill.category === "imported" || tokens.includes("imported")) return "Imported";
-  if (skill.category === "custom" || tokens.includes("custom")) return "Custom";
 
-  return "Built-in";
+  return "Custom";
 };
 export const getSourceCaption = (source: SkillSourceFilter) => {
-  if (source === "Built-in") return "seeded in Ordine";
   if (source === "Custom") return "created locally";
   if (source === "All") return "available everywhere";
 

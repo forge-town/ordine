@@ -34,6 +34,7 @@ import { ResourceName } from "../../../constants";
 import type { Operation, BuiltinNodeType } from "@repo/schemas";
 import { getAllowedConnections } from "../utils/getAllowedConnections";
 import { getNodeTypeLabel, getNodeTypeShortLabel } from "../utils/nodeTypeMeta";
+import { buildStarterOperation, STARTER_OPERATION_TEMPLATES } from "../utils/starterOperations";
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   operation: Zap,
@@ -53,7 +54,11 @@ export const NodeContextMenu = () => {
     filters: useWorkspaceFilters(),
     resource: ResourceName.operations,
   });
-  const operations = operationsResult.data;
+  const persistedOperations = operationsResult.data;
+  const operations =
+    persistedOperations.length > 0
+      ? persistedOperations
+      : STARTER_OPERATION_TEMPLATES.map((template) => buildStarterOperation(template, t));
   const store = useCanvasPageStore();
   const nodeContextMenu = useStore(store, (s) => s.nodeContextMenu);
   const nodes = useStore(store, (s) => s.nodes);
@@ -134,7 +139,7 @@ export const NodeContextMenu = () => {
       <ContextMenuContent
         align="start"
         anchor={virtualAnchor}
-        className="w-56 rounded-2xl border border-border bg-surface p-2 shadow-float ring-1 ring-border"
+        className="w-56 rounded-xl border border-border bg-surface p-2"
         positionMethod="fixed"
         side="bottom"
         sideOffset={0}
@@ -157,7 +162,7 @@ export const NodeContextMenu = () => {
             </span>
             {t("canvas.contextMenu.actions")}
           </ContextMenuSubTrigger>
-          <ContextMenuSubContent className="min-w-52 rounded-2xl border border-border bg-surface p-2 shadow-float ring-1 ring-border">
+          <ContextMenuSubContent className="min-w-52 rounded-xl border border-border bg-surface p-2">
             <ContextMenuGroup>
               <ContextMenuLabel className="px-2 py-1 text-[9.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
                 {t("canvas.contextMenu.connectNewNode")}
