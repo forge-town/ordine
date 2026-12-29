@@ -3,7 +3,7 @@ import { cn } from "@repo/ui/lib/utils";
 import type { NodeRunStatus } from "@repo/schemas";
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { NodeTheme } from "./nodeCardTheme";
+import { themeMap, type NodeTheme } from "./nodeCardTheme";
 
 export interface NodeCardFrameProps {
   selected?: boolean;
@@ -26,6 +26,7 @@ const handleMouseDown = (e: React.MouseEvent) => e.stopPropagation();
 export const NodeCardFrame = memo(
   ({
     selected,
+    theme,
     icon: Icon,
     label,
     detail,
@@ -38,6 +39,7 @@ export const NodeCardFrame = memo(
     runStatus,
     dimmed,
   }: NodeCardFrameProps) => {
+    const themeStyles = themeMap[theme];
     const { t: translate } = useTranslation();
     const normalizedStatus = runStatus ?? "idle";
     const statusLabel = translate(`workspace.canvas.nodes.status.${normalizedStatus}`, {
@@ -60,20 +62,29 @@ export const NodeCardFrame = memo(
     return (
       <div
         className={cn(
-          "relative overflow-hidden rounded-xl bg-surface shadow-soft ring-1 ring-border transition-all duration-150",
-          selected && "shadow-float ring-2 ring-foreground/40",
-          !selected && "hover:shadow-float hover:ring-border-strong",
+          "relative overflow-hidden rounded-xl bg-surface ring-1 ring-border transition-colors duration-150",
+          selected && "ring-2 ring-foreground/45",
+          !selected && "hover:ring-border-strong",
           dimmed && "opacity-45",
         )}
         data-slot="card"
         data-testid="canvas-v2-node-card"
       >
         <div
-          className="flex items-center gap-2 border-b border-border/70 px-2.5 py-2"
+          className={cn(
+            "flex items-center gap-2.5 px-3 py-2.5",
+            hasBody && "border-b border-border/70",
+          )}
           data-slot="card-header"
         >
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-2">
-            <Icon className="h-3.5 w-3.5 text-foreground/80" />
+          <div
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-lg",
+              themeStyles.iconBg,
+              themeStyles.iconColor,
+            )}
+          >
+            <Icon className="size-3.5" />
           </div>
           <div className="min-w-0 flex-1">
             {handleChange ? (

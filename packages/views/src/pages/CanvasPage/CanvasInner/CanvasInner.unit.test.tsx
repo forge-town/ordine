@@ -109,7 +109,7 @@ const SelectedNodeSetup = ({ children }: React.PropsWithChildren) => {
   const initializedRef = useRef(false);
   if (!initializedRef.current) {
     initializedRef.current = true;
-    store.setState({ selectedNodeId: existingNode.id, sidebarPanel: "properties" });
+    store.setState({ selectedNodeId: existingNode.id, isPropertiesPanelOpen: true });
   }
 
   return children;
@@ -189,14 +189,14 @@ describe("CanvasInner", () => {
     expect(screen.queryByTestId("canvas-status-bar")).not.toBeInTheDocument();
   });
 
-  it("renders selected node properties as an Alan modal inside main", () => {
+  it("renders node properties as a right-docked inspector inside main while keeping components open", () => {
     render(<CanvasInner />, { wrapper: wrapperWithSelectedNode });
 
-    const modal = screen.getByTestId("canvas-v2-node-config");
+    const drawer = screen.getByTestId("canvas-v2-node-config");
 
-    expect(modal).toHaveClass("absolute", "inset-0", "z-40", "grid", "place-items-center", "p-6");
-    expect(screen.getByTestId("canvas-properties-panel")).toHaveClass("w-[440px]");
-    expect(modal.parentElement?.tagName).toBe("MAIN");
+    expect(drawer).toHaveClass("absolute", "inset-y-0", "right-0", "z-30", "w-[340px]");
+    expect(drawer.parentElement?.tagName).toBe("MAIN");
+    expect(screen.getByTestId("canvas-component-panel")).toBeInTheDocument();
     expect(screen.queryByTestId("canvas-work-panel")).not.toBeInTheDocument();
     expect(screen.queryByTestId("canvas-work-panel-resizer")).not.toBeInTheDocument();
   });
@@ -224,30 +224,19 @@ describe("CanvasInner", () => {
     const region = screen.getByTestId("canvas-agent-panel-region");
     const shell = screen.getByTestId("canvas-agent-panel-shell");
 
-    expect(shell).toHaveStyle({ width: "344px" });
+    expect(shell).toHaveStyle({ width: "300px" });
     expect(shell).toHaveClass(
       "h-full",
       "w-full",
       "overflow-hidden",
-      "rounded-2xl",
-      "border",
-      "border-border-strong",
+      "border-l",
+      "border-border",
       "bg-surface",
-      "shadow-raised",
-      "max-[480px]:!w-full",
+      "max-[767px]:!w-full",
     );
-    expect(regionWrapper).toHaveClass(
-      "max-[480px]:!w-full",
-      "min-[1181px]:h-full",
-      "min-[1181px]:shrink-0",
-    );
-    expect(resizeGutter).toHaveClass("w-px", "min-[1181px]:h-full", "min-[1181px]:w-1.5");
-    expect(region).toHaveClass(
-      "max-[480px]:flex-1",
-      "min-[1181px]:h-full",
-      "min-[1181px]:shrink-0",
-      "min-[1181px]:p-3",
-    );
+    expect(regionWrapper).toHaveClass("min-[768px]:h-full", "min-[768px]:shrink-0");
+    expect(resizeGutter).toHaveClass("w-px", "min-[768px]:h-full");
+    expect(region).toHaveClass("flex-1", "min-[768px]:h-full", "min-[768px]:shrink-0");
     expect(region).not.toHaveClass("bg-surface", "border", "shadow-raised", "rounded-2xl");
     expect(shell.parentElement).toBe(region);
     expect(resizeGutter.nextElementSibling).toBe(region);
@@ -256,22 +245,23 @@ describe("CanvasInner", () => {
     expect(screen.getByTestId("canvas-agent-panel")).toBeInTheDocument();
   });
 
-  it("keeps the component library floating when the AgentPanel opens", async () => {
+  it("keeps the component library docked when the AgentPanel opens", async () => {
     const user = userEvent.setup();
     render(<CanvasInner />, { wrapper });
     await user.click(screen.getByTestId("canvas-v2-agent-reopen"));
 
     expect(screen.getByTestId("canvas-agent-panel-region-wrapper")).toHaveClass(
       "absolute",
-      "top-16",
-      "min-[1181px]:static",
+      "inset-y-0",
+      "min-[768px]:static",
     );
     expect(screen.getByTestId("canvas-component-panel-root")).toHaveClass(
-      "absolute",
-      "left-3",
-      "top-16",
-      "z-10",
-      "max-[1180px]:hidden",
+      "h-full",
+      "w-[232px]",
+      "shrink-0",
+      "border-r",
+      "border-border",
+      "bg-surface",
     );
   });
 
@@ -285,7 +275,7 @@ describe("CanvasInner", () => {
 
     fireEvent.pointerDown(resizeHandle, { clientX: 900 });
     fireEvent.pointerMove(globalWindow, { clientX: 820 });
-    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "424px" });
+    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "380px" });
 
     fireEvent.pointerMove(globalWindow, { clientX: 1100 });
     expect(screen.queryByTestId("canvas-agent-panel-shell")).not.toBeInTheDocument();
@@ -324,15 +314,15 @@ describe("CanvasInner", () => {
 
     const resizeHandle = screen.getByTestId("resize-handle-right");
     expect(resizeHandle).toHaveAttribute("tabindex", "0");
-    expect(resizeHandle).toHaveAttribute("aria-valuemin", "300");
-    expect(resizeHandle).toHaveAttribute("aria-valuemax", "520");
-    expect(resizeHandle).toHaveAttribute("aria-valuenow", "344");
+    expect(resizeHandle).toHaveAttribute("aria-valuemin", "260");
+    expect(resizeHandle).toHaveAttribute("aria-valuemax", "440");
+    expect(resizeHandle).toHaveAttribute("aria-valuenow", "300");
 
     fireEvent.keyDown(resizeHandle, { key: "ArrowLeft" });
-    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "352px" });
+    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "308px" });
 
     fireEvent.keyDown(resizeHandle, { key: "ArrowRight" });
-    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "344px" });
+    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "300px" });
   });
 
   it("cleans up AgentPanel dragging after pointer cancellation", async () => {
@@ -349,7 +339,7 @@ describe("CanvasInner", () => {
     expect(document.body.style.userSelect).toBe("");
 
     fireEvent.pointerMove(globalThis.window, { clientX: 820 });
-    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "344px" });
+    expect(screen.getByTestId("canvas-agent-panel-shell")).toHaveStyle({ width: "300px" });
   });
 
   it("does not duplicate the Agent action in the canvas toolbar", async () => {
@@ -375,17 +365,17 @@ describe("CanvasInner", () => {
     expect(screen.getByText("Conversations")).toBeInTheDocument();
   });
 
-  it("shows the canvas empty state when there are no nodes", () => {
+  it("keeps an empty canvas clean without blocking quick-start overlays", () => {
     render(<CanvasInner />, { wrapper });
 
-    expect(
-      screen.getByRole("heading", { name: /Start with a node|从一个节点开始/ }),
-    ).toBeInTheDocument();
+    expect(screen.queryByTestId("canvas-v2-empty-state")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Start with a node|从一个节点开始/)).not.toBeInTheDocument();
   });
 
-  it("hides the canvas empty state after nodes exist", () => {
+  it("renders nodes cleanly on the canvas", () => {
     render(<CanvasInner />, { wrapper: wrapperWithNode });
 
-    expect(screen.queryByText(/Start with a node|从一个节点开始/)).not.toBeInTheDocument();
+    expect(screen.getByTestId("canvas-flow-viewport")).toBeInTheDocument();
+    expect(screen.queryByTestId("canvas-v2-empty-state")).not.toBeInTheDocument();
   });
 });

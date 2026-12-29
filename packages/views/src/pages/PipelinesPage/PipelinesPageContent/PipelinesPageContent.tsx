@@ -1,17 +1,31 @@
 import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { GitBranch, Plus, Layers } from "lucide-react";
+import { GitBranch, Layers, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ResultAsync } from "neverthrow";
 import { Button } from "@repo/ui/button";
-import { useCreate, useList } from "@refinedev/core";
-import type { ExecutionJobSummary, PipelineAsset, PipelineData, Routine } from "@repo/schemas";
+import { useCreate, useCustomMutation, useList } from "@refinedev/core";
+import {
+  ExecutionOverridesSchema,
+  ExecutionPortValuesSchema,
+  PipelineDefinitionSchema,
+  RunRequestInputSchema,
+  RunRequestReceiptSchema,
+  type ExecutionJobSummary,
+  type PipelineAsset,
+  type PipelineData,
+  type Routine,
+  type RunRequestReceipt,
+} from "@repo/schemas";
 import { useStore } from "zustand";
 import { ResourceName } from "../../../constants";
 import { PageLoadingState } from "../../../components/PageLoadingState";
 import { PageHeader } from "../../../components/PageHeader";
 import { ScheduleEditor } from "../../../components/ScheduleEditor";
 import { Chip, SearchInput } from "../../../components/primitives";
+import { useSelectableLocalRuntimes } from "../../CanvasPage/utils/useSelectableLocalRuntimes";
+import { toastStore } from "../../../store/toastStore";
 import { usePipelinesPageStore } from "../_store";
 import { PipelineCard } from "../PipelineCard";
 import { buildPipelineMetrics, filterPipelines } from "../pipelineMetrics";
@@ -34,7 +48,11 @@ export const PipelinesPageContent = () => {
     dataProviderName: "execution",
     resource: "job-summaries",
     pagination: { mode: "off" },
-    queryOptions: { retry: false, refetchInterval: 5000 },
+    queryOptions: {
+      retry: false,
+      refetchOnWindowFocus: false,
+      refetchInterval: (query) => (query.state.status === "error" ? false : 5000),
+    },
   });
   const { result: routinesResult, query: routinesQuery } = useList<Routine>({
     resource: ResourceName.routines,
@@ -51,7 +69,15 @@ export const PipelinesPageContent = () => {
   const handleFilterChange = useStore(store, (s) => s.handleFilterChange);
   const navigate = useNavigate();
   const { mutateAsync: createPipelineMutate } = useCreate();
+  const { mutateAsync: publishCanvasMutate } = useCustomMutation({
+    mutationOptions: { retry: false },
+  });
+  const { mutateAsync: createExecutionMutate } = useCreate<RunRequestReceipt>({
+    mutationOptions: { retry: false },
+  });
+  const selectableRuntimes = useSelectableLocalRuntimes();
   const [schedulePipelineId, setSchedulePipelineId] = useState<string | null>(null);
+  const [playingPipelineId, setPlayingPipelineId] = useState<string | null>(null);
   const metricsByPipeline = useMemo(
     () =>
       buildPipelineMetrics(
@@ -128,6 +154,98 @@ export const PipelinesPageContent = () => {
   };
 
   const handleCreateClick = () => void handleCreate();
+  const handlePlayPipeline = async (pipeline: PipelineData) => {
+    if (playingPipelineId) return;
+    setPlayingPipelineId(pipeline.id);
+
+    const needsFallbackRuntime = pipeline.nodes.some(
+      (node) =>
+        node.data.nodeType === "operation" && !node.data.executionOverrides?.runtimeConfigId,
+    );
+    const defaultRuntimeId = selectableRuntimes[0]?.id;
+    const executionOverrides =
+      needsFallbackRuntime && defaultRuntimeId ? { runtimeConfigId: defaultRuntimeId } : {};
+
+    const result = await ResultAsync.fromPromise(
+      (async () => {
+        const publishedResponse = await publishCanvasMutate({
+          url: "execution/publish-canvas",
+          method: "post",
+          values: { pipelineId: pipeline.id, executionOverrides },
+        });
+        const publishedPayload = publishedResponse.data as {
+          pipeline: unknown;
+          inputs?: unknown;
+          executionOverrides?: unknown;
+        };
+        const publishedPipeline = PipelineDefinitionSchema.parse(publishedPayload.pipeline);
+        const request = RunRequestInputSchema.parse({
+          apiVersion: 2,
+          requestId: crypto.randomUUID(),
+          pipelineId: publishedPipeline.id,
+          expectedRevision: publishedPipeline.revision,
+          inputs: ExecutionPortValuesSchema.parse(publishedPayload.inputs ?? {}),
+          executionOverrides: ExecutionOverridesSchema.parse(
+            publishedPayload.executionOverrides ?? {},
+          ),
+          deliveryRequirements: [],
+        });
+
+        const submission = await createExecutionMutate({
+          dataProviderName: "execution",
+          resource: "run-requests",
+          values: request,
+          successNotification: false,
+          errorNotification: false,
+        });
+        const initialReceipt = RunRequestReceiptSchema.parse(submission.data);
+
+        if (initialReceipt.state === "awaiting_approval") {
+          const approved = await createExecutionMutate({
+            dataProviderName: "execution",
+            resource: "approval-actions",
+            values: { approvalId: initialReceipt.approvalId, action: "approve" },
+            successNotification: false,
+            errorNotification: false,
+          });
+
+          return RunRequestReceiptSchema.parse(approved.data);
+        }
+
+        return initialReceipt;
+      })(),
+      (error) => (error instanceof Error ? error.message : "启动流水线失败"),
+    );
+
+    setPlayingPipelineId(null);
+
+    result.match(
+      (receipt) => {
+        toastStore.getState().addToast({
+          type: "success",
+          title: t("pipelines.runStarted", {
+            name: pipeline.name,
+            defaultValue: `已启动「${pipeline.name}」`,
+          }),
+        });
+        if (receipt.state === "accepted") {
+          void navigate({ to: "/pipelines/jobs/$jobId", params: { jobId: receipt.jobId } });
+        } else {
+          void navigate({ to: "/pipelines/jobs" });
+        }
+      },
+      (message) => {
+        toastStore.getState().addToast({
+          type: "error",
+          title: t("pipelines.runFailed", {
+            name: pipeline.name,
+            defaultValue: `无法运行「${pipeline.name}」`,
+          }),
+          description: message,
+        });
+      },
+    );
+  };
   const handleScheduleOpen = (pipelineId: string) => () => setSchedulePipelineId(pipelineId);
   const handleScheduleClose = () => setSchedulePipelineId(null);
   const scheduledPipeline = pipelines.find((pipeline) => pipeline.id === schedulePipelineId);
@@ -216,30 +334,45 @@ export const PipelinesPageContent = () => {
       </div>
 
       {/* Grid */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-px sm:px-7">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-px sm:px-7">
         {filtered.length === 0 ? (
-          <div className="grid place-items-center rounded-2xl bg-surface-2/50 py-16 text-center text-muted-foreground">
-            <Layers className="h-8 w-8 text-muted-foreground/30" />
-            <p className="mt-2 text-[13px] font-medium text-foreground">
+          <div className="canvas-grid flex min-h-[340px] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong/75 px-6 py-12 text-center">
+            <div className="flex size-13 items-center justify-center rounded-2xl border border-border bg-surface text-foreground/75">
+              <Layers className="h-5 w-5" />
+            </div>
+            <p className="mt-4 text-[15px] font-semibold tracking-[-0.015em] text-foreground">
               {pipelines.length === 0 ? t("pipelines.noPipelines") : t("common.noResults")}
             </p>
-            <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+            <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-pretty text-muted-foreground">
               {t("pipelines.emptyDescription")}
             </p>
+            {pipelines.length === 0 ? (
+              <Button
+                className="mt-5 h-9 gap-1.5 rounded-xl px-4 shadow-soft"
+                size="sm"
+                onClick={handleCreateClick}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t("pipelines.createNew")}
+              </Button>
+            ) : null}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
             {filtered.map((p) => {
               const handlePipelineSchedule =
                 routinesQuery?.isLoading || routinesQuery?.isError
                   ? undefined
                   : handleScheduleOpen(p.id);
+              const handlePipelinePlay = () => void handlePlayPipeline(p);
 
               return (
                 <PipelineCard
                   key={p.id}
+                  isPlaying={playingPipelineId === p.id}
                   metrics={metricsByPipeline.get(p.id)!}
                   pipeline={p}
+                  onPlay={handlePipelinePlay}
                   onSchedule={handlePipelineSchedule}
                 />
               );

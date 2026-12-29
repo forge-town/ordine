@@ -86,7 +86,7 @@ describe("NodeCard", () => {
     const wrapper = container.firstElementChild;
     const card = container.querySelector('[data-slot="card"]');
 
-    expect(wrapper).toHaveClass("relative", "w-[214px]");
+    expect(wrapper).toHaveClass("relative", "w-[236px]");
     expect(card).toHaveAttribute("data-slot", "card");
     expect(card?.childNodes).toHaveLength(1);
   });
@@ -94,6 +94,16 @@ describe("NodeCard", () => {
   it("renders headerRight slot", () => {
     render(<NodeCard headerRight={<span>Status</span>} icon={Box} label="Node" theme="violet" />);
     expect(screen.getByText("Status")).toBeInTheDocument();
+  });
+
+  it("hides the corner status dot while idle so only connection ports are visible", () => {
+    const { container } = render(
+      <NodeCard rightHandle icon={Box} label="Idle node" runStatus="idle" theme="orange" />,
+    );
+
+    expect(
+      container.querySelector('[data-testid="canvas-v2-node-shell-root"] > span[aria-label]'),
+    ).not.toBeInTheDocument();
   });
 
   it("uses Alan's status dot and running indicator", () => {
@@ -146,7 +156,7 @@ describe("NodeCard", () => {
       />,
     );
 
-    expect(container.firstElementChild).toHaveClass("relative", "w-[214px]");
+    expect(container.firstElementChild).toHaveClass("relative", "w-[236px]");
     expect(container.querySelector('[data-slot="card"]')).toHaveClass(
       "relative",
       "overflow-hidden",
@@ -158,9 +168,7 @@ describe("NodeCard", () => {
     expect(container.querySelector('[data-slot="card-header"]')).toHaveClass(
       "flex",
       "items-center",
-      "gap-2",
-      "border-b",
-      "border-border/70",
+      "gap-2.5",
     );
     expect(container.querySelector('[data-slot="card-description"]')).toHaveClass(
       "truncate",
@@ -174,24 +182,46 @@ describe("NodeCard", () => {
     const { container, rerender } = render(
       <NodeCard selected icon={Box} label="Node" theme="emerald" />,
     );
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/40");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
 
     rerender(<NodeCard selected icon={Box} label="Node" theme="violet" />);
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/40");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
 
     rerender(<NodeCard selected icon={Box} label="Node" theme="amber" />);
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/40");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
 
     rerender(<NodeCard selected icon={Box} label="Node" theme="sky" />);
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/40");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
   });
 
-  it("uses Alan hover-only action pill visibility", () => {
+  it("renders a zero-gap hover bridge for node actions and keeps them visible when selected", () => {
     const handleAsk = vi.fn();
     const handleConfigure = vi.fn();
     const handleDelete = vi.fn();
     const handleDuplicate = vi.fn();
-    render(
+    const { rerender } = render(
+      <NodeCard
+        actions={{
+          onAsk: handleAsk,
+          onConfigure: handleConfigure,
+          onDelete: handleDelete,
+          onDuplicate: handleDuplicate,
+        }}
+        icon={Box}
+        label="Node"
+        theme="violet"
+      />,
+    );
+
+    expect(screen.getByTestId("canvas-node-actions-wrapper")).toHaveClass(
+      "bottom-full",
+      "pb-1.5",
+      "hidden",
+      "group-hover/node-card:flex",
+    );
+    expect(screen.getByTestId("canvas-node-actions")).toHaveClass("rounded-lg");
+
+    rerender(
       <NodeCard
         selected
         actions={{
@@ -206,11 +236,7 @@ describe("NodeCard", () => {
       />,
     );
 
-    expect(screen.getByTestId("canvas-node-actions")).toHaveClass(
-      "hidden",
-      "group-hover/node-card:flex",
-      "rounded-full",
-    );
+    expect(screen.getByTestId("canvas-node-actions-wrapper")).toHaveClass("bottom-full", "flex");
     fireEvent.click(screen.getByTestId("canvas-node-configure"));
     fireEvent.click(screen.getByTestId("canvas-node-ask"));
     fireEvent.click(screen.getByTestId("canvas-node-duplicate"));

@@ -34,6 +34,7 @@ export const createCodexStream = (options: {
   onEvent?: (event: RuntimeEvent) => Promise<Outcome<void, ExecutionError>>;
   abort: () => void;
   redact?: (text: string) => string;
+  allowToolEvents?: boolean;
 }) => {
   const state: {
     sequence: number;
@@ -121,6 +122,50 @@ export const createCodexStream = (options: {
     const raw = parsePromptJson(text);
     const parsed = EventSchema.safeParse(raw);
     if (!parsed.success) {
+      if (options.allowToolEvents && raw && typeof raw === "object") {
+        const record = raw as Record<string, unknown>;
+        const eventType = typeof record.type === "string" ? record.type : "";
+        const item =
+          record.item && typeof record.item === "object"
+            ? (record.item as Record<string, unknown>)
+            : null;
+        if (
+          item &&
+          ["item.started", "item.updated", "item.completed"].includes(eventType) &&
+          typeof item.id === "string" &&
+          typeof item.type === "string"
+        ) {
+          state.modelOutput = true;
+          if (eventType === "item.started") {
+            emit({
+              type: "tool_start",
+              id: item.id,
+              name: item.type,
+              input:
+                typeof item.command === "string"
+                  ? { command: item.command }
+                  : typeof item.query === "string"
+                    ? { query: item.query }
+                    : undefined,
+            });
+          } else if (eventType === "item.completed") {
+            const output =
+              typeof item.aggregated_output === "string"
+                ? item.aggregated_output.slice(0, 4000)
+                : typeof item.text === "string"
+                  ? item.text.slice(0, 4000)
+                  : undefined;
+            emit({
+              type: "tool_result",
+              id: item.id,
+              output: output ? (options.redact?.(output) ?? output) : undefined,
+              isError: item.status === "failed",
+            });
+          }
+
+          return;
+        }
+      }
       const shape = z
         .object({
           type: z.string().regex(/^[a-z_.]{1,80}$/u),

@@ -66,6 +66,13 @@ describe("SemanticEdge", () => {
     expect(edgePath()).toHaveClass("stroke-muted-foreground/45");
     expect(edgeLabel()).toHaveTextContent("document");
     expect(edgeLabel()).toHaveClass("bg-surface", "ring-border");
+
+    const wrapper = screen.getByTestId("canvas-v2-semantic-edge-label-wrapper");
+    expect(wrapper).toHaveClass("absolute", "top-0", "left-0");
+    expect(wrapper).not.toHaveClass("-translate-x-1/2");
+    expect(wrapper).not.toHaveClass("-translate-y-1/2");
+    expect(wrapper.style.transform).toContain("translate(-50%, -50%)");
+    expect(wrapper.style.transform).toContain("translate(150px, 80px)");
   });
 
   it("uses the current selectedEdgeId and keeps selection visually dominant", () => {

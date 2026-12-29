@@ -24,6 +24,7 @@ import { PageHeader } from "../../../components/PageHeader";
 import { PageLoadingState } from "../../../components/PageLoadingState";
 import { AgentActivitySurface } from "../../../components/AgentActivity";
 import { RuntimeIcon } from "../../../pages/RuntimesPage/RuntimeIcon";
+import { RuntimeCapabilitiesCard } from "../RuntimeCapabilitiesCard";
 import { InfoField } from "./InfoField";
 import { s } from "./runtimeSetupTypes";
 import { useRuntimeDetails } from "./useRuntimeDetails";
@@ -50,6 +51,8 @@ export const RuntimeDetailPageContent = () => {
     handleConnectionTest,
     runMcpAction,
     handleEdit,
+    handleCapabilitiesChange,
+    isSavingCapabilities,
     handleDeleteBlur,
     handleDeleteClick,
   } = runtimeDetails;
@@ -94,6 +97,9 @@ export const RuntimeDetailPageContent = () => {
   const handleDiagnose = () => void runMcpAction("doctor");
   const handleRefreshStatus = () => void runMcpAction("status");
   const handleUninstall = () => void runMcpAction("uninstall");
+  const handleCapabilitiesUpdate = (next: Parameters<typeof handleCapabilitiesChange>[0]) => {
+    void handleCapabilitiesChange(next);
+  };
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -145,6 +151,18 @@ export const RuntimeDetailPageContent = () => {
           <Separator />
 
           <InfoField mono label={t(`${s}.runtimeId`)} value={runtime.id} />
+
+          {runtime.connection.mode === "local" && (
+            <>
+              <Separator />
+              <RuntimeCapabilitiesCard
+                disabled={isSavingCapabilities}
+                runtimeType={runtime.type}
+                value={runtime.connection.capabilities}
+                onChange={handleCapabilitiesUpdate}
+              />
+            </>
+          )}
 
           {runtime.connection.mode === "ssh" && (
             <>

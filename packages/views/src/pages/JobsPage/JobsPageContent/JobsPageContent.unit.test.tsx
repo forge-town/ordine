@@ -204,14 +204,15 @@ describe("JobsPageContent", () => {
     expect(screen.queryByText("1.2k")).not.toBeInTheDocument();
   });
 
-  it("opens the run drawer and closes it with Escape", async () => {
+  it("navigates to the full-page job detail view instead of opening a drawer", async () => {
     const user = userEvent.setup();
     renderContent();
     await user.click(screen.getByTestId("jobs-action-review-job-2"));
-    expect(screen.getByTestId("job-detail-drawer")).toBeInTheDocument();
-    expect(screen.getByTestId("execution-job-card")).toHaveTextContent("job-2");
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByTestId("job-detail-drawer")).not.toBeInTheDocument());
+    expect(mockNavigate).toHaveBeenCalledWith({
+      to: "/pipelines/jobs/$jobId",
+      params: { jobId: "job-2" },
+    });
+    expect(screen.queryByTestId("job-detail-drawer")).not.toBeInTheDocument();
   });
 
   it("opens Canvas for a new request instead of submitting a rerun", async () => {

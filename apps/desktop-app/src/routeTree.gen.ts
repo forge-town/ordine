@@ -27,16 +27,17 @@ import { Route as PipelinesIndexRouteImport } from "./routes/pipelines/index";
 import { Route as DistillationsIndexRouteImport } from "./routes/distillations/index";
 import { Route as AgentsIndexRouteImport } from "./routes/agents.index";
 import { Route as PipelinesObjectsRouteImport } from "./routes/pipelines/objects";
-import { Route as PipelinesJobsRouteImport } from "./routes/pipelines/jobs";
 import { Route as PipelinesPipelineIdRouteImport } from "./routes/pipelines/$pipelineId";
 import { Route as DistillationsNewRouteImport } from "./routes/distillations/new";
 import { Route as DistillationsDistillationIdRouteImport } from "./routes/distillations/$distillationId";
 import { Route as RuntimesRuntimeIdIndexRouteImport } from "./routes/runtimes.$runtimeId.index";
 import { Route as PipelinesOperationsIndexRouteImport } from "./routes/pipelines/operations.index";
+import { Route as PipelinesJobsIndexRouteImport } from "./routes/pipelines/jobs.index";
 import { Route as AgentsAgentIdIndexRouteImport } from "./routes/agents.$agentId.index";
 import { Route as RuntimesRuntimeIdEditRouteImport } from "./routes/runtimes.$runtimeId.edit";
 import { Route as PipelinesOperationsNewRouteImport } from "./routes/pipelines/operations.new";
 import { Route as PipelinesObjectsObjectTypeIdRouteImport } from "./routes/pipelines/objects.$objectTypeId";
+import { Route as PipelinesJobsJobIdRouteImport } from "./routes/pipelines/jobs.$jobId";
 import { Route as PipelinesOperationsOperationIdIndexRouteImport } from "./routes/pipelines/operations.$operationId.index";
 import { Route as PipelinesOperationsOperationIdEditRouteImport } from "./routes/pipelines/operations.$operationId.edit";
 
@@ -130,11 +131,6 @@ const PipelinesObjectsRoute = PipelinesObjectsRouteImport.update({
   path: "/objects",
   getParentRoute: () => PipelinesRoute,
 } as any);
-const PipelinesJobsRoute = PipelinesJobsRouteImport.update({
-  id: "/jobs",
-  path: "/jobs",
-  getParentRoute: () => PipelinesRoute,
-} as any);
 const PipelinesPipelineIdRoute = PipelinesPipelineIdRouteImport.update({
   id: "/$pipelineId",
   path: "/$pipelineId",
@@ -160,6 +156,11 @@ const PipelinesOperationsIndexRoute = PipelinesOperationsIndexRouteImport.update
   path: "/operations/",
   getParentRoute: () => PipelinesRoute,
 } as any);
+const PipelinesJobsIndexRoute = PipelinesJobsIndexRouteImport.update({
+  id: "/jobs/",
+  path: "/jobs/",
+  getParentRoute: () => PipelinesRoute,
+} as any);
 const AgentsAgentIdIndexRoute = AgentsAgentIdIndexRouteImport.update({
   id: "/agents/$agentId/",
   path: "/agents/$agentId/",
@@ -179,6 +180,11 @@ const PipelinesObjectsObjectTypeIdRoute = PipelinesObjectsObjectTypeIdRouteImpor
   id: "/$objectTypeId",
   path: "/$objectTypeId",
   getParentRoute: () => PipelinesObjectsRoute,
+} as any);
+const PipelinesJobsJobIdRoute = PipelinesJobsJobIdRouteImport.update({
+  id: "/jobs/$jobId",
+  path: "/jobs/$jobId",
+  getParentRoute: () => PipelinesRoute,
 } as any);
 const PipelinesOperationsOperationIdIndexRoute =
   PipelinesOperationsOperationIdIndexRouteImport.update({
@@ -210,16 +216,17 @@ export interface FileRoutesByFullPath {
   "/distillations/$distillationId": typeof DistillationsDistillationIdRoute;
   "/distillations/new": typeof DistillationsNewRoute;
   "/pipelines/$pipelineId": typeof PipelinesPipelineIdRoute;
-  "/pipelines/jobs": typeof PipelinesJobsRoute;
   "/pipelines/objects": typeof PipelinesObjectsRouteWithChildren;
   "/agents/": typeof AgentsIndexRoute;
   "/distillations/": typeof DistillationsIndexRoute;
   "/pipelines/": typeof PipelinesIndexRoute;
   "/runtimes/": typeof RuntimesIndexRoute;
+  "/pipelines/jobs/$jobId": typeof PipelinesJobsJobIdRoute;
   "/pipelines/objects/$objectTypeId": typeof PipelinesObjectsObjectTypeIdRoute;
   "/pipelines/operations/new": typeof PipelinesOperationsNewRoute;
   "/runtimes/$runtimeId/edit": typeof RuntimesRuntimeIdEditRoute;
   "/agents/$agentId/": typeof AgentsAgentIdIndexRoute;
+  "/pipelines/jobs/": typeof PipelinesJobsIndexRoute;
   "/pipelines/operations/": typeof PipelinesOperationsIndexRoute;
   "/runtimes/$runtimeId/": typeof RuntimesRuntimeIdIndexRoute;
   "/pipelines/operations/$operationId/edit": typeof PipelinesOperationsOperationIdEditRoute;
@@ -240,16 +247,17 @@ export interface FileRoutesByTo {
   "/distillations/$distillationId": typeof DistillationsDistillationIdRoute;
   "/distillations/new": typeof DistillationsNewRoute;
   "/pipelines/$pipelineId": typeof PipelinesPipelineIdRoute;
-  "/pipelines/jobs": typeof PipelinesJobsRoute;
   "/pipelines/objects": typeof PipelinesObjectsRouteWithChildren;
   "/agents": typeof AgentsIndexRoute;
   "/distillations": typeof DistillationsIndexRoute;
   "/pipelines": typeof PipelinesIndexRoute;
   "/runtimes": typeof RuntimesIndexRoute;
+  "/pipelines/jobs/$jobId": typeof PipelinesJobsJobIdRoute;
   "/pipelines/objects/$objectTypeId": typeof PipelinesObjectsObjectTypeIdRoute;
   "/pipelines/operations/new": typeof PipelinesOperationsNewRoute;
   "/runtimes/$runtimeId/edit": typeof RuntimesRuntimeIdEditRoute;
   "/agents/$agentId": typeof AgentsAgentIdIndexRoute;
+  "/pipelines/jobs": typeof PipelinesJobsIndexRoute;
   "/pipelines/operations": typeof PipelinesOperationsIndexRoute;
   "/runtimes/$runtimeId": typeof RuntimesRuntimeIdIndexRoute;
   "/pipelines/operations/$operationId/edit": typeof PipelinesOperationsOperationIdEditRoute;
@@ -273,16 +281,17 @@ export interface FileRoutesById {
   "/distillations/$distillationId": typeof DistillationsDistillationIdRoute;
   "/distillations/new": typeof DistillationsNewRoute;
   "/pipelines/$pipelineId": typeof PipelinesPipelineIdRoute;
-  "/pipelines/jobs": typeof PipelinesJobsRoute;
   "/pipelines/objects": typeof PipelinesObjectsRouteWithChildren;
   "/agents/": typeof AgentsIndexRoute;
   "/distillations/": typeof DistillationsIndexRoute;
   "/pipelines/": typeof PipelinesIndexRoute;
   "/runtimes/": typeof RuntimesIndexRoute;
+  "/pipelines/jobs/$jobId": typeof PipelinesJobsJobIdRoute;
   "/pipelines/objects/$objectTypeId": typeof PipelinesObjectsObjectTypeIdRoute;
   "/pipelines/operations/new": typeof PipelinesOperationsNewRoute;
   "/runtimes/$runtimeId/edit": typeof RuntimesRuntimeIdEditRoute;
   "/agents/$agentId/": typeof AgentsAgentIdIndexRoute;
+  "/pipelines/jobs/": typeof PipelinesJobsIndexRoute;
   "/pipelines/operations/": typeof PipelinesOperationsIndexRoute;
   "/runtimes/$runtimeId/": typeof RuntimesRuntimeIdIndexRoute;
   "/pipelines/operations/$operationId/edit": typeof PipelinesOperationsOperationIdEditRoute;
@@ -307,16 +316,17 @@ export interface FileRouteTypes {
     | "/distillations/$distillationId"
     | "/distillations/new"
     | "/pipelines/$pipelineId"
-    | "/pipelines/jobs"
     | "/pipelines/objects"
     | "/agents/"
     | "/distillations/"
     | "/pipelines/"
     | "/runtimes/"
+    | "/pipelines/jobs/$jobId"
     | "/pipelines/objects/$objectTypeId"
     | "/pipelines/operations/new"
     | "/runtimes/$runtimeId/edit"
     | "/agents/$agentId/"
+    | "/pipelines/jobs/"
     | "/pipelines/operations/"
     | "/runtimes/$runtimeId/"
     | "/pipelines/operations/$operationId/edit"
@@ -337,16 +347,17 @@ export interface FileRouteTypes {
     | "/distillations/$distillationId"
     | "/distillations/new"
     | "/pipelines/$pipelineId"
-    | "/pipelines/jobs"
     | "/pipelines/objects"
     | "/agents"
     | "/distillations"
     | "/pipelines"
     | "/runtimes"
+    | "/pipelines/jobs/$jobId"
     | "/pipelines/objects/$objectTypeId"
     | "/pipelines/operations/new"
     | "/runtimes/$runtimeId/edit"
     | "/agents/$agentId"
+    | "/pipelines/jobs"
     | "/pipelines/operations"
     | "/runtimes/$runtimeId"
     | "/pipelines/operations/$operationId/edit"
@@ -369,16 +380,17 @@ export interface FileRouteTypes {
     | "/distillations/$distillationId"
     | "/distillations/new"
     | "/pipelines/$pipelineId"
-    | "/pipelines/jobs"
     | "/pipelines/objects"
     | "/agents/"
     | "/distillations/"
     | "/pipelines/"
     | "/runtimes/"
+    | "/pipelines/jobs/$jobId"
     | "/pipelines/objects/$objectTypeId"
     | "/pipelines/operations/new"
     | "/runtimes/$runtimeId/edit"
     | "/agents/$agentId/"
+    | "/pipelines/jobs/"
     | "/pipelines/operations/"
     | "/runtimes/$runtimeId/"
     | "/pipelines/operations/$operationId/edit"
@@ -534,13 +546,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof PipelinesObjectsRouteImport;
       parentRoute: typeof PipelinesRoute;
     };
-    "/pipelines/jobs": {
-      id: "/pipelines/jobs";
-      path: "/jobs";
-      fullPath: "/pipelines/jobs";
-      preLoaderRoute: typeof PipelinesJobsRouteImport;
-      parentRoute: typeof PipelinesRoute;
-    };
     "/pipelines/$pipelineId": {
       id: "/pipelines/$pipelineId";
       path: "/$pipelineId";
@@ -576,6 +581,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof PipelinesOperationsIndexRouteImport;
       parentRoute: typeof PipelinesRoute;
     };
+    "/pipelines/jobs/": {
+      id: "/pipelines/jobs/";
+      path: "/jobs";
+      fullPath: "/pipelines/jobs/";
+      preLoaderRoute: typeof PipelinesJobsIndexRouteImport;
+      parentRoute: typeof PipelinesRoute;
+    };
     "/agents/$agentId/": {
       id: "/agents/$agentId/";
       path: "/agents/$agentId";
@@ -603,6 +615,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/pipelines/objects/$objectTypeId";
       preLoaderRoute: typeof PipelinesObjectsObjectTypeIdRouteImport;
       parentRoute: typeof PipelinesObjectsRoute;
+    };
+    "/pipelines/jobs/$jobId": {
+      id: "/pipelines/jobs/$jobId";
+      path: "/jobs/$jobId";
+      fullPath: "/pipelines/jobs/$jobId";
+      preLoaderRoute: typeof PipelinesJobsJobIdRouteImport;
+      parentRoute: typeof PipelinesRoute;
     };
     "/pipelines/operations/$operationId/": {
       id: "/pipelines/operations/$operationId/";
@@ -651,10 +670,11 @@ const PipelinesObjectsRouteWithChildren = PipelinesObjectsRoute._addFileChildren
 
 interface PipelinesRouteChildren {
   PipelinesPipelineIdRoute: typeof PipelinesPipelineIdRoute;
-  PipelinesJobsRoute: typeof PipelinesJobsRoute;
   PipelinesObjectsRoute: typeof PipelinesObjectsRouteWithChildren;
   PipelinesIndexRoute: typeof PipelinesIndexRoute;
+  PipelinesJobsJobIdRoute: typeof PipelinesJobsJobIdRoute;
   PipelinesOperationsNewRoute: typeof PipelinesOperationsNewRoute;
+  PipelinesJobsIndexRoute: typeof PipelinesJobsIndexRoute;
   PipelinesOperationsIndexRoute: typeof PipelinesOperationsIndexRoute;
   PipelinesOperationsOperationIdEditRoute: typeof PipelinesOperationsOperationIdEditRoute;
   PipelinesOperationsOperationIdIndexRoute: typeof PipelinesOperationsOperationIdIndexRoute;
@@ -662,10 +682,11 @@ interface PipelinesRouteChildren {
 
 const PipelinesRouteChildren: PipelinesRouteChildren = {
   PipelinesPipelineIdRoute: PipelinesPipelineIdRoute,
-  PipelinesJobsRoute: PipelinesJobsRoute,
   PipelinesObjectsRoute: PipelinesObjectsRouteWithChildren,
   PipelinesIndexRoute: PipelinesIndexRoute,
+  PipelinesJobsJobIdRoute: PipelinesJobsJobIdRoute,
   PipelinesOperationsNewRoute: PipelinesOperationsNewRoute,
+  PipelinesJobsIndexRoute: PipelinesJobsIndexRoute,
   PipelinesOperationsIndexRoute: PipelinesOperationsIndexRoute,
   PipelinesOperationsOperationIdEditRoute: PipelinesOperationsOperationIdEditRoute,
   PipelinesOperationsOperationIdIndexRoute: PipelinesOperationsOperationIdIndexRoute,

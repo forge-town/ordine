@@ -54,7 +54,7 @@ export const DesktopLaunch = () => {
   return (
     <div
       aria-hidden="true"
-      className="desktop-launch pointer-events-none fixed inset-0 z-50 grid place-items-center bg-background text-foreground"
+      className="desktop-launch studio-backdrop pointer-events-none fixed inset-0 z-50 grid place-items-center text-foreground"
       data-phase={phase}
       data-slot="desktop-launch"
     >

@@ -6,6 +6,7 @@ import { Input } from "@repo/ui/input";
 import { cn } from "@repo/ui/lib/utils";
 import { PageHeader } from "../../../components/PageHeader";
 import { PageLoadingState } from "../../../components/PageLoadingState";
+import { PageState } from "../../../components/PageState";
 import { SkillCard } from "../SkillCard";
 import { useSkillLibrary } from "./useSkillLibrary";
 
@@ -176,12 +177,20 @@ export const SkillsPageContent = () => {
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
         {filtered.length === 0 ? (
-          <div className="flex h-40 flex-col items-center justify-center text-center text-muted-foreground">
-            <Wand2 className="size-8 text-muted-foreground/30" />
-            <p className="mt-2 text-sm">{t("skills.noSkills")}</p>
-          </div>
+          <PageState
+            action={
+              skills.length === 0 ? (
+                <Button size="sm" onClick={handleOpenCreateDialogClick}>
+                  <Plus className="size-3.5" />
+                  {t("skills.createSkill")}
+                </Button>
+              ) : undefined
+            }
+            icon={<Wand2 />}
+            title={skills.length === 0 ? t("skills.noSkills") : t("common.noResults")}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
             {filtered.map((skill) => (

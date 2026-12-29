@@ -136,103 +136,115 @@ export const NodeCard = memo(
     return (
       <div
         ref={wrapperRef}
-        className="canvas-node-pop group/node-card relative w-[214px]"
+        className="canvas-node-pop group/node-card relative w-[236px]"
         data-card-mode={compact ? "compact" : "expanded"}
         data-selected={selected ? "true" : "false"}
         data-testid="canvas-v2-node-shell-root"
         data-theme={theme}
       >
-        <span
-          aria-label={statusLabel}
-          className="absolute right-2 top-2 z-10 inline-flex h-[9px] w-[9px]"
-          title={statusLabel}
-        >
-          {statusConfig.pulse && (
+        {normalizedStatus !== "idle" && (
+          <span
+            aria-label={statusLabel}
+            className="absolute -right-1 -top-1 z-10 inline-flex h-[9px] w-[9px]"
+            title={statusLabel}
+          >
+            {statusConfig.pulse && (
+              <span
+                className={cn(
+                  "absolute h-full w-full animate-ping rounded-full",
+                  statusConfig.className,
+                )}
+              />
+            )}
             <span
               className={cn(
-                "absolute h-full w-full animate-ping rounded-full",
+                "relative inline-flex h-[9px] w-[9px] rounded-full shadow-[0_0_0_2px_var(--color-canvas)]",
                 statusConfig.className,
               )}
             />
-          )}
-          <span
-            className={cn(
-              "relative inline-flex h-[9px] w-[9px] rounded-full shadow-[0_0_0_2px_var(--color-surface)]",
-              statusConfig.className,
-            )}
-          />
-        </span>
+          </span>
+        )}
         {hasActions ? (
           <div
-            className="absolute -top-3 right-1.5 z-20 hidden items-center gap-0.5 rounded-full bg-surface px-1 py-0.5 shadow-pill ring-1 ring-border group-hover/node-card:flex"
-            data-testid="canvas-node-actions"
+            className={cn(
+              "absolute bottom-full right-0 z-20 pb-1.5",
+              selected ? "flex" : "hidden group-hover/node-card:flex",
+            )}
+            data-testid="canvas-node-actions-wrapper"
           >
-            {handleConfigure ? (
-              <Button
-                unstyled
-                aria-label={t("workspace.canvas.nodes.actions.configure", {
-                  defaultValue: "Configure node",
-                })}
-                className="rounded-full p-1 text-foreground/70 hover:bg-accent/70"
-                data-testid="canvas-node-configure"
-                title={t("workspace.canvas.nodes.actions.configure", {
-                  defaultValue: "Configure node",
-                })}
-                type="button"
-                onClick={handleConfigure}
-              >
-                <Settings2 className="h-3 w-3" />
-              </Button>
-            ) : null}
-            {handleAsk ? (
-              <Button
-                unstyled
-                aria-label={t("workspace.canvas.nodes.actions.ask", {
-                  defaultValue: "Ask AI assistant",
-                })}
-                className="rounded-full p-1 text-foreground/70 hover:bg-accent/70"
-                data-testid="canvas-node-ask"
-                title={t("workspace.canvas.nodes.actions.ask", {
-                  defaultValue: "Ask AI assistant",
-                })}
-                type="button"
-                onClick={handleAsk}
-              >
-                <Sparkles className="h-3 w-3" />
-              </Button>
-            ) : null}
-            {handleDuplicate ? (
-              <Button
-                unstyled
-                aria-label={t("workspace.canvas.nodes.actions.duplicate", {
-                  defaultValue: "Duplicate node",
-                })}
-                className="rounded-full p-1 text-foreground/70 hover:bg-accent/70"
-                data-testid="canvas-node-duplicate"
-                title={t("workspace.canvas.nodes.actions.duplicate", {
-                  defaultValue: "Duplicate node",
-                })}
-                type="button"
-                onClick={handleDuplicate}
-              >
-                <Copy className="h-3 w-3" />
-              </Button>
-            ) : null}
-            {handleDelete ? (
-              <Button
-                unstyled
-                aria-label={t("workspace.canvas.nodes.actions.delete", {
-                  defaultValue: "Delete node",
-                })}
-                className="rounded-full p-1 text-foreground/70 hover:bg-destructive/10 hover:text-destructive"
-                data-testid="canvas-node-delete"
-                title={t("workspace.canvas.nodes.actions.delete", { defaultValue: "Delete node" })}
-                type="button"
-                onClick={handleDelete}
-              >
-                <Trash2 className="h-3 w-3" />
-              </Button>
-            ) : null}
+            <div
+              className="flex items-center gap-0.5 rounded-lg bg-surface px-1 py-0.5 ring-1 ring-border"
+              data-testid="canvas-node-actions"
+            >
+              {handleConfigure ? (
+                <Button
+                  unstyled
+                  aria-label={t("workspace.canvas.nodes.actions.configure", {
+                    defaultValue: "Configure node",
+                  })}
+                  className="rounded-md p-1 text-foreground/70 hover:bg-accent/70 hover:text-foreground"
+                  data-testid="canvas-node-configure"
+                  title={t("workspace.canvas.nodes.actions.configure", {
+                    defaultValue: "Configure node",
+                  })}
+                  type="button"
+                  onClick={handleConfigure}
+                >
+                  <Settings2 className="h-3 w-3" />
+                </Button>
+              ) : null}
+              {handleAsk ? (
+                <Button
+                  unstyled
+                  aria-label={t("workspace.canvas.nodes.actions.ask", {
+                    defaultValue: "Ask AI assistant",
+                  })}
+                  className="rounded-md p-1 text-foreground/70 hover:bg-accent/70 hover:text-foreground"
+                  data-testid="canvas-node-ask"
+                  title={t("workspace.canvas.nodes.actions.ask", {
+                    defaultValue: "Ask AI assistant",
+                  })}
+                  type="button"
+                  onClick={handleAsk}
+                >
+                  <Sparkles className="h-3 w-3" />
+                </Button>
+              ) : null}
+              {handleDuplicate ? (
+                <Button
+                  unstyled
+                  aria-label={t("workspace.canvas.nodes.actions.duplicate", {
+                    defaultValue: "Duplicate node",
+                  })}
+                  className="rounded-md p-1 text-foreground/70 hover:bg-accent/70 hover:text-foreground"
+                  data-testid="canvas-node-duplicate"
+                  title={t("workspace.canvas.nodes.actions.duplicate", {
+                    defaultValue: "Duplicate node",
+                  })}
+                  type="button"
+                  onClick={handleDuplicate}
+                >
+                  <Copy className="h-3 w-3" />
+                </Button>
+              ) : null}
+              {handleDelete ? (
+                <Button
+                  unstyled
+                  aria-label={t("workspace.canvas.nodes.actions.delete", {
+                    defaultValue: "Delete node",
+                  })}
+                  className="rounded-md p-1 text-foreground/70 hover:bg-destructive/10 hover:text-destructive"
+                  data-testid="canvas-node-delete"
+                  title={t("workspace.canvas.nodes.actions.delete", {
+                    defaultValue: "Delete node",
+                  })}
+                  type="button"
+                  onClick={handleDelete}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : null}
         <NodeCardFrame

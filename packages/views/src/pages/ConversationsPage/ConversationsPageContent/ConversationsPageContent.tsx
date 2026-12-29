@@ -112,7 +112,7 @@ export const ConversationsPageContent = () => {
         title={t("conversations.title")}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-4 sm:px-7">
         {groups.length === 0 ? (
           <PageState
             description={t("conversations.emptyDescription")}

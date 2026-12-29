@@ -24,7 +24,7 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
                   <div className="flex h-12 shrink-0 items-center border-b px-3 md:hidden">
                     <SidebarTrigger />
                   </div>
-                  <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+                  <div className="relative min-h-0 flex-1 overflow-auto">{children}</div>
                   <GlobalAgentSurface />
                 </SidebarInset>
                 <ToastContainer />

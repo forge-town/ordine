@@ -129,8 +129,8 @@ describe("ComponentsPageContent", () => {
     render(<ComponentsPageContent />);
 
     const card = screen.getByText("Folder").closest("article");
-    expect(card).toHaveClass("rounded-lg", "shadow-soft", "ring-border", "p-3.5");
-    expect(card).toHaveClass("hover:shadow-float", "hover:ring-border-strong");
+    expect(card).toHaveClass("rounded-lg", "shadow-none", "ring-border", "p-3.5");
+    expect(card).toHaveClass("hover:bg-surface-2/40", "hover:ring-border-strong");
   });
 
   it("filters the library with the search control", async () => {

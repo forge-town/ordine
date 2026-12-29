@@ -3,9 +3,22 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { ResultAsync, type Result } from "neverthrow";
 import type { z } from "zod/v4";
 
+const isContentfulHttpStatus = (value: unknown): value is ContentfulStatusCode =>
+  typeof value === "number" && Number.isInteger(value) && value >= 400 && value <= 599;
+
 const statusForError = (error: unknown): ContentfulStatusCode => {
-  if (error instanceof Error && error.name === "NotFoundError") return 404;
-  if (error instanceof Error && error.name === "ConflictError") return 409;
+  if (error instanceof Error) {
+    const statusCode = (error as Error & { statusCode?: unknown }).statusCode;
+    if (isContentfulHttpStatus(statusCode)) return statusCode;
+    if (error.name === "NotFoundError") return 404;
+    if (error.name === "ConflictError") return 409;
+    if (
+      error.name === "ValidationError" ||
+      error.name === "CanvasCompilationError" ||
+      error.name === "ZodError"
+    )
+      return 422;
+  }
 
   return 500;
 };

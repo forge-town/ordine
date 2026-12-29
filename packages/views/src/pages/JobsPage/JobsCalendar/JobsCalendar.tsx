@@ -200,7 +200,7 @@ export const JobsCalendar = (props: JobsCalendarProps) => {
                       key={event.id}
                       unstyled
                       className={cn(
-                        "absolute z-10 flex items-center gap-1 truncate rounded-md px-1.5 text-left text-[9.5px] font-medium leading-none transition-all hover:z-20 hover:shadow-float",
+                        "absolute z-10 flex items-center gap-1 truncate rounded-md px-1.5 text-left text-[9.5px] font-medium leading-none transition-colors hover:z-20 hover:ring-border-strong",
                         eventStyle(event.status),
                       )}
                       data-testid={`jobs-calendar-block-${event.id}`}

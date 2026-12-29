@@ -6,7 +6,7 @@ import {
   type PipelineNode,
   type PipelineEdge,
 } from "./canvasSlice";
-import { createUISlice, type UISlice } from "./uiSlice";
+import { createUISlice, type CanvasViewMode, type UISlice } from "./uiSlice";
 import { createHistorySlice, type HistorySlice } from "./historySlice";
 import { createActionsSlice, type ActionsSlice } from "./actionsSlice";
 import { createAgentControlSlice, type AgentControlSlice } from "./agentControlSlice";
@@ -32,6 +32,7 @@ export const createCanvasPageStore = (
   pipelineName?: string,
   pipelineSharedContext?: string,
   pipelineVersion?: number,
+  initialViewMode: CanvasViewMode = "canvas",
 ) => {
   return createStore<CanvasPageState>()((set, get) => ({
     ...createCanvasSlice(
@@ -47,6 +48,7 @@ export const createCanvasPageStore = (
       pipelineId ?? null,
       pipelineName ?? "",
       pipelineSharedContext ?? "",
+      initialViewMode,
     ),
     ...createHistorySlice(
       set as Parameters<CanvasPageStoreSlice>[0],

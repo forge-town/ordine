@@ -1,16 +1,7 @@
 import { render, screen, act } from "@testing-library/react";
-import { describe, expect, it, beforeEach, vi } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
 import { CanvasLayout } from "./CanvasLayout";
 import { toastStore } from "../../store/toastStore";
-
-vi.mock("@repo/ui/toast", () => ({
-  Toast: ({ title, description }: { title: string; description?: string }) => (
-    <div data-testid="toast">
-      <span>{title}</span>
-      {description && <span>{description}</span>}
-    </div>
-  ),
-}));
 
 describe("CanvasLayout", () => {
   beforeEach(() => {
@@ -26,7 +17,7 @@ describe("CanvasLayout", () => {
     expect(screen.getByTestId("child")).toBeInTheDocument();
   });
 
-  it("renders toast notifications added to the store", () => {
+  it("renders toast notifications added to the store via Base UI Toast", () => {
     render(
       <CanvasLayout>
         <div />
@@ -42,9 +33,10 @@ describe("CanvasLayout", () => {
     });
 
     expect(screen.getByText("保存成功")).toBeInTheDocument();
+    expect(screen.getByText("Pipeline 已保存")).toBeInTheDocument();
   });
 
-  it("renders error toast notifications", () => {
+  it("renders error toast notifications via Base UI Toast", () => {
     render(
       <CanvasLayout>
         <div />
@@ -60,5 +52,6 @@ describe("CanvasLayout", () => {
     });
 
     expect(screen.getByText("保存失败")).toBeInTheDocument();
+    expect(screen.getByText("请稍后重试")).toBeInTheDocument();
   });
 });

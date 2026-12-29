@@ -42,19 +42,11 @@ describe("node runtime selection", () => {
       },
     });
   });
-  it("inherit removes only runtime selection without discarding other explicit overrides", () => {
+  it("requires a concrete runtime selection and ignores the removed __default__ sentinel", () => {
     const store = makeStore();
+    const before = store.getState().nodes[0]?.data;
     store.getState().handleOperationRuntimeChange("node", "__default__");
-    expect(store.getState().nodes[0]?.data).toMatchObject({
-      executionOverrides: {
-        model: "explicit-model",
-        reasoningEffort: "high",
-        firstOutputTimeoutMs: 0,
-      },
-    });
-    expect(store.getState().nodes[0]?.data).not.toHaveProperty(
-      "executionOverrides.runtimeConfigId",
-    );
+    expect(store.getState().nodes[0]?.data).toBe(before);
   });
   it("ignores invalid and absent selections instead of corrupting node configuration", () => {
     const store = makeStore();

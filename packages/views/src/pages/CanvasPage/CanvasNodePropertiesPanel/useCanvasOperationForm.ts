@@ -199,9 +199,11 @@ export const useCanvasOperationForm = (props: CanvasOperationPropertiesFormProps
     }
   };
 
-  const handleSave = useCallback(async () => {
-    if (!operation || isSaving || !portsValid || (executorType === "script" && !scriptOutputMode))
-      return;
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!operation) return true;
+    if (!hasChanges) return true;
+    if (isSaving || !name.trim() || !portsValid || (executorType === "script" && !scriptOutputMode))
+      return false;
     setIsSaving(true);
     const config = buildConfig(
       {
@@ -241,7 +243,7 @@ export const useCanvasOperationForm = (props: CanvasOperationPropertiesFormProps
         description: result.error,
       });
 
-      return;
+      return false;
     }
     setHasChanges(false);
     if (result.value.data) {
@@ -268,6 +270,8 @@ export const useCanvasOperationForm = (props: CanvasOperationPropertiesFormProps
         onOperationUpdated(updated);
       }
     }
+
+    return true;
   }, [
     operation,
     operationId,
@@ -286,6 +290,7 @@ export const useCanvasOperationForm = (props: CanvasOperationPropertiesFormProps
     acceptedObjectTypes,
     updateOpMutate,
     onOperationUpdated,
+    hasChanges,
     isSaving,
     t,
   ]);

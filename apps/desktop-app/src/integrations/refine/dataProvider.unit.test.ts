@@ -91,6 +91,21 @@ describe("desktop dataProvider", () => {
       });
     },
   );
+  it("surfaces JSON error messages and status codes from failed custom requests", async () => {
+    desktopRequest.mockResolvedValueOnce(
+      jsonResponse({ error: "请至少添加一个操作节点后再运行。" }, 422),
+    );
+    await expect(
+      dataProvider.custom!({
+        url: "execution/publish-canvas",
+        method: "post",
+        payload: { pipelineId: "draft" },
+      }),
+    ).rejects.toMatchObject({
+      message: "请至少添加一个操作节点后再运行。",
+      statusCode: 422,
+    });
+  });
   it.each([
     "pipelines/run",
     "operations/run",

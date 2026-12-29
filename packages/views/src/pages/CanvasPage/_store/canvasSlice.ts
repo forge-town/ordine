@@ -341,28 +341,76 @@ export const createCanvasSlice = (
           }
           const child = draft.nodes.find((n) => n.id === nodeId);
           if (child && cNode) {
-            // Convert to relative position
-            child.position = {
-              x: child.position.x - cNode.position.x,
-              y: child.position.y - cNode.position.y,
-            };
+            const PAD = 24;
+            const HEADER_HEIGHT = 48;
+            const compoundW =
+              (typeof cNode.style?.width === "number" ? cNode.style.width : undefined) ??
+              cNode.measured?.width ??
+              360;
+            const compoundH =
+              (typeof cNode.style?.height === "number" ? cNode.style.height : undefined) ??
+              cNode.measured?.height ??
+              240;
+            const childW =
+              (typeof child.style?.width === "number" ? child.style.width : undefined) ??
+              child.measured?.width ??
+              236;
+            const childH =
+              (typeof child.style?.height === "number" ? child.style.height : undefined) ??
+              child.measured?.height ??
+              64;
+
+            // Normalize compound origin to top-left [0, 0] so child coordinates stay stable
+            if (cNode.origin) {
+              cNode.position = {
+                x: cNode.position.x - (cNode.origin[0] ?? 0) * compoundW,
+                y: cNode.position.y - (cNode.origin[1] ?? 0) * compoundH,
+              };
+              cNode.origin = undefined;
+            }
+            cNode.zIndex = -1;
+
+            // Compute child's true absolute top-left and convert to safe relative coordinates
+            const childAbsX = child.position.x - (child.origin?.[0] ?? 0) * childW;
+            const childAbsY = child.position.y - (child.origin?.[1] ?? 0) * childH;
+            const relX = Math.max(PAD, childAbsX - cNode.position.x);
+            const relY = Math.max(HEADER_HEIGHT + PAD, childAbsY - cNode.position.y);
+
+            child.origin = undefined;
+            child.position = { x: relX, y: relY };
             child.parentId = compoundId;
             child.extent = "parent";
+            child.zIndex = 1;
 
-            // Expand compound to fit all children
-            const PAD = 40;
+            // Grow compound frame smoothly to fit all children without shrinking or clipping
             const allChildIds = (cNode.data as CompoundNodeData).childNodeIds;
             const children = draft.nodes.filter((n) => allChildIds.includes(n.id));
-            const childW = 240;
-            const childH = 120;
-            const minX = Math.min(...children.map((c) => c.position.x));
-            const minY = Math.min(...children.map((c) => c.position.y));
-            const maxX = Math.max(...children.map((c) => c.position.x + childW));
-            const maxY = Math.max(...children.map((c) => c.position.y + childH));
+            const maxRight = Math.max(
+              compoundW,
+              ...children.map((c) => {
+                const w =
+                  (typeof c.style?.width === "number" ? c.style.width : undefined) ??
+                  c.measured?.width ??
+                  236;
+
+                return c.position.x + w + PAD;
+              }),
+            );
+            const maxBottom = Math.max(
+              compoundH,
+              ...children.map((c) => {
+                const h =
+                  (typeof c.style?.height === "number" ? c.style.height : undefined) ??
+                  c.measured?.height ??
+                  64;
+
+                return c.position.y + h + PAD;
+              }),
+            );
             cNode.style = {
               ...cNode.style,
-              width: maxX - minX + PAD * 2,
-              height: maxY - minY + PAD * 2 + 36,
+              width: Math.max(360, maxRight),
+              height: Math.max(240, maxBottom),
             };
           }
 

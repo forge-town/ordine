@@ -14,6 +14,7 @@ import { ExcludedPathsField } from "./ExcludedPathsField";
 import { outputModeLabelKeys, disclosureModeLabelKeys, fieldId } from "./nodePropertyLabels";
 import { useNodeProperties } from "./useNodeProperties";
 import { GitHubSourceFields } from "./GitHubSourceFields";
+import { RuntimeIcon } from "../../RuntimesPage/RuntimeIcon";
 
 export const CanvasNodePropertiesPanel = () => {
   const nodeProperties = useNodeProperties();
@@ -25,7 +26,10 @@ export const CanvasNodePropertiesPanel = () => {
     handleOperationMaxLoopChange,
     handleNodeAddExcludedPath,
     handleNodeRemoveExcludedPath,
-    handleClearSelection,
+    handleClosePropertiesPanel,
+    handleSaveAndClose,
+    saveHandleRef,
+    isSavingPanel,
     handlePanelClick,
     runtimes,
     data,
@@ -38,20 +42,12 @@ export const CanvasNodePropertiesPanel = () => {
   } = nodeProperties;
 
   return (
-    <div
-      className="absolute inset-0 z-40 grid place-items-center p-6"
+    <aside
+      className="absolute inset-y-0 right-0 z-30 flex w-[340px] max-w-full flex-col overflow-hidden border-l border-border bg-surface"
       data-testid="canvas-v2-node-config"
-      onClick={handleClearSelection}
+      onClick={handlePanelClick}
     >
-      <div
-        className="absolute inset-0 bg-foreground/10 backdrop-blur-[1px]"
-        data-testid="node-config-backdrop"
-      />
-      <div
-        className="relative flex max-h-full w-[440px] max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-border-strong"
-        data-testid="canvas-properties-panel"
-        onClick={handlePanelClick}
-      >
+      <div className="flex h-full min-h-0 flex-col" data-testid="canvas-properties-panel">
         <div className="flex items-center gap-2.5 border-b border-border/70 px-4 py-3">
           <div className="flex size-8 items-center justify-center rounded-lg bg-surface-2">
             <Settings2 className="size-4 text-muted-foreground" />
@@ -74,7 +70,7 @@ export const CanvasNodePropertiesPanel = () => {
             data-testid="node-config-close"
             size="icon"
             variant="ghost"
-            onClick={handleClearSelection}
+            onClick={handleClosePropertiesPanel}
           >
             <X className="size-4" />
           </Button>
@@ -203,17 +199,45 @@ export const CanvasNodePropertiesPanel = () => {
                   value={
                     data.agentId || data.agentRuntime
                       ? "__legacy__"
-                      : (data.executionOverrides?.runtimeConfigId ?? "__default__")
+                      : (data.executionOverrides?.runtimeConfigId ?? runtimes[0]?.id ?? "")
                   }
                   onValueChange={(value) => handleOperationRuntimeChange(selectedNode.id, value)}
                 >
                   <SelectTrigger id={fieldId(selectedNode.id, "runtimeConfigId")}>
-                    <SelectValue />
+                    {(() => {
+                      if (data.agentId || data.agentRuntime) {
+                        return (
+                          <span className="truncate text-muted-foreground">
+                            {t("executionUi.selectARuntimeToReplaceTheLegacy")}
+                          </span>
+                        );
+                      }
+                      const activeRuntimeId =
+                        data.executionOverrides?.runtimeConfigId ?? runtimes[0]?.id ?? "";
+                      const activeRuntime = runtimes.find(
+                        (runtime) => runtime.id === activeRuntimeId,
+                      );
+                      if (activeRuntime) {
+                        return (
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <RuntimeIcon
+                              ariaHidden
+                              className="size-3.5 shrink-0"
+                              type={activeRuntime.runtime}
+                            />
+                            <span className="truncate">{activeRuntime.name}</span>
+                          </span>
+                        );
+                      }
+
+                      return (
+                        <span className="truncate text-muted-foreground">
+                          {activeRuntimeId || "请选择本地运行时"}
+                        </span>
+                      );
+                    })()}
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__default__">
-                      {t("executionUi.inheritRunConfiguration")}
-                    </SelectItem>
                     {(data.agentId || data.agentRuntime) && (
                       <SelectItem disabled value="__legacy__">
                         {t("executionUi.selectARuntimeToReplaceTheLegacy")}
@@ -230,7 +254,14 @@ export const CanvasNodePropertiesPanel = () => {
                       )}
                     {runtimes.map((runtime) => (
                       <SelectItem key={runtime.id} value={runtime.id}>
-                        {runtime.name}
+                        <span className="flex items-center gap-1.5">
+                          <RuntimeIcon
+                            ariaHidden
+                            className="size-3.5 shrink-0"
+                            type={runtime.runtime}
+                          />
+                          <span>{runtime.name}</span>
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -257,6 +288,7 @@ export const CanvasNodePropertiesPanel = () => {
                 </p>
                 <CanvasOperationPropertiesForm
                   operationId={data.operationId}
+                  saveHandleRef={saveHandleRef}
                   onOperationUpdated={handleOperationUpdated}
                 />
               </div>
@@ -332,11 +364,16 @@ export const CanvasNodePropertiesPanel = () => {
         </div>
 
         <div className="flex items-center gap-2 border-t border-border/70 px-4 py-3">
-          <Button className="flex-1" data-testid="node-config-done" onClick={handleClearSelection}>
-            {t("workspace.canvas.nodeConfig.done", { defaultValue: "Done" })}
+          <Button
+            className="flex-1"
+            data-testid="node-config-done"
+            disabled={isSavingPanel}
+            onClick={handleSaveAndClose}
+          >
+            {isSavingPanel ? t("common.saving") : t("common.save")}
           </Button>
         </div>
       </div>
-    </div>
+    </aside>
   );
 };

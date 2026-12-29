@@ -1,9 +1,10 @@
 import { useCustom, useCustomMutation } from "@refinedev/core";
-import { CircleAlert, Cpu, Loader2, Radar, RefreshCw, TerminalSquare } from "lucide-react";
+import { ChevronRight, CircleAlert, Cpu, Laptop, Loader2, Radar, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import type { AgentRuntimeCatalogEntry } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
+import { cn } from "@repo/ui/lib/utils";
 import { Skeleton } from "@repo/ui/skeleton";
 import { useOptionalAgentControlStore } from "../../../components/GlobalAgentControl/GlobalAgentControlProvider";
 import { PageHeader } from "../../../components/PageHeader";
@@ -11,8 +12,12 @@ import { PageState } from "../../../components/PageState";
 import { getAgentRuntimeCatalogData } from "../../../components/AgentExecutionPicker";
 import { LocalAgentCard } from "../LocalAgentCard";
 import { RuntimeConnectionTestSheet } from "../RuntimeConnectionTestSheet";
+import { RuntimeIcon } from "../RuntimeIcon";
 import { useRuntimesPageStore } from "../_store";
 import { getConnectionTestEntry } from "./getConnectionTestEntry";
+import { groupRuntimesCatalog } from "./groupRuntimesCatalog";
+
+const MAX_COLLAPSED_PREVIEW_ICONS = 8;
 
 export const RuntimesPageContent = () => {
   const { t } = useTranslation();
@@ -21,11 +26,16 @@ export const RuntimesPageContent = () => {
     store,
     (state) => state.connectionTestRuntimeConfigId,
   );
+  const isNotDetectedExpanded = useStore(store, (state) => state.isNotDetectedExpanded);
   const isScanning = useStore(store, (state) => state.isScanning);
   const scanFailed = useStore(store, (state) => state.scanFailed);
   const handleConnectionTestOpenChange = useStore(
     store,
     (state) => state.handleConnectionTestOpenChange,
+  );
+  const handleToggleNotDetectedGroup = useStore(
+    store,
+    (state) => state.handleToggleNotDetectedGroup,
   );
   const control = useOptionalAgentControlStore();
   const handleRescanButtonClick = useStore(store, (state) => state.handleRescanButtonClick);
@@ -35,15 +45,7 @@ export const RuntimesPageContent = () => {
   });
   const { mutateAsync: rescanCatalog } = useCustomMutation();
   const catalog = getAgentRuntimeCatalogData(result?.data);
-  const orderedCatalog = [...catalog].sort((left, right) => {
-    const supportOrder = { supported: 0, experimental: 1, unsupported: 2 } as const;
-
-    return (
-      supportOrder[left.compatibility.supportLevel] - supportOrder[right.compatibility.supportLevel]
-    );
-  });
-  const supported = catalog.filter((entry) => entry.compatibility.supportLevel === "supported");
-  const launchable = supported.filter((entry) => entry.availability === "launchable");
+  const { detected, notDetected } = groupRuntimesCatalog(catalog);
   const connectionTestEntry = getConnectionTestEntry(catalog, connectionTestRuntimeConfigId);
 
   const handleScan = () => {
@@ -85,36 +87,18 @@ export const RuntimesPageContent = () => {
               {t("localAgents.scanning")}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground">
-              {launchable.length}/{supported.length}
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {detected.length}/{catalog.length}
             </span>
           )
         }
         icon={<Cpu className="size-[18px] text-muted-foreground" />}
-        title={t("localAgents.title")}
+        title={t("runtimes.title")}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
-        <div className="mb-3 rounded-lg border border-border/80 bg-surface px-3.5 py-3">
-          <div className="flex items-start gap-3">
-            <div className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-2 ring-1 ring-border">
-              <TerminalSquare className="size-4 text-muted-foreground" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-foreground">
-                {t("localAgents.howItWorks")}
-              </div>
-              <ol className="mt-1.5 grid gap-1 text-[11.5px] leading-5 text-muted-foreground lg:grid-cols-3 lg:gap-4">
-                <li>{t("localAgents.stepScan")}</li>
-                <li>{t("localAgents.stepSync")}</li>
-                <li>{t("localAgents.stepRun")}</li>
-              </ol>
-            </div>
-          </div>
-        </div>
-
         {scanFailed && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg bg-destructive/10 px-3.5 py-2.5 text-[11.5px] text-destructive">
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-destructive/10 px-3.5 py-2.5 text-[11.5px] text-destructive">
             <CircleAlert className="size-3.5 shrink-0" />
             <span>{t("localAgents.scanFailed")}</span>
           </div>
@@ -145,28 +129,99 @@ export const RuntimesPageContent = () => {
             title={t("localAgents.empty")}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {orderedCatalog.map((entry) => (
-              <LocalAgentCard
-                key={entry.runtime}
-                entry={entry}
-                onConnectionTest={handleConnectionTestOpenChange}
-              />
-            ))}
+          <div className="space-y-6">
+            <section
+              aria-label={t("localAgents.detectedGroup", { defaultValue: "On this machine" })}
+            >
+              <div className="mb-3 flex items-center gap-2">
+                <Laptop className="size-3.5 text-muted-foreground" />
+                <h2 className="text-xs font-semibold tracking-tight text-foreground">
+                  {t("localAgents.detectedGroup", { defaultValue: "On this machine" })}
+                </h2>
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground ring-1 ring-border/70">
+                  {detected.length}
+                </span>
+              </div>
+
+              {detected.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                  {detected.map((entry) => (
+                    <LocalAgentCard
+                      key={entry.runtime}
+                      entry={entry}
+                      onConnectionTest={handleConnectionTestOpenChange}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl bg-surface-2/40 px-4 py-6 text-center text-xs text-muted-foreground ring-1 ring-border/80">
+                  {t("localAgents.noneDetectedOnMachine", {
+                    defaultValue:
+                      "No agent runtimes detected on this machine yet. Install a CLI and click Re-scan.",
+                  })}
+                </div>
+              )}
+            </section>
+
+            {notDetected.length > 0 && (
+              <section
+                aria-label={t("localAgents.notDetectedGroup", { defaultValue: "Not detected" })}
+              >
+                <Button
+                  aria-expanded={isNotDetectedExpanded}
+                  className="h-auto w-full justify-between rounded-xl bg-surface-2/40 px-3.5 py-2.5 text-left font-normal ring-1 ring-border/80 hover:bg-surface-2/70"
+                  variant="ghost"
+                  onClick={handleToggleNotDetectedGroup}
+                >
+                  <span className="flex items-center gap-2">
+                    <ChevronRight
+                      className={cn(
+                        "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                        isNotDetectedExpanded && "rotate-90",
+                      )}
+                    />
+                    <span className="text-xs font-semibold tracking-tight text-foreground">
+                      {t("localAgents.notDetectedGroup", { defaultValue: "Not detected" })}
+                    </span>
+                    <span className="rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground ring-1 ring-border/70">
+                      {notDetected.length}
+                    </span>
+                  </span>
+
+                  {!isNotDetectedExpanded && (
+                    <span aria-hidden="true" className="hidden items-center gap-1.5 sm:flex">
+                      {notDetected.slice(0, MAX_COLLAPSED_PREVIEW_ICONS).map((entry) => (
+                        <span
+                          key={entry.runtime}
+                          className="grid size-6 place-items-center rounded-md bg-background/80 opacity-75 ring-1 ring-border/60"
+                        >
+                          <RuntimeIcon className="size-3.5" type={entry.runtime} />
+                        </span>
+                      ))}
+                      {notDetected.length > MAX_COLLAPSED_PREVIEW_ICONS && (
+                        <span className="pl-0.5 text-[11px] tabular-nums text-muted-foreground">
+                          +{notDetected.length - MAX_COLLAPSED_PREVIEW_ICONS}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </Button>
+
+                {isNotDetectedExpanded && (
+                  <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+                    {notDetected.map((entry) => (
+                      <LocalAgentCard
+                        key={entry.runtime}
+                        entry={entry}
+                        onConnectionTest={handleConnectionTestOpenChange}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         )}
-
-        <div className="mt-3 flex items-center gap-2 rounded-lg bg-surface-2 px-3.5 py-2.5 text-[11.5px] text-muted-foreground">
-          <Radar className="size-3.5 shrink-0" />
-          <span>
-            {catalogQuery.isLoading
-              ? t("localAgents.scanning")
-              : t("localAgents.detected", {
-                  count: launchable.length,
-                  total: supported.length,
-                })}
-          </span>
-        </div>
       </div>
 
       <RuntimeConnectionTestSheet

@@ -1,20 +1,9 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useStore } from "zustand";
-import {
-  Bot,
-  CalendarClock,
-  History,
-  Blocks,
-  Layers,
-  MessageSquare,
-  Puzzle,
-  Search,
-  Settings,
-  SquarePen,
-} from "lucide-react";
-import { OrdineMark } from "@repo/ui/ordine-mark";
+import { Search, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@repo/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -28,20 +17,25 @@ import {
   useSidebar,
 } from "@repo/ui/sidebar";
 import { useSidebarStore } from "../store/sidebarStore";
-import { NavGroup, type NavItem } from "./NavGroup";
+import { SidebarPipelinesList } from "./SidebarPipelinesList";
+import { SidebarRunningPipelines } from "./SidebarRunningPipelines";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { NotificationCenter } from "./NotificationCenter";
 import { DefaultFooter } from "./DefaultFooter";
 
-const mainItems: NavItem[] = [
-  { labelKey: "nav.pipelines", icon: Layers, to: "/pipelines", exact: true },
-  { labelKey: "nav.jobs", icon: History, to: "/pipelines/jobs" },
-  { labelKey: "nav.operations", icon: Blocks, to: "/pipelines/operations" },
-  { labelKey: "nav.schedule", icon: CalendarClock, to: "/schedule" },
-  { labelKey: "nav.plugins", icon: Puzzle, to: "/plugins" },
-  { labelKey: "nav.agents", icon: Bot, to: "/agents" },
-  { labelKey: "nav.conversations", icon: MessageSquare, to: "/assistant" },
-];
+const SETTINGS_PATHS = [
+  "/settings",
+  "/pipelines",
+  "/schedule",
+  "/assistant",
+  "/agents",
+  "/runtimes",
+  "/skills",
+  "/connectors",
+  "/components",
+  "/distillations",
+  "/usage",
+] as const;
 
 export interface AppSidebarProps {
   footer?: ReactNode;
@@ -64,91 +58,98 @@ export const AppSidebar = ({
   const handleSidebarLocationChange = useStore(store, (state) => state.handleSidebarLocationChange);
   const handleDefaultSearch = useStore(store, (state) => state.handleSearchButtonClick);
   const handleSearchClick = handleSearch ?? handleDefaultSearch;
+  const isSettingsActive =
+    currentPath === "/settings" ||
+    (SETTINGS_PATHS.some(
+      (prefix) => currentPath === prefix || currentPath.startsWith(`${prefix}/`),
+    ) &&
+      !currentPath.startsWith("/pipelines/jobs/"));
 
   useEffect(() => {
     handleSidebarLocationChange(currentPath);
   }, [currentPath, handleSidebarLocationChange]);
 
   return (
-    <Sidebar className="border-sidebar-border/60 bg-sidebar" collapsible="icon">
-      <SidebarHeader className="border-b px-2 py-2">
-        <div className="relative flex h-8 items-center">
-          <div
-            aria-hidden={sidebarState === "collapsed"}
-            className="pointer-events-none flex w-full max-w-full min-w-0 items-center gap-2 overflow-hidden pr-9 transition-[max-width,opacity,transform] duration-200 ease-out motion-reduce:transition-none group-data-[state=collapsed]/sidebar:max-w-0 group-data-[state=collapsed]/sidebar:-translate-x-1 group-data-[state=collapsed]/sidebar:opacity-0"
-          >
-            <OrdineMark className="size-6 shrink-0" />
-            <span className="truncate text-sm font-bold">ordine</span>
-          </div>
-          <SidebarTrigger className="absolute right-0.5 top-0.5 z-10 shrink-0 rounded-md shadow-none transition-[right] duration-200 ease-out motion-reduce:transition-none active:translate-y-0! focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset group-data-[state=collapsed]/sidebar:right-[calc(50%_-_0.875rem)]" />
+    <>
+      {sidebarState === "collapsed" && !isMobile ? (
+        <div
+          className="fixed top-0 left-[76px] z-50 hidden h-[38px] items-center gap-1"
+          data-slot="sidebar-collapsed-trigger"
+          data-testid="sidebar-collapsed-controls"
+        >
+          <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/75 shadow-none hover:bg-foreground/[0.06] hover:text-foreground active:translate-y-0! focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
+          <span aria-hidden="true" className="ml-1 h-3.5 w-px bg-border/80" />
         </div>
-        <WorkspaceSwitcher />
-        <SidebarMenu className="gap-1">
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              className="h-8 text-foreground/70"
-              tooltip={t("nav.search")}
+      ) : null}
+
+      <Sidebar className="border-r border-border/70 bg-sidebar" collapsible="icon">
+        <div
+          className="flex h-[38px] shrink-0 items-center justify-start px-2.5"
+          data-slot="sidebar-titlebar"
+          data-tauri-drag-region=""
+        >
+          <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/70 shadow-none hover:text-foreground active:translate-y-0! focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
+        </div>
+
+        <SidebarHeader className="px-2 pb-1 pt-1.5 group-data-[collapsible=icon]/sidebar:px-2 group-data-[collapsible=icon]/sidebar:pt-1">
+          <div className="flex h-8 items-center gap-1 group-data-[collapsible=icon]/sidebar:h-auto group-data-[collapsible=icon]/sidebar:flex-col group-data-[collapsible=icon]/sidebar:gap-1">
+            <div className="flex min-w-0 flex-1 items-center overflow-hidden group-data-[collapsible=icon]/sidebar:w-full group-data-[collapsible=icon]/sidebar:flex-none group-data-[collapsible=icon]/sidebar:justify-center">
+              <WorkspaceSwitcher compact />
+            </div>
+            <Button
+              aria-label={t("nav.search")}
+              className="size-7 shrink-0 rounded-md text-foreground/70 hover:text-foreground group-data-[collapsible=icon]/sidebar:size-8"
+              data-testid="sidebar-search-button"
+              size="icon-sm"
+              title={t("nav.search")}
+              type="button"
+              variant="ghost"
               onClick={handleSearchClick}
             >
-              <Search />
-              <span className="truncate">{t("nav.search")}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          {handleNewPipeline && (
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                className="h-8 text-foreground/70"
-                tooltip={t("nav.newPipeline")}
-                onClick={handleNewPipeline}
-              >
-                <SquarePen />
-                <span className="truncate">{t("nav.newPipeline")}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          )}
-        </SidebarMenu>
-      </SidebarHeader>
+              <Search className="size-3.5 group-data-[collapsible=icon]/sidebar:size-4" />
+            </Button>
+          </div>
+        </SidebarHeader>
 
-      <SidebarContent className="py-2">
-        <NavGroup
-          ariaLabel={t("nav.groups.main", { defaultValue: "Main" })}
-          currentPath={currentPath}
-          items={mainItems}
-          t={t}
-        />
-      </SidebarContent>
+        <SidebarContent className="gap-1 py-1.5">
+          <SidebarPipelinesList
+            currentPath={currentPath}
+            onNavigate={handleNavigationClick}
+            onNewPipeline={handleNewPipeline}
+          />
+          <SidebarRunningPipelines currentPath={currentPath} onNavigate={handleNavigationClick} />
+        </SidebarContent>
 
-      <SidebarFooter className="border-t p-2">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <NotificationCenter />
-          </SidebarMenuItem>
-          {footer != null && (
+        <SidebarFooter className="p-2 pt-1">
+          <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton
-                className="h-8 text-foreground/70"
-                isActive={currentPath === "/settings"}
-                render={
-                  <Link
-                    preload="intent"
-                    preloadDelay={30}
-                    to="/settings"
-                    onClick={handleNavigationClick}
-                  />
-                }
-                tooltip={t("nav.settings")}
-              >
-                <Settings />
-                <span>{t("nav.settings")}</span>
-              </SidebarMenuButton>
+              <NotificationCenter />
             </SidebarMenuItem>
-          )}
-        </SidebarMenu>
-        {footer ?? (
-          <DefaultFooter active={currentPath === "/settings"} onNavigate={handleNavigationClick} />
-        )}
-      </SidebarFooter>
-      <SidebarRail resizable />
-    </Sidebar>
+            {footer != null && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  className="h-8 text-foreground/70"
+                  isActive={isSettingsActive}
+                  render={
+                    <Link
+                      preload="intent"
+                      preloadDelay={30}
+                      to="/settings"
+                      onClick={handleNavigationClick}
+                    />
+                  }
+                  tooltip={t("nav.settings")}
+                >
+                  <Settings />
+                  <span>{t("nav.settings")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+          </SidebarMenu>
+          {footer ?? <DefaultFooter active={isSettingsActive} onNavigate={handleNavigationClick} />}
+        </SidebarFooter>
+        <SidebarRail resizable />
+      </Sidebar>
+    </>
   );
 };

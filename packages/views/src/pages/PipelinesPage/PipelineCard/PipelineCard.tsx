@@ -1,4 +1,13 @@
-import { ArrowRight, CalendarClock, Clock, ExternalLink, GitBranch, Trash2 } from "lucide-react";
+import {
+  AppWindow,
+  CalendarClock,
+  Clock,
+  ExternalLink,
+  GitBranch,
+  Loader2,
+  Play,
+  Trash2,
+} from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useDelete } from "@refinedev/core";
 import { useTranslation } from "react-i18next";
@@ -9,6 +18,7 @@ import { cn } from "@repo/ui/lib/utils";
 import type { PipelineData } from "@repo/schemas";
 import { ResourceName } from "../../../constants";
 import { StatusPill, Tag } from "../../../components/primitives";
+import { parsePipelineAppConfig } from "../../CanvasPage/utils/pipelineAppConfig";
 import type { PipelineMetrics } from "../pipelineMetrics";
 
 const NODE_TYPE_COLORS: Record<string, string> = {
@@ -27,15 +37,24 @@ const formatDuration = (durationMs: number | null) => {
 };
 
 export interface PipelineCardProps {
+  isPlaying?: boolean;
   metrics: PipelineMetrics;
+  onPlay?: () => void;
   onSchedule?: () => void;
   pipeline: PipelineData;
 }
 
-export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProps) => {
+export const PipelineCard = ({
+  isPlaying = false,
+  metrics,
+  onPlay,
+  onSchedule,
+  pipeline,
+}: PipelineCardProps) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const { mutate: deletePipeline } = useDelete();
+  const isPackagedApp = Boolean(parsePipelineAppConfig(pipeline.sharedContext).appConfig?.enabled);
   const typeCounts = pipeline.nodes.reduce<Record<string, number>>((acc, node) => {
     const type = node.type ?? "unknown";
     acc[type] = (acc[type] ?? 0) + 1;
@@ -60,6 +79,10 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
     deletePipeline({ resource: ResourceName.pipelines, id: pipeline.id });
   };
   const handleSchedule = () => onSchedule?.();
+  const handlePlayClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    onPlay?.();
+  };
 
   return (
     <Card
@@ -77,11 +100,11 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
 
       <div className="pointer-events-none relative z-10 flex h-full flex-col">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
             <GitBranch className="h-4 w-4" />
           </div>
-          <span className="flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
-            <Clock className="h-3 w-3 shrink-0" />
+          <span className="flex min-w-0 items-center gap-1 text-[11.5px] text-muted-foreground">
+            <Clock className="h-3 w-3 shrink-0 opacity-75" />
             <span className="truncate">{relativeTime}</span>
           </span>
           <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-1 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
@@ -122,35 +145,39 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
           </div>
         </div>
 
-        <h3 className="mt-3 truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+        <h3 className="mt-3.5 truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
           {pipeline.name}
         </h3>
-        <p className="mt-1 line-clamp-2 min-h-8 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-1 line-clamp-2 min-h-9 text-[12.5px] leading-relaxed text-pretty text-muted-foreground">
           {pipeline.description || t("pipelines.noDescription")}
         </p>
 
-        <div className="mt-3 grid grid-cols-3 gap-2 border-y border-border py-3 text-center">
+        <div className="mt-3 grid grid-cols-2 divide-x divide-border/60 rounded-lg border border-border/70 bg-surface-2/60 px-2 py-2.5 text-center">
           <div>
-            <div className="text-sm font-semibold tabular-nums">{metrics.totalRuns}</div>
-            <div className="text-[10px] text-muted-foreground">{t("pipelines.stats.runs")}</div>
-          </div>
-          <div>
-            <div className="text-sm font-semibold tabular-nums">
-              {metrics.successRate === null ? "--" : `${Math.round(metrics.successRate * 100)}%`}
+            <div className="text-sm font-semibold tabular-nums text-foreground">
+              {metrics.totalRuns}
             </div>
-            <div className="text-[10px] text-muted-foreground">{t("pipelines.stats.success")}</div>
+            <div className="mt-0.5 text-[10.5px] text-muted-foreground">
+              {t("pipelines.stats.runs")}
+            </div>
           </div>
           <div>
-            <div className="text-sm font-semibold tabular-nums">
+            <div className="text-sm font-semibold tabular-nums text-foreground">
               {formatDuration(metrics.avgDurationMs)}
             </div>
-            <div className="text-[10px] text-muted-foreground">
+            <div className="mt-0.5 text-[10.5px] text-muted-foreground">
               {t("pipelines.stats.avgDuration")}
             </div>
           </div>
         </div>
 
         <div className="mt-3 flex min-h-5 flex-wrap gap-1.5">
+          {isPackagedApp && (
+            <Badge data-testid="pipeline-card-packaged-badge" variant="secondary">
+              <AppWindow className="mr-1 size-3" />
+              已封装应用
+            </Badge>
+          )}
           {metrics.isSavedSkill && <Badge variant="secondary">{t("pipelines.savedSkill")}</Badge>}
           {metrics.isScheduled && <Badge variant="secondary">{t("pipelines.scheduled")}</Badge>}
           {pipeline.status && (
@@ -165,10 +192,45 @@ export const PipelineCard = ({ metrics, onSchedule, pipeline }: PipelineCardProp
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-xs text-muted-foreground">
           <span>{t("pipelines.nodes", { count: pipeline.nodes.length })}</span>
-          <span className="flex items-center gap-1 font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-            {t("pipelines.openInCanvas")}
-            <ArrowRight className="h-3 w-3" />
-          </span>
+          <div className="pointer-events-auto flex items-center gap-2">
+            {isPackagedApp ? (
+              <Button
+                className="h-7 gap-1 rounded-md px-2 text-[11px]"
+                data-testid="pipeline-card-open-app"
+                nativeButton={false}
+                render={<Link search={{ id: pipeline.id, mode: "app" }} to="/canvas" />}
+                size="sm"
+                variant="outline"
+              >
+                <AppWindow className="size-3" />
+                <span>打开应用</span>
+              </Button>
+            ) : null}
+            <Button
+              aria-label={t("pipelines.runPipeline", {
+                name: pipeline.name,
+                defaultValue: `运行 ${pipeline.name}`,
+              })}
+              className="h-7 gap-1.5 rounded-md px-2.5 text-xs font-medium"
+              data-testid="pipeline-card-play"
+              disabled={isPlaying}
+              size="sm"
+              type="button"
+              variant="default"
+              onClick={handlePlayClick}
+            >
+              {isPlaying ? (
+                <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Play className="size-3 fill-current" />
+              )}
+              <span>
+                {isPlaying
+                  ? t("pipelines.starting", { defaultValue: "启动中..." })
+                  : t("executionUi.run", { defaultValue: "运行" })}
+              </span>
+            </Button>
+          </div>
         </div>
       </div>
     </Card>

@@ -21,7 +21,7 @@
     "./sidebar": "./src/sidebar/index.ts",
     "./skeleton": "./src/skeleton.tsx",
     "./textarea": "./src/textarea.tsx",
-    "./toast": "./src/toast.tsx",
+    "./toast": "./src/toast/index.ts",
     "./tooltip": "./src/tooltip/index.ts",
     "./select": "./src/select/index.ts",
     "./form": "./src/form.tsx",

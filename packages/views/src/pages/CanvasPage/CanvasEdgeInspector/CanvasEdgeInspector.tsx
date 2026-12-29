@@ -101,7 +101,7 @@ export const CanvasEdgeInspector = () => {
 
   return (
     <aside
-      className="absolute bottom-20 left-1/2 z-30 flex w-[420px] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-2xl bg-surface shadow-float ring-1 ring-border-strong"
+      className="absolute bottom-20 left-1/2 z-30 flex w-[420px] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-surface"
       data-testid="canvas-edge-inspector"
     >
       <div className="flex items-center gap-2 border-b border-border/70 px-3.5 py-2.5">

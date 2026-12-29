@@ -1,5 +1,8 @@
 mod data_directory;
+mod docker_pg;
 mod execution;
+#[cfg(target_os = "macos")]
+mod macos_titlebar;
 mod process_tree;
 mod protocol;
 use execution::*;
@@ -25,16 +28,30 @@ pub fn run() {
             execution_status,
             execution_credentials,
             execution_retry,
-            execution_mcp_configuration
+            execution_mcp_configuration,
+            docker_environment_status
         ])
         .setup(|app| {
             let supervisor =
                 ExecutionSupervisor::new(app.handle()).map_err(std::io::Error::other)?;
             app.manage(supervisor.clone());
-            let _ = supervisor.start(app.handle().clone(), None);
+            if supervisor.is_configured() {
+                let _ = supervisor.start(app.handle().clone(), None);
+            }
+            #[cfg(target_os = "macos")]
+            if let Some(main_window) = app.get_webview_window("main") {
+                macos_titlebar::install_titlebar_behavior(&main_window);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(target_os = "macos")]
+            if matches!(event, tauri::WindowEvent::Resized(_)) {
+                if let Some(webview_window) = window.app_handle().get_webview_window(window.label())
+                {
+                    macos_titlebar::relayout_titlebar(&webview_window);
+                }
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let state = window.state::<Arc<ExecutionSupervisor>>();
                 if !state.exit_complete.load(Ordering::SeqCst) {

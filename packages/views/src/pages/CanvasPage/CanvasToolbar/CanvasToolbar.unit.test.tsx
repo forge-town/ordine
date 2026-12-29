@@ -49,7 +49,7 @@ describe("CanvasToolbar - export removed", () => {
 });
 
 describe("CanvasToolbar - viewport controls", () => {
-  it("uses the Alan-style pill for primary viewport controls", () => {
+  it("uses a flat hairline bar for primary viewport controls", () => {
     render(<CanvasToolbar />, { wrapper });
 
     const toolbar = screen.getByTestId("canvas-v2-toolbar");
@@ -59,10 +59,9 @@ describe("CanvasToolbar - viewport controls", () => {
       "right-4",
       "z-20",
       "gap-0.5",
-      "rounded-full",
+      "rounded-lg",
       "bg-surface",
       "p-1",
-      "shadow-pill",
       "ring-1",
       "ring-border",
     );

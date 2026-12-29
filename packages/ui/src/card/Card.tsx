@@ -2,10 +2,10 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/utils";
 
-export const surfaceCardVariants = cva("rounded-lg bg-surface shadow-soft ring-1 ring-border", {
+export const surfaceCardVariants = cva("rounded-lg bg-surface shadow-none ring-1 ring-border", {
   variants: {
     interactive: {
-      true: "transition-[box-shadow] hover:shadow-float hover:ring-border-strong",
+      true: "transition-[background-color,box-shadow] hover:bg-surface-2/40 hover:ring-border-strong",
       false: null,
     },
   },

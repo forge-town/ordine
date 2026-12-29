@@ -13,6 +13,7 @@ import {
 } from "@repo/ui/select";
 import type { OperationNodeData } from "@repo/schemas";
 import { AgentActivitySurface } from "../../../components/AgentActivity";
+import { RuntimeIcon } from "../../RuntimesPage/RuntimeIcon";
 import { NodeCard } from "../NodeCard";
 import { semanticConnectedMask } from "../NodeCard/semanticPorts";
 import { useOperationNode } from "./useOperationNode";
@@ -85,7 +86,7 @@ export const OperationNode = (props: OperationNodeProps) => {
         headerRight={
           <div
             className={cn(
-              "flex min-w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 shadow-sm",
+              "flex min-w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5",
               effectiveStatus === "done" && "border-emerald-500/20 bg-emerald-500/10",
               effectiveStatus === "failed" && "border-red-500/20 bg-red-500/10",
               effectiveStatus === "running" && "border-blue-500/20 bg-blue-500/10",
@@ -98,9 +99,7 @@ export const OperationNode = (props: OperationNodeProps) => {
             )}
           >
             <StatusIcon className={cn("h-3 w-3 shrink-0", color)} />
-            <span className={cn("text-[10px] font-semibold tracking-wide", color)}>
-              {statusLabel}
-            </span>
+            <span className={cn("text-[10px] font-medium", color)}>{statusLabel}</span>
           </div>
         }
         icon={Zap}
@@ -161,7 +160,7 @@ export const OperationNode = (props: OperationNodeProps) => {
           </p>
           <Select
             open={agentOpen}
-            value={hasLegacyRuntime ? "__legacy__" : selectedRuntimeId || "__default__"}
+            value={hasLegacyRuntime ? "__legacy__" : selectedRuntimeId}
             onOpenChange={handleAgentDropdownChange}
             onValueChange={handleAgentValueChange}
           >
@@ -169,7 +168,16 @@ export const OperationNode = (props: OperationNodeProps) => {
               aria-label={t("executionUi.runtime")}
               className="nodrag nopan h-8 w-full min-w-0 px-2.5 text-xs"
             >
-              <span className="truncate">{selectedRuntimeLabel}</span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                {selectedRuntime ? (
+                  <RuntimeIcon
+                    ariaHidden
+                    className="size-3.5 shrink-0"
+                    type={selectedRuntime.runtime}
+                  />
+                ) : null}
+                <span className="truncate">{selectedRuntimeLabel}</span>
+              </span>
             </SelectTrigger>
             <SelectContent
               align="start"
@@ -179,9 +187,6 @@ export const OperationNode = (props: OperationNodeProps) => {
             >
               <SelectGroup>
                 <SelectLabel>{t("executionUi.runtime")}</SelectLabel>
-                <SelectItem value="__default__">
-                  {t("executionUi.inheritRunConfiguration")}
-                </SelectItem>
                 {hasLegacyRuntime && (
                   <SelectItem disabled value="__legacy__">
                     {t("executionUi.selectARuntimeToReplaceTheLegacy")}
@@ -195,7 +200,14 @@ export const OperationNode = (props: OperationNodeProps) => {
                 )}
                 {runtimes.map((runtime) => (
                   <SelectItem key={runtime.id} value={runtime.id}>
-                    {runtime.name}
+                    <span className="flex items-center gap-1.5">
+                      <RuntimeIcon
+                        ariaHidden
+                        className="size-3.5 shrink-0"
+                        type={runtime.runtime}
+                      />
+                      <span>{runtime.name}</span>
+                    </span>
                   </SelectItem>
                 ))}
               </SelectGroup>

@@ -209,38 +209,46 @@ export const OperationsPageContent = () => {
       </div>
 
       {/* Content area */}
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {filteredOperations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-32 text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-border">
-              <Zap className="h-7 w-7 text-muted-foreground/50" />
+          <div className="flex flex-1 px-4 pb-6 pt-px sm:px-7">
+            <div className="canvas-grid flex min-h-[340px] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong/75 px-6 py-12 text-center">
+              <div className="flex size-13 items-center justify-center rounded-2xl border border-border bg-surface text-foreground/75">
+                <Zap className="h-5 w-5" />
+              </div>
+              {searchQuery.trim() ? (
+                <>
+                  <p className="mt-4 text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                    {t("common.notFound")}
+                  </p>
+                  <Button
+                    className="mt-4 h-9 rounded-xl px-4"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleClearSearchButtonClick}
+                  >
+                    {t("common.clearSearch", "Clear search")}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="mt-4 text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                    {t("operations.noOperations")}
+                  </p>
+                  <p className="mt-1.5 max-w-xs text-[13px] text-muted-foreground">
+                    {t("operations.createNew")}
+                  </p>
+                  <Button
+                    className="mt-5 h-9 gap-1.5 rounded-xl px-4 shadow-soft"
+                    size="sm"
+                    onClick={handleNavigateToNew}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {t("operations.createNew")}
+                  </Button>
+                </>
+              )}
             </div>
-            {searchQuery.trim() ? (
-              <>
-                <p className="text-sm font-medium text-muted-foreground">{t("common.notFound")}</p>
-                <Button
-                  className="mt-3"
-                  size="sm"
-                  variant="outline"
-                  onClick={handleClearSearchButtonClick}
-                >
-                  {t("common.clearSearch", "Clear search")}
-                </Button>
-              </>
-            ) : (
-              <>
-                <p className="text-sm font-semibold text-foreground">
-                  {t("operations.noOperations")}
-                </p>
-                <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-                  {t("operations.createNew")}
-                </p>
-                <Button className="mt-4" size="sm" onClick={handleNavigateToNew}>
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  {t("operations.createNew")}
-                </Button>
-              </>
-            )}
           </div>
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-1 gap-3 px-4 pb-8 pt-px sm:grid-cols-2 sm:px-7 xl:grid-cols-3">

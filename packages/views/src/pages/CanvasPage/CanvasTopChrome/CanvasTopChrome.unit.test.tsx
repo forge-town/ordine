@@ -57,32 +57,21 @@ const renderTopChrome = () => {
 };
 
 describe("CanvasTopChrome", () => {
-  it("renders the Alan-style top pill with the current title and actions", () => {
+  it("renders a docked shadowless top bar with components toggle, title, and actions", () => {
     renderTopChrome();
 
     expect(screen.getByTestId("canvas-top-chrome")).toHaveClass(
-      "absolute",
-      "pointer-events-none",
-      "z-20",
-      "items-start",
+      "flex",
+      "h-12",
+      "shrink-0",
+      "items-center",
       "justify-between",
-      "gap-2",
-      "p-3",
-      "min-[1181px]:pr-[calc(var(--canvas-agent-offset)+0.75rem)]",
-      "max-[480px]:gap-1",
-      "max-[480px]:p-2",
-      "max-[480px]:pl-12",
+      "border-b",
+      "border-border",
+      "bg-surface",
     );
-    expect(screen.getByTestId("canvas-top-chrome")).toHaveStyle({
-      "--canvas-agent-offset": "344px",
-    });
+    expect(screen.getByTestId("canvas-component-panel-toggle")).toBeInTheDocument();
     expect(screen.getByTestId("canvas-title-desktop")).toHaveClass("min-w-0", "max-w-64", "flex-1");
-    expect(screen.getByTestId("canvas-title-desktop").firstElementChild).toHaveClass(
-      "min-w-0",
-      "shadow-pill",
-      "ring-1",
-      "rounded-full",
-    );
     expect(screen.getByTestId("canvas-top-left-pill")).toContainElement(
       screen.getByTestId("canvas-v2-save"),
     );
@@ -150,7 +139,7 @@ describe("CanvasTopChrome", () => {
     const runButton = screen.getByRole("button", { name: /Run|运行/i });
     expect(runButton).toBeEnabled();
     await user.click(runButton);
-    expect(handleRunTest).toHaveBeenCalledWith(null);
+    expect(handleRunTest).toHaveBeenCalledWith(executionPickerMocks.choice);
 
     act(() => {
       store.setState({ isRunning: true });
@@ -178,17 +167,21 @@ describe("CanvasTopChrome", () => {
     expect(handleCancelRun).toHaveBeenCalledOnce();
   });
 
-  it("shows the agent reopen pill and uses the current toggle action", async () => {
+  it("keeps the agent toggle visible in both active and inactive states", async () => {
     const user = userEvent.setup();
     const store = renderTopChrome();
 
-    act(() => {
-      store.getState().toggleAgentPanel();
-    });
-
-    const agentButton = screen.getByRole("button", { name: /Agent|智能体/i });
+    const agentButton = screen.getByTestId("canvas-v2-agent-reopen");
     expect(agentButton).toBeInTheDocument();
+    expect(agentButton).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(agentButton);
+    expect(store.getState().agentPanel.isOpen).toBe(false);
+    expect(agentButton).toBeInTheDocument();
+    expect(agentButton).toHaveAttribute("aria-pressed", "false");
+
     await user.click(agentButton);
     expect(store.getState().agentPanel.isOpen).toBe(true);
+    expect(agentButton).toHaveAttribute("aria-pressed", "true");
   });
 });

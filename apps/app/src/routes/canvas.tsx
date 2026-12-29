@@ -23,7 +23,7 @@ const materializeGeneratedPipeline = createMaterializeGeneratedPipeline({
 const CanvasRouteComponent = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { id } = Route.useSearch();
+  const { id, mode } = Route.useSearch();
   const { data: session, isPending } = useSession();
   const handleGeneratedPipeline = useCallback(
     async (generatedPipelineId: string) => {
@@ -73,6 +73,7 @@ const CanvasRouteComponent = () => {
       <CanvasPage
         embedded
         id={id}
+        initialViewMode={mode === "app" ? "app" : "canvas"}
         showCanvasMiniSidebar={false}
         onGeneratedPipeline={handleGeneratedPipeline}
       />
@@ -88,6 +89,7 @@ export const Route = createFileRoute("/canvas")({
   }),
   validateSearch: z.object({
     id: z.string().optional(),
+    mode: z.enum(["canvas", "app"]).optional(),
   }),
   component: CanvasRouteComponent,
 });

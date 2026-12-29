@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { Hono } from "hono";
@@ -64,11 +64,40 @@ const loadClaudeControlEnvironment = async (): Promise<Record<string, string>> =
   );
 };
 
+const prepareClaudeControlAuth = async (
+  isolatedHome: string,
+): Promise<{ env: Record<string, string>; isolateHome: boolean }> => {
+  const envAuth = await loadClaudeControlEnvironment();
+  const hasEnvAuth =
+    Object.keys(envAuth).length > 0 ||
+    CLAUDE_CONTROL_ENV_KEYS.some((key) => Boolean(process.env[key]));
+  const sourceClaudeDir = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
+  const isolatedClaudeDir = join(isolatedHome, ".claude");
+  await mkdir(isolatedClaudeDir, { recursive: true });
+  const copiedCredentials = await copyFile(
+    join(sourceClaudeDir, ".credentials.json"),
+    join(isolatedClaudeDir, ".credentials.json"),
+  ).then(
+    () => true,
+    () => false,
+  );
+  const isolateHome = hasEnvAuth || copiedCredentials;
+
+  return {
+    env: {
+      ...envAuth,
+      ...(isolateHome ? { CLAUDE_CONFIG_DIR: isolatedClaudeDir } : {}),
+    },
+    isolateHome,
+  };
+};
+
 const runtimeControlSupport = (runtime: string) => {
   if (runtime === "claude-code") {
     return {
-      supported: false,
-      reason: "Claude Code control mode has not passed this release's machine acceptance.",
+      supported: true,
+      reason:
+        "Claude Code control mode runs in an empty temporary cwd with strict MCP config, disabled slash commands, and a run-scoped ORDINE MCP capability.",
       controlModel: null,
       controlReasoningEffort: null,
     } as const;
@@ -76,7 +105,7 @@ const runtimeControlSupport = (runtime: string) => {
   if (runtime === "opencode") {
     return {
       supported: false,
-      reason: "OpenCode MCP-only wildcard permission isolation has not passed the machine probe.",
+      reason: "OpenCode MCP-only permission isolation is not yet supported in Agent chat.",
       controlModel: null,
       controlReasoningEffort: null,
     } as const;
@@ -93,7 +122,7 @@ const runtimeControlSupport = (runtime: string) => {
 
   return {
     supported: false,
-    reason: `${runtime} is not supported by the run-scoped Agent Control runtime.`,
+    reason: `${runtime} is not supported in Agent chat.`,
     controlModel: null,
     controlReasoningEffort: null,
   } as const;
@@ -206,8 +235,8 @@ const startControlRun = async ({
   message,
   context,
   runtimeId,
-  model = DEFAULT_CONTROL_MODEL,
-  reasoningEffort = DEFAULT_CONTROL_REASONING_EFFORT,
+  model,
+  reasoningEffort,
   speed,
   firstOutputTimeoutSeconds,
   resumeFromRunId: requestedResumeFromRunId,
@@ -219,13 +248,14 @@ const startControlRun = async ({
   const runtimes = await agentRuntimesService.getAll();
   const selected = runtimeId
     ? runtimes.find((runtime) => runtime.id === runtimeId)
-    : runtimes.find((runtime) => runtime.type === CONTROL_RUNTIME);
+    : (runtimes.find((runtime) => runtime.type === CONTROL_RUNTIME) ??
+      runtimes.find((runtime) => runtimeControlSupport(runtime.type).supported));
   if (!selected) {
     return err(
       new Error(
         runtimeId
           ? `Configured Agent runtime not found: ${runtimeId}`
-          : "No Codex runtime is configured for Agent Control mode",
+          : "No supported Agent runtime is configured for Agent Control mode",
       ),
     );
   }
@@ -233,6 +263,8 @@ const startControlRun = async ({
   if (!support.supported) {
     return err(new Error(`${selected.type} controlModeUnsupported: ${support.reason}`));
   }
+  const effectiveModel = model ?? support.controlModel ?? undefined;
+  const effectiveReasoningEffort = reasoningEffort ?? support.controlReasoningEffort ?? undefined;
   const previous = requestedResumeFromRunId
     ? await agentRunsService.getById(requestedResumeFromRunId)
     : await agentRunsService.getLatestByOwner("agent-thread", threadId);
@@ -241,8 +273,8 @@ const startControlRun = async ({
     previous.owner.type === "agent-thread" &&
     previous.owner.id === threadId &&
     previous.runtimeConfigId === selected.id &&
-    previous.model === model &&
-    previous.reasoningEffort === reasoningEffort &&
+    (previous.model ?? undefined) === effectiveModel &&
+    (previous.reasoningEffort ?? undefined) === effectiveReasoningEffort &&
     (await isReusableControlCwd(previous.cwd));
   if (requestedResumeFromRunId && !canResume) {
     return err(
@@ -259,8 +291,10 @@ const startControlRun = async ({
   await mkdir(isolatedHome, { recursive: true });
   const prompts = buildAgentControlPrompt({ threadId, message, context });
   const mcpToolNames = controlMcpToolNames(selected.type);
-  const runtimeAuthEnvironment =
-    selected.type === "claude-code" ? await loadClaudeControlEnvironment() : {};
+  const claudeAuth =
+    selected.type === "claude-code"
+      ? await prepareClaudeControlAuth(isolatedHome)
+      : { env: {}, isolateHome: true };
   const resumeFromRunId = canResume ? previous.id : undefined;
   const env = getEnv();
   const port = env.PORT ?? 9433;
@@ -270,8 +304,8 @@ const startControlRun = async ({
         owner: { type: "agent-thread", id: threadId },
         runtimeConfigId: selected.id,
         cwd,
-        model,
-        reasoningEffort,
+        model: effectiveModel,
+        reasoningEffort: effectiveReasoningEffort,
         speed,
         firstOutputTimeoutMs:
           firstOutputTimeoutSeconds === undefined ? undefined : firstOutputTimeoutSeconds * 1000,
@@ -313,11 +347,14 @@ const startControlRun = async ({
             retainControlCwd(cwd);
           },
           environment: {
-            ...runtimeAuthEnvironment,
-            HOME: isolatedHome,
-            USERPROFILE: isolatedHome,
-            XDG_CONFIG_HOME: join(isolatedHome, ".config"),
-            CLAUDE_CONFIG_DIR: join(isolatedHome, ".claude"),
+            ...claudeAuth.env,
+            ...(claudeAuth.isolateHome
+              ? {
+                  HOME: isolatedHome,
+                  USERPROFILE: isolatedHome,
+                  XDG_CONFIG_HOME: join(isolatedHome, ".config"),
+                }
+              : {}),
             ORDINE_AGENT_CONTROL_MODE: "1",
           },
         };

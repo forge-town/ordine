@@ -256,6 +256,9 @@ export const resolveNodeExecution = (
     model: model.id,
     ...(effort.value === undefined ? {} : { reasoningEffort: effort.value.value }),
     ...(speed.value === undefined ? {} : { speed: speed.value.value }),
+    ...(runtime.connection.capabilities === undefined
+      ? {}
+      : { capabilities: runtime.connection.capabilities }),
     timeouts,
     origins,
   });

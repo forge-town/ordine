@@ -17,6 +17,8 @@ export const DesktopLifecycleProvider = ({ children }: { children: ReactNode }) 
   }>({
     status: {
       phase: "starting",
+      detail: null,
+      mode: null,
       instanceId: "",
       workspaceId: "local",
       port: null,

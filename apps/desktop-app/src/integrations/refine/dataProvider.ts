@@ -1,3 +1,4 @@
+import { Result, ResultAsync } from "neverthrow";
 import type {
   BaseRecord,
   CreateParams,
@@ -75,6 +76,47 @@ const requiredPayloadNumber = (payload: unknown, field: string) => {
   }
 
   return value;
+};
+
+const readResponseErrorMessage = async (response: Response, fallback: string) => {
+  const parsed = await ResultAsync.fromPromise(
+    response.text().then((text) => {
+      if (!text.trim()) return null;
+
+      return Result.fromThrowable(
+        () => JSON.parse(text) as unknown,
+        () => text.trim(),
+      )().match(
+        (value) => value,
+        (fallbackText) => fallbackText,
+      );
+    }),
+    () => null,
+  );
+  const body = parsed.unwrapOr(null);
+  if (typeof body === "string" && body.length > 0) return body;
+  if (body && typeof body === "object") {
+    const record = body as Record<string, unknown>;
+    if (typeof record.error === "string" && record.error.trim().length > 0) {
+      return record.error.trim();
+    }
+    if (record.error && typeof record.error === "object") {
+      const nestedMessage = (record.error as Record<string, unknown>).message;
+      if (typeof nestedMessage === "string" && nestedMessage.trim().length > 0) {
+        return nestedMessage.trim();
+      }
+    }
+    if (typeof record.message === "string" && record.message.trim().length > 0) {
+      return record.message.trim();
+    }
+  }
+
+  return fallback;
+};
+
+const throwHttpError = async (response: Response, fallback: string): Promise<never> => {
+  const message = await readResponseErrorMessage(response, fallback);
+  throw Object.assign(new Error(message), { statusCode: response.status });
 };
 
 export const createDesktopAuthoringDataProvider = (options: {
@@ -274,7 +316,10 @@ export const createDesktopAuthoringDataProvider = (options: {
       body: hasBody ? JSON.stringify(request.body) : undefined,
     });
     if (!response.ok) {
-      throw new Error(`Custom request failed: ${request.method} ${request.url} ${response.status}`);
+      await throwHttpError(
+        response,
+        `Custom request failed: ${request.method} ${request.url} ${response.status}`,
+      );
     }
 
     const data = response.status === 204 ? {} : await response.json();
@@ -347,7 +392,7 @@ export const createDesktopAuthoringDataProvider = (options: {
         body: JSON.stringify(variables),
       });
       if (!response.ok) {
-        throw new Error(`Failed to create ${resource}: ${response.status}`);
+        await throwHttpError(response, `Failed to create ${resource}: ${response.status}`);
       }
       const data = (await response.json()) as TData;
 
@@ -366,7 +411,7 @@ export const createDesktopAuthoringDataProvider = (options: {
         body: JSON.stringify(variables),
       });
       if (!response.ok) {
-        throw new Error(`Failed to update ${resource}/${id}: ${response.status}`);
+        await throwHttpError(response, `Failed to update ${resource}/${id}: ${response.status}`);
       }
       const data = (await response.json()) as TData;
 
@@ -383,7 +428,7 @@ export const createDesktopAuthoringDataProvider = (options: {
         method: "DELETE",
       });
       if (!response.ok) {
-        throw new Error(`Failed to delete ${resource}/${id}: ${response.status}`);
+        await throwHttpError(response, `Failed to delete ${resource}/${id}: ${response.status}`);
       }
       const data =
         response.status === 204

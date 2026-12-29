@@ -40,4 +40,14 @@ describe("runtimesPageSlice", () => {
     store.getState().handleConnectionTestOpenChange(null);
     expect(store.getState().connectionTestRuntimeConfigId).toBeNull();
   });
+
+  it("keeps undetected runtimes collapsed by default and toggles cleanly", () => {
+    const store = createRuntimesPageStore();
+
+    expect(store.getState().isNotDetectedExpanded).toBe(false);
+    store.getState().handleToggleNotDetectedGroup();
+    expect(store.getState().isNotDetectedExpanded).toBe(true);
+    store.getState().handleToggleNotDetectedGroup();
+    expect(store.getState().isNotDetectedExpanded).toBe(false);
+  });
 });

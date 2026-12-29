@@ -68,7 +68,7 @@ describe("AgentExecutionPicker", () => {
     expect(trigger).toHaveTextContent("Model");
     expect(trigger).not.toHaveTextContent("Codex Local");
     expect(trigger).not.toHaveTextContent("GPT-5.6");
-    expect(trigger).toHaveClass("rounded-full", "shadow-pill", "ring-1");
+    expect(trigger).toHaveClass("rounded-lg", "border", "border-border");
   });
 
   it("keeps experimental CLIs visible but unavailable for formal runs", async () => {
@@ -122,7 +122,7 @@ describe("AgentExecutionPicker", () => {
       "title",
       "Control probe failed",
     );
-    expect(screen.getByText("Control mode not accepted")).toBeInTheDocument();
+    expect(screen.getByText("Not supported in Agent chat")).toBeInTheDocument();
   });
 
   it("searches the live catalog and accepts a custom model ID", async () => {

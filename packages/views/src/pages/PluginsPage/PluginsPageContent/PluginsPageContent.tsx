@@ -15,7 +15,7 @@ export const PluginsPageContent = () => {
     <div className="flex h-full flex-col overflow-hidden">
       <PageHeader icon={<Puzzle className="h-4 w-4 text-primary" />} title={t("plugins.title")} />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-4 sm:px-7">
         {plugins.length === 0 ? (
           <PageState icon={<Puzzle />} title={t("plugins.noPlugins")} />
         ) : (

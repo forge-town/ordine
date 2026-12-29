@@ -56,7 +56,7 @@ export const CanvasToolbar = () => {
 
   return (
     <div
-      className="pointer-events-auto absolute bottom-4 right-4 z-20 flex items-center gap-0.5 rounded-full bg-surface p-1 shadow-pill ring-1 ring-border"
+      className="pointer-events-auto absolute bottom-4 right-4 z-20 flex items-center gap-0.5 rounded-lg bg-surface p-1 ring-1 ring-border"
       data-testid="canvas-v2-toolbar"
     >
       <Button
@@ -129,7 +129,7 @@ export const CanvasToolbar = () => {
           render={
             <Button
               aria-label={t("canvas.floatingMenu.menu")}
-              className="absolute bottom-0 right-[calc(100%+0.25rem)] size-8 rounded-full bg-surface shadow-pill ring-1 ring-border"
+              className="absolute bottom-0 right-[calc(100%+0.375rem)] size-8 rounded-lg bg-surface ring-1 ring-border"
               data-testid="canvas-actions-menu"
               size="icon"
               title={t("canvas.floatingMenu.menu")}

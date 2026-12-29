@@ -5,10 +5,12 @@ import type {
   NodeRunStatus,
   PipelineActionDiagnostic,
   PipelineActionProposal,
+  PipelineAppConfig,
   RuntimeEvent,
 } from "@repo/schemas";
 import type { CanvasPageStoreSlice } from "./canvasPageStore";
 import { DEFAULT_CANVAS_VIEWPORT } from "../utils/canvasViewport";
+import { serializePipelineAppConfig } from "../utils/pipelineAppConfig";
 import {
   appendAgentActivity,
   runtimeEventToAgentActivity,
@@ -22,6 +24,8 @@ export type CanvasComponentCategory = "input" | "operations" | "skills" | "outpu
 export type NodeCardMode = "compact" | "expanded";
 
 export type CanvasTool = "hand" | "select";
+
+export type CanvasViewMode = "canvas" | "app";
 
 export interface ContextMenuState {
   screenX: number;
@@ -60,9 +64,9 @@ export const DEFAULT_WORKSPACE_PANEL_WIDTH = 300;
 export const MIN_WORKSPACE_PANEL_WIDTH = 288;
 export const MAX_WORKSPACE_PANEL_WIDTH = 560;
 
-export const DEFAULT_AGENT_PANEL_WIDTH = 344;
-export const MIN_AGENT_PANEL_WIDTH = 300;
-export const MAX_AGENT_PANEL_WIDTH = 520;
+export const DEFAULT_AGENT_PANEL_WIDTH = 300;
+export const MIN_AGENT_PANEL_WIDTH = 260;
+export const MAX_AGENT_PANEL_WIDTH = 440;
 
 export const clampWorkspacePanelWidth = (width: number) =>
   Math.min(MAX_WORKSPACE_PANEL_WIDTH, Math.max(MIN_WORKSPACE_PANEL_WIDTH, width));
@@ -105,6 +109,7 @@ export interface UISlice {
   isConsoleCollapsed: boolean;
   isCanvasInteractive: boolean;
   canvasTool: CanvasTool;
+  canvasViewMode: CanvasViewMode;
 
   // Pipeline test run state
   isTestRunning: boolean;
@@ -153,6 +158,8 @@ export interface UISlice {
   handleToggleConsoleCollapse: () => void;
   handleToggleCanvasInteractive: () => void;
   setCanvasTool: (tool: CanvasTool) => void;
+  setCanvasViewMode: (mode: CanvasViewMode) => void;
+  setPipelineAppConfig: (config: PipelineAppConfig | null) => void;
   handleQuickAddKeyDown: (event: React.KeyboardEvent) => void;
   handleConnectStart: (state: ConnectStartState | null) => void;
   handlePipelineNameChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -197,6 +204,7 @@ export const createUISlice = (
   pipelineId: string | null = null,
   pipelineName = "",
   pipelineSharedContext = "",
+  initialViewMode: CanvasViewMode = "canvas",
 ): UISlice => ({
   pipelineId,
   pipelineName,
@@ -230,6 +238,7 @@ export const createUISlice = (
   isConsoleCollapsed: false,
   isCanvasInteractive: true,
   canvasTool: "hand",
+  canvasViewMode: initialViewMode,
   // Pipeline test run state defaults
   isTestRunning: false,
   isRunning: false,
@@ -249,6 +258,16 @@ export const createUISlice = (
   operationAgentDropdownNodeId: null,
   handlePipelineIdChange: (id) => {
     set({ pipelineId: id });
+  },
+
+  setCanvasViewMode: (mode) => {
+    set({ canvasViewMode: mode });
+  },
+
+  setPipelineAppConfig: (config) => {
+    set((state) => ({
+      pipelineSharedContext: serializePipelineAppConfig(state.pipelineSharedContext, config),
+    }));
   },
 
   handleSidebarPanelChange: (panel) => {

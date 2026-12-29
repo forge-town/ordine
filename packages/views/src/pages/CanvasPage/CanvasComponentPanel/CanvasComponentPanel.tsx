@@ -1,7 +1,8 @@
 import { Button } from "@repo/ui/button";
 import { Fragment } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
-import { Boxes, Plus, Search, X } from "lucide-react";
+import { ChevronRight, GripVertical, Plus, Search, X } from "lucide-react";
 import { Input } from "@repo/ui/input";
 import { cn } from "@repo/ui/lib/utils";
 import { type CanvasComponentCategory } from "../_store";
@@ -14,8 +15,7 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
     t,
     searchInputRef,
     draggingComponentId,
-    searchVisible,
-    agentPanelIsOpen,
+    pointerDrag,
     componentSearchQuery,
     collapsedComponentCategories,
     handleComponentSearchChange,
@@ -24,16 +24,19 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
     newCustomOperationLabel,
     compoundCategoryLabel,
     panelOpen,
-    panelToggleLabel,
     handleCategoryHeaderClick,
     handleEntryClick,
+    handleEntryPointerDown,
     handleComponentDragStart,
     handleComponentDragEnd,
-    handleSearchClose,
-    handlePanelToggle,
+    handleSearchClear,
     compoundItems,
     groups,
   } = componentPalette;
+
+  if (!panelOpen) {
+    return null;
+  }
 
   const renderCategoryHeader = (category: CanvasComponentCategory, label: string) => {
     const collapsed = collapsedComponentCategories[category];
@@ -46,11 +49,17 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
           label,
           defaultValue: "{{label}} category",
         })}
-        className="px-1 pb-1 text-[9.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground"
+        className="flex w-full items-center gap-1 px-1.5 py-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:text-foreground"
         type="button"
         onClick={handleCategoryHeaderClick(category)}
       >
-        {label}
+        <ChevronRight
+          className={cn(
+            "size-3 shrink-0 transition-transform duration-150",
+            !collapsed && "rotate-90",
+          )}
+        />
+        <span>{label}</span>
       </Button>
     );
   };
@@ -58,11 +67,10 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
   const renderEntry = (entry: PaletteEntry) => (
     <Button
       key={entry.id}
-      draggable
       unstyled
       className={cn(
-        "flex w-full cursor-grab items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ring-1 ring-transparent transition-colors hover:bg-accent/60 hover:ring-border",
-        draggingComponentId === entry.id && "scale-[0.98] opacity-60",
+        "group/entry flex w-full cursor-grab items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-foreground/90 select-none transition-colors hover:bg-surface-2 active:cursor-grabbing",
+        draggingComponentId === entry.id && "bg-surface-2 opacity-55",
       )}
       data-testid={
         entry.payload.kind === "operation"
@@ -81,85 +89,69 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
         payload: entry.payload,
         shortLabel: entry.shortLabel,
       })}
+      onPointerDown={handleEntryPointerDown(entry)}
     >
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-surface-2">
-        <entry.icon className="size-3 text-foreground/70" />
+      <span
+        className={cn(
+          "flex size-6 shrink-0 items-center justify-center rounded-md",
+          entry.iconBg,
+          entry.iconColor,
+        )}
+      >
+        <entry.icon className="size-3.5" />
       </span>
-      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-      <Plus className="size-3 text-muted-foreground/50" />
+      <span className="min-w-0 flex-1 truncate font-medium">{entry.label}</span>
+      <GripVertical className="size-3 shrink-0 text-muted-foreground/35 transition-colors group-hover/entry:text-muted-foreground/75" />
     </Button>
   );
 
-  return (
-    <div
-      className={cn(
-        "pointer-events-auto absolute left-3 top-16 z-10",
-        agentPanelIsOpen && "max-[1180px]:hidden",
-      )}
-      data-testid="canvas-component-panel-root"
-    >
-      <Button
-        unstyled
-        aria-label={panelToggleLabel}
-        aria-pressed={panelOpen}
-        className={cn(
-          "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs shadow-pill ring-1 transition-colors",
-          panelOpen
-            ? "bg-foreground text-background ring-foreground"
-            : "bg-surface ring-border hover:ring-border-strong",
-        )}
-        data-testid="canvas-component-panel-toggle"
-        type="button"
-        onClick={handlePanelToggle}
-      >
-        <Boxes className="size-3.5" />
-        {t("nav.items.components")}
-      </Button>
+  const DragIcon = pointerDrag?.entry.icon;
 
-      {panelOpen ? (
+  return (
+    <>
+      <aside
+        className="flex h-full w-[232px] shrink-0 flex-col border-r border-border bg-surface"
+        data-testid="canvas-component-panel-root"
+      >
         <div
-          className="mt-2 max-h-[60vh] w-[230px] overflow-y-auto rounded-2xl bg-surface p-2.5 shadow-float ring-1 ring-border"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
           data-testid="canvas-component-panel"
         >
-          <div className="mb-1.5 px-1 text-[10px] leading-snug text-muted-foreground">
-            {t("canvas.componentPanel.hint", {
-              defaultValue: "Click to place in the canvas center, or drag it in.",
-            })}
-          </div>
-
-          {searchVisible && (
-            <div className="mb-2 flex h-8 items-center gap-1.5 rounded-lg bg-surface-2 px-2 ring-1 ring-border">
-              <Search className="size-3 text-muted-foreground" />
+          <div className="shrink-0 border-b border-border/70 p-2.5">
+            <div className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-2/75 px-2.5 ring-1 ring-border/80 focus-within:bg-background focus-within:ring-border-strong">
+              <Search className="size-3.5 shrink-0 text-muted-foreground" />
               <Input
                 ref={searchInputRef}
                 aria-label={componentSearchLabel}
-                className="h-7 min-w-0 border-none bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
+                className="h-7 min-w-0 flex-1 border-none bg-transparent px-0 text-xs shadow-none focus-visible:ring-0"
                 name="canvasComponentSearch"
                 placeholder={componentSearchPlaceholder}
                 value={componentSearchQuery}
                 onChange={handleComponentSearchChange}
               />
-              <Button
-                unstyled
-                aria-label={t("common.clearSearch")}
-                className="flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-accent/60"
-                type="button"
-                onClick={handleSearchClose}
-              >
-                <X className="size-3" />
-              </Button>
+              {componentSearchQuery ? (
+                <Button
+                  unstyled
+                  aria-label={t("common.clearSearch")}
+                  className="flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                  type="button"
+                  onClick={handleSearchClear}
+                >
+                  <X className="size-3" />
+                </Button>
+              ) : null}
             </div>
-          )}
+          </div>
 
-          <div className="pr-0.5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2.5">
             {groups.map((group) => (
               <Fragment key={group.category}>
-                <div className="mb-2 last:mb-0">
+                <div className="mb-3 last:mb-0">
                   {renderCategoryHeader(group.category, group.label)}
                   {!collapsedComponentCategories[group.category] && (
-                    <div className="space-y-0.5">
+                    <div className="mt-1 space-y-0.5">
                       {group.entries.length === 0 ? (
-                        <div className="px-2 py-1 text-[11px] text-muted-foreground">
+                        <div className="px-2 py-1 text-[11px] text-muted-foreground/70">
                           {t("canvas.componentPanel.emptyGroup", {
                             defaultValue: "No components",
                           })}
@@ -171,16 +163,16 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
                   )}
                 </div>
                 {group.category === "operations" && (
-                  <div className="mb-2 last:mb-0">
+                  <div className="mb-3 last:mb-0">
                     <div
-                      className="px-1 pb-1 text-[9.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground"
+                      className="px-1.5 py-1 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground"
                       data-testid="canvas-component-category-compound"
                     >
                       {compoundCategoryLabel}
                     </div>
-                    <div className="space-y-0.5">
+                    <div className="mt-1 space-y-0.5">
                       {compoundItems.length === 0 ? (
-                        <div className="px-2 py-1 text-[11px] text-muted-foreground">
+                        <div className="px-2 py-1 text-[11px] text-muted-foreground/70">
                           {t("canvas.componentPanel.emptyGroup", {
                             defaultValue: "No components",
                           })}
@@ -195,15 +187,55 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
             ))}
           </div>
 
-          <Link
-            className="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-foreground/80 ring-1 ring-transparent transition-colors hover:bg-accent/60 hover:ring-border"
-            to="/pipelines/operations/new"
-          >
-            <Plus className="size-3" />
-            {newCustomOperationLabel}
-          </Link>
+          <div className="shrink-0 border-t border-border/70 p-2">
+            <Link
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+              to="/pipelines/operations/new"
+            >
+              <Plus className="size-3.5" />
+              <span>{newCustomOperationLabel}</span>
+            </Link>
+          </div>
         </div>
-      ) : null}
-    </div>
+      </aside>
+
+      {pointerDrag &&
+        DragIcon &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none fixed left-0 top-0 z-50 flex w-[224px] items-center gap-2.5 rounded-xl bg-surface px-3 py-2.5 ring-1 transition-opacity",
+              pointerDrag.overCanvas
+                ? "opacity-100 ring-foreground/35"
+                : "opacity-80 ring-border-strong",
+            )}
+            data-testid="canvas-component-drag-preview"
+            style={{
+              transform: `translate3d(${pointerDrag.x - 112}px, ${pointerDrag.y - 24}px, 0)`,
+            }}
+          >
+            <span
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-lg",
+                pointerDrag.entry.iconBg,
+                pointerDrag.entry.iconColor,
+              )}
+            >
+              <DragIcon className="size-3.5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-semibold text-foreground">
+                {pointerDrag.entry.label}
+              </div>
+              <div className="truncate text-[10px] text-muted-foreground">
+                {pointerDrag.entry.shortLabel}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 };

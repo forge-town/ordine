@@ -12,6 +12,7 @@ import {
 import { resolveNodeExecution } from "../../helpers/resolveNodeExecution";
 import type { fingerprintExecutable } from "../../helpers/fingerprintExecutable";
 import { inspectCodexCredentialRef } from "../../../executionPrompt/codexHome";
+import { inspectClaudeCredentialRef } from "../../../executionPrompt/claudeRunner";
 import {
   executionFailure,
   executionServiceResult,
@@ -89,10 +90,14 @@ export const createPreparationSubmitMethod = (
               `nodes.${node.id}.${resolution.error.field}`,
             );
           const resolved = resolution.value;
-          if (resolved.executorKind === "agent" && resolved.agent !== "codex")
+          if (
+            resolved.executorKind === "agent" &&
+            resolved.agent !== "codex" &&
+            resolved.agent !== "claude-code"
+          )
             executionFailure(
               "RUNTIME_UNSUPPORTED",
-              "This release supports the local Codex prompt adapter",
+              "This release supports local Codex and Claude Code prompt adapters",
               `nodes.${node.id}.runtimeConfigId`,
             );
           const executable =
@@ -164,6 +169,20 @@ export const createPreparationSubmitMethod = (
               ? [`${operation.name}: send the prepared input to the configured model provider`]
               : [],
         );
+        const resolvedAgents = new Set(
+          Object.values(resolvedNodes).flatMap((node) =>
+            node.executorKind === "agent" && node.agent ? [node.agent] : [],
+          ),
+        );
+        const credentialRefs: string[] = [];
+        if (resolvedAgents.has("codex")) {
+          credentialRefs.push(
+            await (serviceBindings.deps.inspectCodexCredentialRef ?? inspectCodexCredentialRef)(),
+          );
+        }
+        if (resolvedAgents.has("claude-code")) {
+          credentialRefs.push(await inspectClaudeCredentialRef());
+        }
         const prepared = PreparedRunSchema.parse({
           apiVersion: 2,
           id: randomUUID(),
@@ -176,13 +195,7 @@ export const createPreparationSubmitMethod = (
           inputs: input.inputs,
           inputArtifacts,
           deliveryRequirements: input.deliveryRequirements,
-          credentialRefs: needsAgent
-            ? [
-                await (
-                  serviceBindings.deps.inspectCodexCredentialRef ?? inspectCodexCredentialRef
-                )(),
-              ]
-            : [],
+          credentialRefs,
           risk: { requiresApproval: reasons.length > 0, reasons },
           contentHash: "0".repeat(64),
         });

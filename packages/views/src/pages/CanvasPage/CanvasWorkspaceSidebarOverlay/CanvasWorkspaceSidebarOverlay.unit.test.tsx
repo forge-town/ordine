@@ -51,7 +51,6 @@ describe("CanvasWorkspaceSidebarOverlay", () => {
       "href",
       "/schedule",
     );
-    expect(screen.getByRole("link", { name: /Plugins|插件/i })).toHaveAttribute("href", "/plugins");
     expect(screen.getByRole("link", { name: /Agents|智能体/i })).toHaveAttribute("href", "/agents");
     expect(screen.getByRole("link", { name: /Conversations|对话/i })).toHaveAttribute(
       "href",

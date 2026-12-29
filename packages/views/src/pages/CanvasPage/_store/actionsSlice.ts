@@ -53,6 +53,75 @@ const makeLocalizedDefaultNodeData = (type: BuiltinNodeType) => {
   });
 };
 
+const COMPOUND_DEFAULT_WIDTH = 360;
+const COMPOUND_DEFAULT_HEIGHT = 240;
+const DEFAULT_NODE_WIDTH = 236;
+const DEFAULT_NODE_HEIGHT = 64;
+
+const getNodeTopLeftAndSize = (node: PipelineNode, overridePosition?: { x: number; y: number }) => {
+  const width =
+    (typeof node.style?.width === "number" ? node.style.width : undefined) ??
+    node.measured?.width ??
+    (node.type === "compound" ? COMPOUND_DEFAULT_WIDTH : DEFAULT_NODE_WIDTH);
+  const height =
+    (typeof node.style?.height === "number" ? node.style.height : undefined) ??
+    node.measured?.height ??
+    (node.type === "compound" ? COMPOUND_DEFAULT_HEIGHT : DEFAULT_NODE_HEIGHT);
+  const pos = overridePosition ?? node.position;
+  const originX = node.origin?.[0] ?? 0;
+  const originY = node.origin?.[1] ?? 0;
+
+  return {
+    left: pos.x - originX * width,
+    top: pos.y - originY * height,
+    width,
+    height,
+  };
+};
+
+const getDefaultInputHandleForNode = (
+  nodeType: string | undefined,
+  operation?: Operation,
+): string | null => {
+  if (nodeType === "operation") {
+    const firstInputId = operation?.config.inputs?.find((port) => port.id)?.id ?? "input";
+
+    return `input:${firstInputId}`;
+  }
+
+  return null;
+};
+
+const getDefaultOutputHandleForNode = (
+  nodeType: string | undefined,
+  operation?: Operation,
+): string | null => {
+  if (nodeType === "operation") {
+    const firstOutputId = operation?.config.outputs?.find((port) => port.id)?.id ?? "output";
+
+    return `output:${firstOutputId}`;
+  }
+  if (nodeType === "prompt") {
+    return "output:output";
+  }
+
+  return null;
+};
+
+const ensureStarterOperationPersisted = (operation: Operation) => {
+  if (!operation.id.startsWith("starter-")) return;
+  const provider = getCanvasDataProvider();
+  if (!provider?.create) return;
+
+  void ResultAsync.fromPromise(
+    provider.create<Operation>({
+      resource: ResourceName.operations,
+      variables: { ...operation, workspaceId: activeWorkspaceId() },
+    }),
+    () => undefined,
+  );
+};
+
 const skillBackedOperationId = (skill: Skill) => `skill-operation-${skill.id}`;
 
 const isSkillBackedOperation = (operation: Operation, skill: Skill) => {
@@ -74,8 +143,26 @@ const makeSkillBackedOperation = (skill: Skill): Operation => ({
       agentMode: "skill",
       skillId: skill.id,
     },
-    inputs: [],
-    outputs: [],
+    inputs: [
+      {
+        id: "input",
+        name: "Input",
+        kind: "prompt",
+        accepts: ["text/plain"],
+        required: false,
+        cardinality: "one",
+      },
+    ],
+    outputs: [
+      {
+        id: "output",
+        name: "Output",
+        contentType: "text",
+        cardinality: "one",
+        required: true,
+        templateIds: [],
+      },
+    ],
   },
 });
 
@@ -115,6 +202,7 @@ export interface ActionsSlice {
 
   // Cross-slice semantic actions
   focusNode: (nodeId: string) => void;
+  openNodeProperties: (nodeId: string) => void;
   focusEdge: (edgeId: string) => void;
   clearSelection: () => void;
   handleDeleteSelected: () => void;
@@ -122,7 +210,7 @@ export interface ActionsSlice {
   handleDragOverCompound: (draggedNodeId: string, position: { x: number; y: number }) => void;
   handleDragEndOnCompound: (draggedNodeId: string, isCompound: boolean) => void;
 
-  addNodeAndAutoConnect: (node: PipelineNode) => void;
+  addNodeAndAutoConnect: (node: PipelineNode, operation?: Operation) => void;
   createObjectNode: (type: BuiltinNodeType) => void;
   createOperationNode: (operation: Operation) => void;
   handleCreateObjectNode: (type: BuiltinNodeType, screenPosition: XYPosition) => void;
@@ -245,7 +333,18 @@ export const createActionsSlice = (
     set({
       selectedNodeId: nodeId,
       selectedEdgeId: null,
-      sidebarPanel: "properties",
+      contextMenu: null,
+      connectionMenu: null,
+      nodeContextMenu: null,
+      connectStart: null,
+      isQuickAddOpen: false,
+    });
+  },
+
+  openNodeProperties: (nodeId) => {
+    set({
+      selectedNodeId: nodeId,
+      selectedEdgeId: null,
       isPropertiesPanelOpen: true,
       contextMenu: null,
       connectionMenu: null,
@@ -259,7 +358,6 @@ export const createActionsSlice = (
     set({
       selectedEdgeId: edgeId,
       selectedNodeId: null,
-      sidebarPanel: "components",
       isPropertiesPanelOpen: false,
       contextMenu: null,
       connectionMenu: null,
@@ -273,7 +371,6 @@ export const createActionsSlice = (
     set({
       selectedNodeId: null,
       selectedEdgeId: null,
-      sidebarPanel: "components",
       isPropertiesPanelOpen: false,
       contextMenu: null,
       connectionMenu: null,
@@ -300,15 +397,27 @@ export const createActionsSlice = (
 
   handleDragOverCompound: (draggedNodeId, position) => {
     const { nodes } = get();
+    const draggedNode = nodes.find((n) => n.id === draggedNodeId);
+    if (!draggedNode || draggedNode.parentId) {
+      set({ hoveredCompoundId: null });
+
+      return;
+    }
+
+    const draggedBounds = getNodeTopLeftAndSize(draggedNode, position);
+    const centerX = draggedBounds.left + draggedBounds.width / 2;
+    const centerY = draggedBounds.top + draggedBounds.height / 2;
     const compoundNodes = nodes.filter((n) => n.type === "compound" && n.id !== draggedNodeId);
 
     const foundCompound = compoundNodes.find((cn) => {
-      const cw = (cn.style?.width as number) ?? cn.measured?.width ?? 280;
-      const ch = (cn.style?.height as number) ?? cn.measured?.height ?? 120;
-      const cx = cn.position.x;
-      const cy = cn.position.y;
+      const bounds = getNodeTopLeftAndSize(cn);
 
-      return position.x >= cx && position.x <= cx + cw && position.y >= cy && position.y <= cy + ch;
+      return (
+        centerX >= bounds.left &&
+        centerX <= bounds.left + bounds.width &&
+        centerY >= bounds.top &&
+        centerY <= bounds.top + bounds.height
+      );
     });
     set({ hoveredCompoundId: foundCompound?.id ?? null });
   },
@@ -467,7 +576,7 @@ export const createActionsSlice = (
     get().handleDragEndOnCompound(node.id, node.type === "compound");
   },
 
-  addNodeAndAutoConnect: (node) => {
+  addNodeAndAutoConnect: (node, operation) => {
     const connectStart = get().connectStart;
     get().addNode(node);
 
@@ -475,19 +584,21 @@ export const createActionsSlice = (
       const state = get();
       const sourceNode = state.nodes.find((n) => n.id === connectStart.nodeId);
       if (sourceNode) {
+        const defaultTargetHandle = getDefaultInputHandleForNode(node.type, operation);
+        const defaultSourceHandle = getDefaultOutputHandleForNode(node.type, operation);
         if (connectStart.handleType === "source") {
           state.handleConnect({
             source: connectStart.nodeId,
-            sourceHandle: connectStart.handleId,
+            sourceHandle: connectStart.handleId ?? getDefaultOutputHandleForNode(sourceNode.type),
             target: node.id,
-            targetHandle: null,
+            targetHandle: defaultTargetHandle,
           });
         } else if (connectStart.handleType === "target") {
           state.handleConnect({
             source: node.id,
-            sourceHandle: null,
+            sourceHandle: defaultSourceHandle,
             target: connectStart.nodeId,
-            targetHandle: connectStart.handleId,
+            targetHandle: connectStart.handleId ?? getDefaultInputHandleForNode(sourceNode.type),
           });
         }
       }
@@ -499,6 +610,18 @@ export const createActionsSlice = (
   createObjectNode: (type) => {
     const { contextMenu } = get();
     if (!contextMenu) return;
+    if (type === "compound") {
+      get().addNodeAndAutoConnect({
+        id: `${type}-${Date.now()}`,
+        type,
+        position: { x: contextMenu.flowX, y: contextMenu.flowY },
+        style: { width: COMPOUND_DEFAULT_WIDTH, height: COMPOUND_DEFAULT_HEIGHT },
+        zIndex: -1,
+        data: makeLocalizedDefaultNodeData(type as BuiltinNodeType),
+      });
+
+      return;
+    }
     get().addNodeAndAutoConnect({
       id: `${type}-${Date.now()}`,
       type,
@@ -510,16 +633,36 @@ export const createActionsSlice = (
   createOperationNode: (operation) => {
     const { contextMenu } = get();
     if (!contextMenu) return;
-    get().addNodeAndAutoConnect({
-      id: `op-${operation.id}-${Date.now()}`,
-      type: "operation",
-      position: { x: contextMenu.flowX, y: contextMenu.flowY },
-      data: makeOperationNodeData(operation),
-    });
+    ensureStarterOperationPersisted(operation);
+    get().addNodeAndAutoConnect(
+      {
+        id: `op-${operation.id}-${Date.now()}`,
+        type: "operation",
+        position: { x: contextMenu.flowX, y: contextMenu.flowY },
+        data: makeOperationNodeData(operation),
+      },
+      operation,
+    );
   },
 
   handleCreateObjectNode: (type, screenPosition) => {
     const position = get().screenToFlowPosition(screenPosition);
+    if (type === "compound") {
+      get().addNodeAndAutoConnect({
+        id: `${type}-${Date.now()}`,
+        type,
+        position: {
+          x: position.x - COMPOUND_DEFAULT_WIDTH / 2,
+          y: position.y - COMPOUND_DEFAULT_HEIGHT / 2,
+        },
+        style: { width: COMPOUND_DEFAULT_WIDTH, height: COMPOUND_DEFAULT_HEIGHT },
+        zIndex: -1,
+        data: makeLocalizedDefaultNodeData(type as BuiltinNodeType),
+      });
+      set({ isQuickAddOpen: false, quickAddQuery: "" });
+
+      return;
+    }
     get().addNodeAndAutoConnect({
       id: `${type}-${Date.now()}`,
       type,
@@ -531,14 +674,18 @@ export const createActionsSlice = (
   },
 
   handleCreateOperationNode: (operation, screenPosition) => {
+    ensureStarterOperationPersisted(operation);
     const position = get().screenToFlowPosition(screenPosition);
-    get().addNodeAndAutoConnect({
-      id: `op-${operation.id}-${Date.now()}`,
-      type: "operation",
-      origin: QUICK_ADD_NODE_ORIGIN,
-      position,
-      data: makeOperationNodeData(operation),
-    });
+    get().addNodeAndAutoConnect(
+      {
+        id: `op-${operation.id}-${Date.now()}`,
+        type: "operation",
+        origin: QUICK_ADD_NODE_ORIGIN,
+        position,
+        data: makeOperationNodeData(operation),
+      },
+      operation,
+    );
     set({ isQuickAddOpen: false, quickAddQuery: "" });
   },
 
@@ -569,13 +716,16 @@ export const createActionsSlice = (
     result.match(
       (operation) => {
         const position = get().screenToFlowPosition(screenPosition);
-        get().addNodeAndAutoConnect({
-          id: `op-${operation.id}-${Date.now()}`,
-          type: "operation",
-          origin: QUICK_ADD_NODE_ORIGIN,
-          position,
-          data: makeOperationNodeData(operation),
-        });
+        get().addNodeAndAutoConnect(
+          {
+            id: `op-${operation.id}-${Date.now()}`,
+            type: "operation",
+            origin: QUICK_ADD_NODE_ORIGIN,
+            position,
+            data: makeOperationNodeData(operation),
+          },
+          operation,
+        );
         set({ isQuickAddOpen: false, quickAddQuery: "" });
       },
       () => {
@@ -621,15 +771,19 @@ export const createActionsSlice = (
   connectOperationNode: (operation) => {
     const { connectionMenu } = get();
     if (!connectionMenu) return;
-    get().addNodeAndAutoConnect({
-      id: `op-${operation.id}-${Date.now()}`,
-      type: "operation",
-      position: offsetPosition(
-        { x: connectionMenu.flowX, y: connectionMenu.flowY },
-        CONNECTION_MENU_NODE_OFFSET,
-      ),
-      data: makeOperationNodeData(operation),
-    });
+    ensureStarterOperationPersisted(operation);
+    get().addNodeAndAutoConnect(
+      {
+        id: `op-${operation.id}-${Date.now()}`,
+        type: "operation",
+        position: offsetPosition(
+          { x: connectionMenu.flowX, y: connectionMenu.flowY },
+          CONNECTION_MENU_NODE_OFFSET,
+        ),
+        data: makeOperationNodeData(operation),
+      },
+      operation,
+    );
   },
 
   dismissConnectionMenu: () => {
@@ -705,9 +859,9 @@ export const createActionsSlice = (
     });
     get().handleConnect({
       source: nodeContextMenu.nodeId,
-      sourceHandle: null,
+      sourceHandle: getDefaultOutputHandleForNode(node.type),
       target: newId,
-      targetHandle: null,
+      targetHandle: getDefaultInputHandleForNode(type),
     });
     set({ nodeContextMenu: null });
   },
@@ -717,6 +871,7 @@ export const createActionsSlice = (
     if (!nodeContextMenu) return;
     const node = nodes.find((n) => n.id === nodeContextMenu.nodeId);
     if (!node) return;
+    ensureStarterOperationPersisted(operation);
     const newId = `op-${operation.id}-${Date.now()}`;
     get().addNode({
       id: newId,
@@ -726,9 +881,9 @@ export const createActionsSlice = (
     });
     get().handleConnect({
       source: nodeContextMenu.nodeId,
-      sourceHandle: null,
+      sourceHandle: getDefaultOutputHandleForNode(node.type),
       target: newId,
-      targetHandle: null,
+      targetHandle: getDefaultInputHandleForNode("operation", operation),
     });
     set({ nodeContextMenu: null });
   },
@@ -799,20 +954,20 @@ export const createActionsSlice = (
   },
 
   handleOperationRuntimeChange: (nodeId, runtimeConfigId) => {
-    if (!runtimeConfigId) return;
+    if (!runtimeConfigId || runtimeConfigId === "__default__") return;
     const node = get().nodes.find((item) => item.id === nodeId);
     if (!node || node.data.nodeType !== "operation") return;
     const { runtimeConfigId: _previousRuntime, ...otherOverrides } =
       node.data.executionOverrides ?? {};
     const parsed = NodeExecutionOverridesSchema.safeParse({
       ...otherOverrides,
-      ...(runtimeConfigId === "__default__" ? {} : { runtimeConfigId }),
+      runtimeConfigId,
     });
     if (!parsed.success) return;
     get().updateNodeData(nodeId, {
       agentId: undefined,
       agentRuntime: undefined,
-      executionOverrides: Object.keys(parsed.data).length > 0 ? parsed.data : undefined,
+      executionOverrides: parsed.data,
     });
     set({ operationAgentDropdownNodeId: null });
   },

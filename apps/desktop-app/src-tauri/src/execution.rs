@@ -1,4 +1,5 @@
 use crate::data_directory::validate_data_directory;
+use crate::docker_pg::{self, DockerStatus};
 use crate::process_tree::ProcessTree;
 use crate::protocol::{discard_output, read_ready, token};
 use serde::{Deserialize, Serialize};
@@ -24,6 +25,8 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(35);
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     pub phase: String,
+    pub detail: Option<String>,
+    pub mode: Option<String>,
     pub instance_id: String,
     pub workspace_id: String,
     pub port: Option<u16>,
@@ -34,12 +37,14 @@ pub struct Status {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DatabaseConfiguration {
-    database_url: Option<String>,
-    schema: Option<String>,
     #[serde(default)]
-    initialize: bool,
+    pub mode: Option<String>,
+    pub database_url: Option<String>,
+    pub schema: Option<String>,
+    #[serde(default)]
+    pub initialize: bool,
     #[serde(default, skip_serializing)]
-    save_configuration: bool,
+    pub save_configuration: bool,
 }
 
 #[derive(Serialize)]
@@ -65,6 +70,7 @@ struct Inner {
     status: Status,
     configuration: DatabaseConfiguration,
     child: Option<OwnedProcess>,
+    managed_docker: bool,
     app_token: String,
 }
 
@@ -78,7 +84,7 @@ pub struct ExecutionSupervisor {
     pub exit_complete: AtomicBool,
 }
 
-fn protected_write(path: &PathBuf, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn protected_write(path: &PathBuf, bytes: &[u8]) -> Result<(), String> {
     use std::fs::OpenOptions;
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(true);
@@ -125,10 +131,19 @@ impl ExecutionSupervisor {
             .ok()
             .and_then(|bytes| serde_json::from_slice::<DatabaseConfiguration>(&bytes).ok())
             .unwrap_or_default();
+        let env_database_url = std::env::var("ORDINE_EXECUTION_DATABASE_URL").ok();
+        let mode = if env_database_url.is_some() {
+            Some("external".to_string())
+        } else if saved.mode.is_some() {
+            saved.mode.clone()
+        } else if saved.database_url.is_some() {
+            Some("external".to_string())
+        } else {
+            None
+        };
         let configuration = DatabaseConfiguration {
-            database_url: std::env::var("ORDINE_EXECUTION_DATABASE_URL")
-                .ok()
-                .or(saved.database_url),
+            mode: mode.clone(),
+            database_url: env_database_url.or(saved.database_url),
             schema: std::env::var("ORDINE_EXECUTION_SCHEMA")
                 .ok()
                 .or(saved.schema),
@@ -137,6 +152,8 @@ impl ExecutionSupervisor {
                 .unwrap_or(saved.initialize),
             save_configuration: false,
         };
+        let is_configured =
+            configuration.mode.as_deref() == Some("docker") || configuration.database_url.is_some();
         let resource = app
             .path()
             .resource_dir()
@@ -167,14 +184,17 @@ impl ExecutionSupervisor {
             inner: Mutex::new(Inner {
                 status: Status {
                     phase: "idle".into(),
+                    detail: None,
+                    mode,
                     instance_id: String::new(),
                     workspace_id: "local".into(),
                     port: None,
                     error: None,
-                    database_configured: configuration.database_url.is_some(),
+                    database_configured: is_configured,
                 },
                 configuration,
                 child: None,
+                managed_docker: false,
                 app_token: String::new(),
             }),
             data_dir,
@@ -193,12 +213,24 @@ impl ExecutionSupervisor {
         self.inner.lock().unwrap().status.clone()
     }
 
+    pub fn is_configured(&self) -> bool {
+        self.inner.lock().unwrap().status.database_configured
+    }
+
+    fn set_detail(&self, app: &AppHandle, detail: Option<&str>) {
+        {
+            self.inner.lock().unwrap().status.detail = detail.map(str::to_string);
+        }
+        self.emit(app);
+    }
+
     fn failed(&self, app: &AppHandle, message: String) {
         {
             let mut inner = self.inner.lock().unwrap();
             inner.child.take();
             inner.app_token.clear();
             inner.status.phase = "failed".into();
+            inner.status.detail = None;
             inner.status.error = Some(message);
             inner.status.port = None;
         }
@@ -222,22 +254,40 @@ impl ExecutionSupervisor {
                 return Err("The existing native server lifecycle is still active.".into());
             }
             if let Some(config) = requested {
-                if config
+                let is_docker = config.mode.as_deref() == Some("docker");
+                let has_url = config
                     .database_url
                     .as_ref()
-                    .is_some_and(|url| !url.is_empty())
-                {
-                    inner.configuration = config;
+                    .is_some_and(|url| !url.is_empty());
+                if is_docker || has_url {
+                    inner.configuration = DatabaseConfiguration {
+                        mode: Some(if is_docker { "docker" } else { "external" }.into()),
+                        database_url: if is_docker { None } else { config.database_url },
+                        schema: config.schema,
+                        initialize: if is_docker { true } else { config.initialize },
+                        save_configuration: config.save_configuration,
+                    };
                 }
             }
+            let is_docker = inner.configuration.mode.as_deref() == Some("docker");
+            let is_configured = is_docker || inner.configuration.database_url.is_some();
             let instance = uuid::Uuid::new_v4().to_string();
             inner.status = Status {
                 phase: "starting".into(),
+                detail: Some(
+                    if is_docker {
+                        "starting_docker_db"
+                    } else {
+                        "starting_server"
+                    }
+                    .into(),
+                ),
+                mode: inner.configuration.mode.clone(),
                 instance_id: instance.clone(),
                 workspace_id: "local".into(),
                 port: None,
                 error: None,
-                database_configured: inner.configuration.database_url.is_some(),
+                database_configured: is_configured,
             };
             (inner.configuration.clone(), instance)
         };
@@ -257,27 +307,48 @@ impl ExecutionSupervisor {
         configuration: DatabaseConfiguration,
         instance: String,
     ) -> Result<(), String> {
-        let database_url = configuration
-            .database_url
-            .as_ref()
-            .filter(|url| !url.is_empty())
-            .ok_or("Configure a dedicated PostgreSQL database or empty schema, then retry.")?;
-        let parsed =
-            reqwest::Url::parse(database_url).map_err(|_| "The PostgreSQL URL is invalid.")?;
-        if !["postgres", "postgresql"].contains(&parsed.scheme()) || parsed.path().len() < 2 {
-            return Err("The PostgreSQL URL must explicitly name a database.".into());
-        }
-        let schema = configuration.schema.as_deref().unwrap_or("public");
-        if schema.is_empty()
-            || schema.len() > 63
-            || !schema
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-        {
-            return Err(
-                "Use a lowercase PostgreSQL schema identifier of at most 63 characters.".into(),
-            );
-        }
+        let is_docker = configuration.mode.as_deref() == Some("docker");
+        let (database_url, schema, initialize) = if is_docker {
+            let url = docker_pg::ensure_started(&self.data_dir, |stage| {
+                self.set_detail(app, Some(stage));
+            })?;
+            {
+                let mut inner = self.inner.lock().unwrap();
+                inner.managed_docker = true;
+            }
+            if self.exiting.load(Ordering::SeqCst) {
+                return Ok(());
+            }
+            self.set_detail(app, Some("starting_server"));
+            (url, "public".to_string(), true)
+        } else {
+            let database_url = configuration
+                .database_url
+                .as_ref()
+                .filter(|url| !url.is_empty())
+                .ok_or("Configure a dedicated PostgreSQL database or empty schema, then retry.")?;
+            let parsed =
+                reqwest::Url::parse(database_url).map_err(|_| "The PostgreSQL URL is invalid.")?;
+            if !["postgres", "postgresql"].contains(&parsed.scheme()) || parsed.path().len() < 2 {
+                return Err("The PostgreSQL URL must explicitly name a database.".into());
+            }
+            let schema = configuration.schema.as_deref().unwrap_or("public");
+            if schema.is_empty()
+                || schema.len() > 63
+                || !schema
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+            {
+                return Err(
+                    "Use a lowercase PostgreSQL schema identifier of at most 63 characters.".into(),
+                );
+            }
+            (
+                database_url.clone(),
+                schema.to_string(),
+                configuration.initialize,
+            )
+        };
         let port = std::env::var("ORDINE_EXECUTION_PORT")
             .unwrap_or(DEFAULT_PORT.to_string())
             .parse::<u16>()
@@ -291,9 +362,20 @@ impl ExecutionSupervisor {
         fs::create_dir_all(&self.data_dir)
             .map_err(|_| "Could not create the separate v2 data directory.")?;
         if configuration.save_configuration {
+            let persisted = if is_docker {
+                DatabaseConfiguration {
+                    mode: Some("docker".into()),
+                    database_url: None,
+                    schema: Some("public".into()),
+                    initialize: false,
+                    save_configuration: false,
+                }
+            } else {
+                configuration.clone()
+            };
             protected_write(
                 &self.data_dir.join("desktop-config.json"),
-                &serde_json::to_vec(&configuration)
+                &serde_json::to_vec(&persisted)
                     .map_err(|_| "Could not serialize the Desktop configuration.")?,
             )?;
         }
@@ -307,6 +389,41 @@ impl ExecutionSupervisor {
                     .into(),
             );
         }
+        let mut allowed_origins = vec![
+            "tauri://localhost".to_string(),
+            "http://tauri.localhost".to_string(),
+            "https://tauri.localhost".to_string(),
+            "http://localhost:9431".to_string(),
+            "http://127.0.0.1:9431".to_string(),
+            "http://localhost:9430".to_string(),
+            "http://127.0.0.1:9430".to_string(),
+        ];
+        if cfg!(debug_assertions) {
+            if let Some(dev_url) = app.config().build.dev_url.as_ref() {
+                if let Some(host) = dev_url.host_str() {
+                    let scheme = dev_url.scheme();
+                    let port_suffix = dev_url
+                        .port()
+                        .map(|p| format!(":{p}"))
+                        .unwrap_or_default();
+                    let origin = format!("{scheme}://{host}{port_suffix}");
+                    if !allowed_origins.contains(&origin) {
+                        allowed_origins.push(origin);
+                    }
+                    if host == "localhost" {
+                        let loopback = format!("{scheme}://127.0.0.1{port_suffix}");
+                        if !allowed_origins.contains(&loopback) {
+                            allowed_origins.push(loopback);
+                        }
+                    } else if host == "127.0.0.1" {
+                        let localhost = format!("{scheme}://localhost{port_suffix}");
+                        if !allowed_origins.contains(&localhost) {
+                            allowed_origins.push(localhost);
+                        }
+                    }
+                }
+            }
+        }
         let mut command = Command::new(&self.binary);
         ProcessTree::configure(&mut command);
         command
@@ -318,12 +435,10 @@ impl ExecutionSupervisor {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .env("NODE_ENV", "production")
-            .env("ORDINE_EXECUTION_DATABASE_URL", database_url)
-            .env("ORDINE_EXECUTION_SCHEMA", schema)
-            .env(
-                "ORDINE_EXECUTION_INITIALIZE",
-                configuration.initialize.to_string(),
-            )
+            .env("ORDINE_EXECUTION_DATABASE_URL", &database_url)
+            .env("ORDINE_EXECUTION_SCHEMA", &schema)
+            .env("ORDINE_EXECUTION_INITIALIZE", initialize.to_string())
+            .env("ORDINE_EXECUTION_ALLOWED_ORIGINS", allowed_origins.join(","))
             .env("ORDINE_EXECUTION_DATA_DIR", &self.data_dir)
             .env("ORDINE_EXECUTION_APP_TOKEN", &app_token)
             .env("ORDINE_EXECUTION_AGENT_TOKEN", agent_token)
@@ -427,6 +542,7 @@ impl ExecutionSupervisor {
                 return Err("The server exited during startup.".into());
             }
             inner.status.phase = "ready".into();
+            inner.status.detail = None;
             inner.status.port = Some(port);
         }
         self.emit(app);
@@ -526,11 +642,18 @@ impl ExecutionSupervisor {
                 }
                 thread::sleep(Duration::from_millis(100));
             }
-            {
+            let managed_docker = {
                 let mut inner = owned.inner.lock().unwrap();
                 inner.child.take();
                 inner.app_token.clear();
                 inner.status.phase = "stopped".into();
+                inner.status.detail = None;
+                let was_managed = inner.managed_docker;
+                inner.managed_docker = false;
+                was_managed
+            };
+            if managed_docker {
+                docker_pg::stop_if_running();
             }
             owned.exit_complete.store(true, Ordering::SeqCst);
             app.exit(0);
@@ -561,4 +684,8 @@ pub fn execution_mcp_configuration(
     state: tauri::State<'_, Arc<ExecutionSupervisor>>,
 ) -> Result<serde_json::Value, String> {
     state.mcp_configuration()
+}
+#[tauri::command]
+pub fn docker_environment_status() -> DockerStatus {
+    docker_pg::probe()
 }

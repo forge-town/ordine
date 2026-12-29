@@ -28,13 +28,17 @@ export const PageHeader = ({
 }: PageHeaderProps) => {
   const leading = backTo ? (
     <a
-      className={buttonVariants({ className: "h-8 w-8", size: "icon", variant: "ghost" })}
+      className={buttonVariants({
+        className: "-ml-1.5 size-7 rounded-md",
+        size: "icon-sm",
+        variant: "ghost",
+      })}
       href={backTo}
     >
-      <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+      <ArrowLeft className="size-3.5 text-muted-foreground" />
     </a>
   ) : icon ? (
-    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-[18px] [&_svg]:text-muted-foreground">
+    <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground">
       {icon}
     </span>
   ) : null;
@@ -43,9 +47,11 @@ export const PageHeader = ({
     return (
       <div
         className={cn(
-          "flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-6",
+          "flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-4 sm:px-7",
           className,
         )}
+        data-slot="page-top-bar"
+        data-tauri-drag-region=""
       >
         {leading}
         {children}
@@ -57,21 +63,21 @@ export const PageHeader = ({
     return (
       <div
         className={cn(
-          "flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background px-4 py-3 sm:px-7",
+          "flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-4 sm:px-7",
           className,
         )}
+        data-slot="page-top-bar"
+        data-tauri-drag-region=""
       >
         {leading}
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate text-[21px] font-semibold tracking-[-0.02em] text-foreground">
+          <h1 className="truncate text-[14px] font-semibold leading-none tracking-[-0.015em] text-foreground">
             {title}
           </h1>
         </div>
         {badge}
         {actions ? (
-          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-            {actions}
-          </div>
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">{actions}</div>
         ) : null}
       </div>
     );
@@ -80,31 +86,31 @@ export const PageHeader = ({
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-col items-stretch gap-4 border-b border-border bg-background px-4 pb-4 pt-4 sm:min-h-[6.75rem] sm:flex-row sm:items-start sm:justify-between sm:px-7 sm:pt-6",
+        "flex shrink-0 flex-col items-stretch gap-3 border-b border-border/70 bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7",
         className,
       )}
+      data-slot="page-top-bar"
+      data-tauri-drag-region=""
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 items-center gap-2.5">
         {leading}
         <div className="min-w-0">
           {eyebrow ? (
-            <div className="mb-1 text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <div className="mb-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
               {eyebrow}
             </div>
           ) : null}
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-[21px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+            <h1 className="truncate text-[15px] font-semibold leading-tight tracking-[-0.015em] text-foreground">
               {title}
             </h1>
           </div>
           {sub ? (
-            <p className="mt-1 max-w-xl text-[12.5px] leading-relaxed text-muted-foreground">
-              {sub}
-            </p>
+            <p className="mt-0.5 max-w-xl text-xs leading-relaxed text-muted-foreground">{sub}</p>
           ) : null}
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
         {badge}
         {actions}
       </div>

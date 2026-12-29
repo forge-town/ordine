@@ -23,6 +23,7 @@ export type PaletteObjectType =
 export type PaletteEntry = {
   icon: LucideIcon;
   iconBg: string;
+  iconColor: string;
   id: string;
   label: string;
   payload: CanvasComponentDragPayload;
@@ -37,6 +38,14 @@ export const OBJECT_ICONS: Record<PaletteObjectType, LucideIcon> = {
   prompt: MessageSquare,
   "output-local-path": HardDrive,
   "output-project-path": Boxes,
+};
+export const OBJECT_ICON_STYLES: Record<PaletteObjectType, { bg: string; color: string }> = {
+  file: { bg: "bg-orange-500/12", color: "text-orange-600 dark:text-orange-400" },
+  folder: { bg: "bg-amber-500/12", color: "text-amber-600 dark:text-amber-400" },
+  "github-project": { bg: "bg-orange-500/12", color: "text-orange-600 dark:text-orange-400" },
+  prompt: { bg: "bg-sky-500/12", color: "text-sky-600 dark:text-sky-400" },
+  "output-local-path": { bg: "bg-teal-500/12", color: "text-teal-600 dark:text-teal-400" },
+  "output-project-path": { bg: "bg-teal-500/12", color: "text-teal-600 dark:text-teal-400" },
 };
 export const normalizeSearch = (value: string) => value.trim().toLowerCase();
 export const includesSearch = (values: Array<string | null | undefined>, query: string) =>

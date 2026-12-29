@@ -1,4 +1,4 @@
-import { Save } from "lucide-react";
+import { useEffect } from "react";
 import { cn } from "@repo/ui/lib/utils";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
@@ -9,6 +9,7 @@ import { useCanvasOperationForm } from "./useCanvasOperationForm";
 import { CanvasExecutorFields } from "./CanvasExecutorFields";
 
 export const CanvasOperationPropertiesForm = (props: CanvasOperationPropertiesFormProps) => {
+  const { saveHandleRef } = props;
   const canvasOperationForm = useCanvasOperationForm(props);
   const {
     t,
@@ -17,11 +18,8 @@ export const CanvasOperationPropertiesForm = (props: CanvasOperationPropertiesFo
     name,
     description,
     acceptedObjectTypes,
-    executorType,
-    scriptOutputMode,
     inputPorts,
     outputPorts,
-    portsValid,
     hasChanges,
     isSaving,
     handleNameChange,
@@ -32,6 +30,19 @@ export const CanvasOperationPropertiesForm = (props: CanvasOperationPropertiesFo
     handleOutputsChange,
     OBJECT_TYPE_OPTIONS,
   } = canvasOperationForm;
+
+  useEffect(() => {
+    if (!saveHandleRef) return;
+    saveHandleRef.current = {
+      save: handleSave,
+      hasChanges,
+      isSaving,
+    };
+
+    return () => {
+      saveHandleRef.current = null;
+    };
+  }, [handleSave, hasChanges, isSaving, saveHandleRef]);
 
   if (isLoading) {
     return (
@@ -104,7 +115,7 @@ export const CanvasOperationPropertiesForm = (props: CanvasOperationPropertiesFo
       {/* Executor section */}
       <CanvasExecutorFields canvasOperationForm={canvasOperationForm} />
 
-      {/* Save Button */}
+      {/* Ports */}
       <div className="space-y-5 border-t border-border pt-4">
         <OperationPortsEditor direction="input" ports={inputPorts} onChange={handleInputsChange} />
         <OperationPortsEditor
@@ -113,24 +124,6 @@ export const CanvasOperationPropertiesForm = (props: CanvasOperationPropertiesFo
           onChange={handleOutputsChange}
         />
       </div>
-
-      {hasChanges && (
-        <Button
-          className="w-full transition-all duration-200"
-          disabled={
-            isSaving ||
-            !name.trim() ||
-            !portsValid ||
-            (executorType === "script" && !scriptOutputMode)
-          }
-          size="sm"
-          type="button"
-          onClick={handleSave}
-        >
-          <Save className="mr-1.5 h-3.5 w-3.5" />
-          {isSaving ? t("common.saving") : t("common.save")}
-        </Button>
-      )}
     </div>
   );
 };

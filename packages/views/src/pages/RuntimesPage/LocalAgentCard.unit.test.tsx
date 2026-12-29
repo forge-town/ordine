@@ -47,6 +47,8 @@ describe("LocalAgentCard", () => {
     render(<LocalAgentCard entry={catalogEntry()} />);
 
     expect(screen.getByText("Codex Local")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Codex" })).toBeInTheDocument();
+    expect(screen.queryByText("Cx")).not.toBeInTheDocument();
     expect(screen.getByText("Launchable")).toBeInTheDocument();
     expect(screen.getByText("authenticated · models live")).toBeInTheDocument();
     expect(screen.getByText("C:\\tools\\codex.exe")).toBeInTheDocument();
@@ -85,6 +87,7 @@ describe("LocalAgentCard", () => {
       />,
     );
 
+    expect(screen.getByRole("img", { name: "Pi Agent" })).toBeInTheDocument();
     expect(screen.getByText("experimental")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Connection test" })).not.toBeInTheDocument();
   });

@@ -54,6 +54,7 @@ import { Route as LayoutAgentsAgentIdIndexRouteImport } from "./routes/_layout/a
 import { Route as LayoutRuntimesRuntimeIdEditRouteImport } from "./routes/_layout/runtimes.$runtimeId.edit";
 import { Route as LayoutPipelinesOperationsNewRouteImport } from "./routes/_layout/pipelines.operations.new";
 import { Route as LayoutPipelinesObjectsObjectTypeIdRouteImport } from "./routes/_layout/pipelines.objects.$objectTypeId";
+import { Route as LayoutPipelinesJobsJobIdRouteImport } from "./routes/_layout/pipelines.jobs.$jobId";
 import { Route as LayoutPipelinesOperationsOperationIdIndexRouteImport } from "./routes/_layout/pipelines.operations.$operationId.index";
 import { Route as LayoutPipelinesOperationsOperationIdEditRouteImport } from "./routes/_layout/pipelines.operations.$operationId.edit";
 
@@ -282,6 +283,11 @@ const LayoutPipelinesObjectsObjectTypeIdRoute =
     path: "/objects/$objectTypeId",
     getParentRoute: () => LayoutPipelinesRoute,
   } as any);
+const LayoutPipelinesJobsJobIdRoute = LayoutPipelinesJobsJobIdRouteImport.update({
+  id: "/$jobId",
+  path: "/$jobId",
+  getParentRoute: () => LayoutPipelinesJobsRoute,
+} as any);
 const LayoutPipelinesOperationsOperationIdIndexRoute =
   LayoutPipelinesOperationsOperationIdIndexRouteImport.update({
     id: "/operations/$operationId/",
@@ -332,6 +338,7 @@ export interface FileRoutesByFullPath {
   "/distillations/": typeof LayoutDistillationsIndexRoute;
   "/pipelines/": typeof LayoutPipelinesIndexRoute;
   "/runtimes/": typeof LayoutRuntimesIndexRoute;
+  "/pipelines/jobs/$jobId": typeof LayoutPipelinesJobsJobIdRoute;
   "/pipelines/objects/$objectTypeId": typeof LayoutPipelinesObjectsObjectTypeIdRoute;
   "/pipelines/operations/new": typeof LayoutPipelinesOperationsNewRoute;
   "/runtimes/$runtimeId/edit": typeof LayoutRuntimesRuntimeIdEditRoute;
@@ -376,6 +383,7 @@ export interface FileRoutesByTo {
   "/distillations": typeof LayoutDistillationsIndexRoute;
   "/pipelines": typeof LayoutPipelinesIndexRoute;
   "/runtimes": typeof LayoutRuntimesIndexRoute;
+  "/pipelines/jobs/$jobId": typeof LayoutPipelinesJobsJobIdRoute;
   "/pipelines/objects/$objectTypeId": typeof LayoutPipelinesObjectsObjectTypeIdRoute;
   "/pipelines/operations/new": typeof LayoutPipelinesOperationsNewRoute;
   "/runtimes/$runtimeId/edit": typeof LayoutRuntimesRuntimeIdEditRoute;
@@ -426,6 +434,7 @@ export interface FileRoutesById {
   "/_layout/distillations/": typeof LayoutDistillationsIndexRoute;
   "/_layout/pipelines/": typeof LayoutPipelinesIndexRoute;
   "/_layout/runtimes/": typeof LayoutRuntimesIndexRoute;
+  "/_layout/pipelines/jobs/$jobId": typeof LayoutPipelinesJobsJobIdRoute;
   "/_layout/pipelines/objects/$objectTypeId": typeof LayoutPipelinesObjectsObjectTypeIdRoute;
   "/_layout/pipelines/operations/new": typeof LayoutPipelinesOperationsNewRoute;
   "/_layout/runtimes/$runtimeId/edit": typeof LayoutRuntimesRuntimeIdEditRoute;
@@ -476,6 +485,7 @@ export interface FileRouteTypes {
     | "/distillations/"
     | "/pipelines/"
     | "/runtimes/"
+    | "/pipelines/jobs/$jobId"
     | "/pipelines/objects/$objectTypeId"
     | "/pipelines/operations/new"
     | "/runtimes/$runtimeId/edit"
@@ -520,6 +530,7 @@ export interface FileRouteTypes {
     | "/distillations"
     | "/pipelines"
     | "/runtimes"
+    | "/pipelines/jobs/$jobId"
     | "/pipelines/objects/$objectTypeId"
     | "/pipelines/operations/new"
     | "/runtimes/$runtimeId/edit"
@@ -569,6 +580,7 @@ export interface FileRouteTypes {
     | "/_layout/distillations/"
     | "/_layout/pipelines/"
     | "/_layout/runtimes/"
+    | "/_layout/pipelines/jobs/$jobId"
     | "/_layout/pipelines/objects/$objectTypeId"
     | "/_layout/pipelines/operations/new"
     | "/_layout/runtimes/$runtimeId/edit"
@@ -915,6 +927,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutPipelinesObjectsObjectTypeIdRouteImport;
       parentRoute: typeof LayoutPipelinesRoute;
     };
+    "/_layout/pipelines/jobs/$jobId": {
+      id: "/_layout/pipelines/jobs/$jobId";
+      path: "/$jobId";
+      fullPath: "/pipelines/jobs/$jobId";
+      preLoaderRoute: typeof LayoutPipelinesJobsJobIdRouteImport;
+      parentRoute: typeof LayoutPipelinesJobsRoute;
+    };
     "/_layout/pipelines/operations/$operationId/": {
       id: "/_layout/pipelines/operations/$operationId/";
       path: "/operations/$operationId";
@@ -949,10 +968,12 @@ const LayoutDistillationsRouteWithChildren = LayoutDistillationsRoute._addFileCh
 );
 
 interface LayoutPipelinesJobsRouteChildren {
+  LayoutPipelinesJobsJobIdRoute: typeof LayoutPipelinesJobsJobIdRoute;
   LayoutPipelinesJobsIndexRoute: typeof LayoutPipelinesJobsIndexRoute;
 }
 
 const LayoutPipelinesJobsRouteChildren: LayoutPipelinesJobsRouteChildren = {
+  LayoutPipelinesJobsJobIdRoute: LayoutPipelinesJobsJobIdRoute,
   LayoutPipelinesJobsIndexRoute: LayoutPipelinesJobsIndexRoute,
 };
 

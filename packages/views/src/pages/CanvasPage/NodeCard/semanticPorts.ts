@@ -30,8 +30,11 @@ export const semanticConnectedMask = (
     (mask, portId, index) =>
       edges.some((edge) =>
         direction === "input"
-          ? edge.target === nodeId && edge.data?.handoff?.targetPortId === portId
-          : edge.source === nodeId && edge.data?.handoff?.sourcePortId === portId,
+          ? edge.target === nodeId &&
+            (edge.data?.handoff?.targetPortId === portId || edge.targetHandle === `input:${portId}`)
+          : edge.source === nodeId &&
+            (edge.data?.handoff?.sourcePortId === portId ||
+              edge.sourceHandle === `output:${portId}`),
       )
         ? mask + 2 ** index
         : mask,
