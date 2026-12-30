@@ -46,5 +46,6 @@ export const checkPipelineGrant = (grant: PipelineGrant, run: PreparedRun) => {
     )
   )
     return false;
+
   return fingerprint;
 };

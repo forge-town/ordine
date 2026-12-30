@@ -72,9 +72,9 @@ export const useNodeProperties = () => {
       !selectedNode.data.executionOverrides?.runtimeConfigId &&
       runtimes[0]
     ) {
-      handleOperationRuntimeChange(selectedNode.id, runtimes[0].id);
+      store.getState().initializeOperationRuntime(selectedNode.id, runtimes[0].id);
     }
-  }, [handleOperationRuntimeChange, runtimes, selectedNode]);
+  }, [store, runtimes, selectedNode]);
 
   if (!selectedNode) {
     return null;

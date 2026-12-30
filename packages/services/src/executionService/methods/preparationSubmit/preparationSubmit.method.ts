@@ -191,6 +191,7 @@ export const createPreparationSubmitMethod = (
           id: randomUUID(),
           subjectId: principal.subjectId,
           workspaceId: principal.workspaceId,
+          ...(principal.triggeredBy ? { triggeredBy: principal.triggeredBy } : {}),
           createdAt: new Date().toISOString(),
           pipeline,
           operations,

@@ -18,6 +18,7 @@ import { pipelineAgentSessionsRoutes } from "./routes/pipelineAgentSessions";
 import { pipelineAssetsRoutes } from "./routes/pipeline-assets";
 import { pipelinesRoutes } from "./routes/pipelines";
 import { pipelineTriggersRoutes } from "./routes/pipelineTriggers";
+import { relayRoutes } from "./routes/relay";
 import { remoteWorkspacesRoutes } from "./routes/remoteWorkspaces";
 import { workspacesRoutes } from "./routes/workspaces";
 import { routinesRoutes } from "./routes/routines";
@@ -62,7 +63,9 @@ if (env.DESKTOP_MODE) {
       c.req.path === "/api/api-keys" ||
       c.req.path.startsWith("/api/api-keys/") ||
       c.req.path === "/api/remote-workspaces" ||
-      c.req.path.startsWith("/api/remote-workspaces/");
+      c.req.path.startsWith("/api/remote-workspaces/") ||
+      c.req.path === "/api/relay" ||
+      c.req.path.startsWith("/api/relay/");
     if (!isLocalOnlyManagementRoute) {
       const apiKey = extractApiKeyHeader(
         c.req.header("X-Ordine-Api-Key"),
@@ -94,7 +97,9 @@ if (env.DESKTOP_MODE) {
       c.req.path === "/api/api-keys" ||
       c.req.path.startsWith("/api/api-keys/") ||
       c.req.path === "/api/remote-workspaces" ||
-      c.req.path.startsWith("/api/remote-workspaces/");
+      c.req.path.startsWith("/api/remote-workspaces/") ||
+      c.req.path === "/api/relay" ||
+      c.req.path.startsWith("/api/relay/");
     if (!isLocalOnlyManagementRoute) {
       const apiKey = extractApiKeyHeader(
         c.req.header("X-Ordine-Api-Key"),
@@ -129,6 +134,7 @@ app.route("/api/pipeline-agent-sessions", pipelineAgentSessionsRoutes);
 app.route("/api/pipeline-assets", pipelineAssetsRoutes);
 app.route("/api/pipelines", pipelinesRoutes);
 app.route("/api/triggers", pipelineTriggersRoutes);
+app.route("/api/relay", relayRoutes);
 app.route("/api/remote-workspaces", remoteWorkspacesRoutes);
 app.route("/api/workspaces", workspacesRoutes);
 app.route("/api/routines", routinesRoutes);

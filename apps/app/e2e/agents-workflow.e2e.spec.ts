@@ -15,10 +15,10 @@ test.describe("Agent workflow", () => {
     const updatedPrompt = `Verify every output for ${runId}.`;
 
     await navigateAndWait(page, "/agents");
-    await page.getByRole("button", { name: "Create Agent" }).click();
+    await page.getByRole("button", { name: "Create Agent" }).first().click();
     await page.getByPlaceholder("Enter agent name").fill(name);
     await page.getByPlaceholder("Describe what this agent does").fill("Initial Agent");
-    await page.getByRole("button", { name: "Codex OpenAI Codex CLI" }).click();
+    await page.getByRole("button", { name: /OpenAI Codex CLI$/ }).click();
     await page.getByPlaceholder("Enter system prompt for this agent").fill("Initial system prompt");
     await page.getByPlaceholder("Comma-separated tags").fill("qa, initial");
     await page.getByRole("button", { name: "Create", exact: true }).click();
@@ -31,7 +31,9 @@ test.describe("Agent workflow", () => {
     await page.getByPlaceholder("Comma-separated tags").fill("qa, updated");
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog").filter({ has: page.getByRole("textbox") })).toHaveCount(
+      0,
+    );
     await expect(page.getByText(updatedDescription, { exact: true })).toBeVisible();
     await expect(page.getByText(updatedPrompt, { exact: true })).toBeVisible();
     await expect(page.getByText("updated", { exact: true })).toBeVisible();

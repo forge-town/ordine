@@ -4,6 +4,14 @@ import { ExecutionErrorSchema, ExecutionReadinessSchema } from "@repo/schemas";
 import { createExecutionApi } from "../../src/execution/createExecutionApi";
 import * as f from "./fixtures";
 
+const agentPrincipal = {
+  ...f.principal,
+  triggeredBy: { kind: "agent", label: "智能体调用", remote: false, viaRelay: false },
+};
+const desktopPrincipal = {
+  ...f.appPrincipal,
+  triggeredBy: { kind: "desktop", label: "桌面端手动", remote: false, viaRelay: false },
+};
 const setup = () => {
   const service = f.mockService();
 
@@ -128,7 +136,7 @@ describe("execution v2 HTTP contracts", () => {
         path === "/run-requests" ? 202 : path === "/input-assets" ? 201 : 200,
       );
       expect(await response.json()).toEqual(expected);
-      expect(service[action]).toHaveBeenCalledWith(f.principal, ...args);
+      expect(service[action]).toHaveBeenCalledWith(agentPrincipal, ...args);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
     },
   );
@@ -160,7 +168,7 @@ describe("execution v2 HTTP contracts", () => {
     expect(response.headers.get("Content-Range")).toBe("bytes 0-2/3");
     expect(response.headers.get("X-Ordine-Artifact-Sha256")).toBe(f.artifact.sha256);
     expect(response.headers.get("Content-Disposition")).toContain("output.bin");
-    expect(service.readArtifact).toHaveBeenCalledWith(f.principal, "artifact-1", {
+    expect(service.readArtifact).toHaveBeenCalledWith(agentPrincipal, "artifact-1", {
       offset: 0,
       length: 3,
     });
@@ -189,7 +197,7 @@ describe("execution v2 HTTP contracts", () => {
       });
       expect(accepted.status).toBe(200);
       expect(await accepted.json()).toEqual(action === "approve" ? f.accepted : f.rejected);
-      expect(service[action]).toHaveBeenCalledWith(f.appPrincipal, "approval-1");
+      expect(service[action]).toHaveBeenCalledWith(desktopPrincipal, "approval-1");
     }
   });
   it("handles valid CORS preflight before authentication or credential file reads", async () => {

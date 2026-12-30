@@ -3,7 +3,9 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@repo/ui/sheet";
+import { Bot } from "lucide-react";
+import { Button } from "@repo/ui/button";
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from "@repo/ui/sheet";
 import { GlobalAgentPanel } from "./GlobalAgentPanel";
 import { ResourceName } from "../../constants";
 import { useSidebarStore } from "../../store/sidebarStore";
@@ -65,12 +67,25 @@ export const GlobalAgentSurfaceContent = () => {
     };
   }, [invalidate, registerInvalidator, registerNavigator, router]);
 
-  if (!capabilities?.enabled) return null;
+  if (!capabilities?.enabled || pathname === "/canvas") return null;
 
   const handleDrawerChange = setDrawerOpen;
 
   return (
     <Sheet open={drawerOpen} onOpenChange={handleDrawerChange}>
+      <SheetTrigger
+        render={
+          <Button
+            aria-label={t("agentControl.surface.openActivity")}
+            data-testid="agent-surface-open"
+            size="icon-sm"
+            type="button"
+            variant="ghost"
+          />
+        }
+      >
+        <Bot className="size-4" />
+      </SheetTrigger>
       <SheetContent
         className="max-w-none gap-0 p-0"
         side="right"

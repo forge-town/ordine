@@ -76,6 +76,7 @@ describe("COD-116 domain DAOs with PostgreSQL", () => {
     await workspaces.update("workspace-1", { description: "Updated" });
     expect(await workspaces.findMany()).toEqual([
       expect.objectContaining({ id: "workspace-1", description: "Updated" }),
+      expect.objectContaining({ id: "default", name: "Default" }),
     ]);
 
     await executor

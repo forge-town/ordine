@@ -372,7 +372,7 @@ describe("CanvasInner", () => {
     expect(screen.getByTestId("canvas-workspace-sidebar-overlay")).toBeInTheDocument();
     expect(screen.getByText("Pipelines")).toBeInTheDocument();
     expect(screen.getByText("Schedule")).toBeInTheDocument();
-    expect(screen.getByText("Conversations")).toBeInTheDocument();
+    expect(screen.getByText("Agents")).toBeInTheDocument();
   });
 
   it("keeps an empty canvas clean without blocking quick-start overlays", () => {

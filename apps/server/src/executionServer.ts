@@ -212,6 +212,9 @@ export const startExecutionServer = (
                       "artifacts:read",
                     ]),
                     token: grant.token,
+                    triggerKind: "grant" as const,
+                    triggerLabel: grant.subjectId,
+                    isRemote: true,
                   },
                 ]
               : []),
@@ -240,7 +243,11 @@ export const startExecutionServer = (
               scopes: ExecutionScopeSchema.options,
             },
             audience: "app",
-            verify: async (key) => Boolean(await executionApiKeysStore.verifyKey(key)),
+            verify: async (key) => {
+              const matched = await executionApiKeysStore.verifyKey(key);
+
+              return matched ? { id: matched.id, name: matched.name } : null;
+            },
           },
         },
         resolveRuntimeEnv: async (runtimeConfigId) =>

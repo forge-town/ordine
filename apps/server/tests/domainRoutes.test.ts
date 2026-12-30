@@ -174,7 +174,7 @@ describe("domain REST routes", () => {
     expect(connectResponse.status).toBe(200);
     expect(await connectResponse.json()).toEqual({ id: "connector-1" });
     expect(clearResponse.status).toBe(204);
-    expect(mocks.connectorsConnect).toHaveBeenCalledWith("connector-1");
+    expect(mocks.connectorsConnect).toHaveBeenCalledWith("connector-1", undefined);
     expect(mocks.conversationsClearAll).toHaveBeenCalledOnce();
   });
 

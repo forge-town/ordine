@@ -40,6 +40,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { charSet: "utf8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Ordine" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "Ordine — AI 驱动的 Skill Pipeline 设计平台",

@@ -14,6 +14,7 @@ import {
   Globe,
   KeyRound,
   Plug,
+  Radio,
   ShieldCheck,
   Sliders,
   Wrench,
@@ -42,6 +43,7 @@ import {
   DeveloperSection,
   LanguageSection,
   NotificationsSection,
+  RelaySection,
   WorkspaceSection,
 } from "../sections";
 
@@ -57,6 +59,7 @@ type Section =
   | "usage"
   | "advanced"
   | "apiKeys"
+  | "relay"
   | "autonomy"
   | "defaults"
   | "developer"
@@ -76,6 +79,7 @@ const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   usage: Gauge,
   advanced: Wrench,
   apiKeys: KeyRound,
+  relay: Radio,
   autonomy: ShieldCheck,
   defaults: Sliders,
   developer: Code,
@@ -98,6 +102,7 @@ const SECTION_LABEL_KEYS: Record<Section, { key: string; fallback?: string }> = 
   notifications: { key: "settings.sections.notifications" },
   defaults: { key: "settings.sections.defaults" },
   apiKeys: { key: "settings.sections.apiKeys", fallback: "API 密钥" },
+  relay: { key: "settings.sections.relay", fallback: "中继服务" },
   autonomy: { key: "settings.sections.autonomy" },
   workspace: { key: "settings.sections.workspace" },
   advanced: { key: "settings.sections.advanced" },
@@ -121,7 +126,7 @@ const SECTION_GROUPS: Array<{ ids: Section[]; titleKey: string; defaultTitle?: s
     defaultTitle: "资源",
   },
   { ids: ["language", "notifications"], titleKey: "settings.groups.workspace" },
-  { ids: ["defaults", "autonomy", "apiKeys"], titleKey: "settings.groups.execution" },
+  { ids: ["defaults", "autonomy", "apiKeys", "relay"], titleKey: "settings.groups.execution" },
   {
     ids: ["workspace", "advanced", ...(import.meta.env.DEV ? (["developer"] as Section[]) : [])],
     titleKey: "settings.groups.data",
@@ -247,6 +252,7 @@ export const SettingsPageContent = ({ accountFooter }: { accountFooter?: ReactNo
           {active === "defaults" && <DefaultsSection />}
           {active === "autonomy" && <AutonomySection />}
           {active === "apiKeys" && <ApiKeysSection />}
+          {active === "relay" && <RelaySection />}
           {active === "workspace" && <WorkspaceSection />}
           {active === "advanced" && <AdvancedSection />}
           {active === "developer" && <DeveloperSection />}

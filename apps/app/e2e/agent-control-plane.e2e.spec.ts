@@ -1,44 +1,13 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page, type TestInfo } from "@playwright/test";
-import { expectNoErrorOverlay, expectNoJSErrors, navigateAndWait, test } from "./fixtures";
-
-const mockAgentControlBootstrap = async (page: Page) => {
-  await page.route("**/api/agent-threads**", async (route) => {
-    const url = new URL(route.request().url());
-    const headers = { "content-type": "application/json" };
-    if (url.pathname.endsWith("/agent-threads/capabilities")) {
-      await route.fulfill({
-        body: JSON.stringify({
-          enabled: true,
-          toolContractVersion: 1,
-          toolCount: 22,
-          runtimes: [
-            {
-              runtimeConfigId: "local-codex",
-              runtime: "codex",
-              name: "Codex",
-              supported: true,
-              reason: "Verified MCP-only control mode",
-              controlModel: "gpt-5.6-luna",
-              controlReasoningEffort: "xhigh",
-            },
-          ],
-        }),
-        headers,
-        status: 200,
-      });
-
-      return;
-    }
-    if (url.pathname.endsWith("/agent-threads") && route.request().method() === "GET") {
-      await route.fulfill({ body: "[]", headers, status: 200 });
-
-      return;
-    }
-    await route.fallback();
-  });
-};
+import {
+  mockAgentControlBootstrap,
+  expectNoErrorOverlay,
+  expectNoJSErrors,
+  navigateAndWait,
+  test,
+} from "./fixtures";
 
 const attachScreenshot = async (page: Page, testInfo: TestInfo, name: string) => {
   const visualDir = process.env.AGENT_CONTROL_VISUAL_DIR;
@@ -68,13 +37,11 @@ test.describe("ORDINE Agent Control Plane", () => {
     await page.setViewportSize({ height: 900, width: 1440 });
     await navigateAndWait(page, "/pipelines");
 
-    const bar = page.getByTestId("global-agent-bar");
-    const composer = bar.getByTestId("agent-composer-input");
-    await expect(bar).toBeVisible();
+    const trigger = page.getByTestId("agent-surface-open");
+    await trigger.click();
+    const composer = page.getByTestId("agent-composer-input");
     await expect(composer).toBeEnabled();
     await composer.fill("Inspect this page without a Canvas snapshot");
-
-    await bar.getByTestId("agent-surface-open").click();
     await expect(page.getByTestId("global-agent-panel")).toBeVisible();
     await expect(page.getByText("22 controlled tools", { exact: true })).toBeVisible();
     await expect(page.getByText("Control ORDINE step by step", { exact: true })).toBeVisible();
@@ -83,13 +50,12 @@ test.describe("ORDINE Agent Control Plane", () => {
 
     await page.getByRole("link", { name: "Settings" }).click();
     await expect(page).toHaveURL(/\/settings$/);
-    await expect(
-      page.getByTestId("global-agent-bar").getByTestId("agent-composer-input"),
-    ).toHaveValue("Inspect this page without a Canvas snapshot");
+    await trigger.click();
+    await expect(composer).toHaveValue("Inspect this page without a Canvas snapshot");
 
     await expectNoErrorOverlay(page);
     expectNoJSErrors(pageErrors);
-    await attachScreenshot(page, testInfo, "global-agent-bar-desktop");
+    await attachScreenshot(page, testInfo, "global-agent-drawer-desktop");
   });
 
   test("reuses the Agent panel on Canvas and respects responsive reduced-motion layout", async ({
@@ -100,19 +66,19 @@ test.describe("ORDINE Agent Control Plane", () => {
     await page.setViewportSize({ height: 900, width: 1440 });
     await navigateAndWait(page, "/canvas");
 
-    const bar = page.getByTestId("global-agent-bar");
+    const trigger = page.getByTestId("agent-surface-open");
     const canvasPanel = page.getByTestId("canvas-agent-panel-shell");
-    await expect(bar).toBeHidden();
-    await expect(bar.getByRole("textbox")).toHaveCount(0);
+    await expect(trigger).toHaveCount(0);
+    await page.getByTestId("canvas-v2-agent-reopen").click();
     await expect(canvasPanel.getByTestId("global-agent-panel")).toBeVisible();
     await expect(
       canvasPanel.getByText("Control ORDINE step by step", { exact: true }),
     ).toBeVisible();
 
-    const transitionProperty = await bar.evaluate(
-      (element) => getComputedStyle(element).transitionProperty,
+    const transitionDuration = await canvasPanel.evaluate(
+      (element) => getComputedStyle(element).transitionDuration,
     );
-    expect(transitionProperty).toBe("none");
+    expect(Number.parseFloat(transitionDuration)).toBeLessThanOrEqual(0.000_02);
     await attachScreenshot(page, testInfo, "canvas-agent-panel-desktop");
 
     await page.setViewportSize({ height: 844, width: 390 });

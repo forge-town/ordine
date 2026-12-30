@@ -10,26 +10,25 @@ jobs:
   openclaw:
     name: OpenClaw integration
     runs-on: ubuntu-latest
-    if: ${{ secrets.OPENCLAW_INTEGRATION == '1' }}
     env:
-      OPENCLAW_INTEGRATION: "1"
+      OPENCLAW_INTEGRATION: ${{ secrets.OPENCLAW_INTEGRATION == '1' && '1' || '' }}
     steps:
+      - name: OpenClaw integration configuration
+        if: env.OPENCLAW_INTEGRATION != '1'
+        run: echo "OPENCLAW_INTEGRATION is not enabled; OpenClaw integration was not run."
       - uses: actions/checkout@v4
+        if: env.OPENCLAW_INTEGRATION == '1'
       - uses: oven-sh/setup-bun@v2
+        if: env.OPENCLAW_INTEGRATION == '1'
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+        if: env.OPENCLAW_INTEGRATION == '1'
       - name: Run OpenClaw integration when the service is available
+        if: env.OPENCLAW_INTEGRATION == '1'
         run: |
           if ! command -v openclaw >/dev/null 2>&1; then
             echo "OPENCLAW_INTEGRATION=1 but the openclaw CLI is unavailable; integration was not run."
             exit 0
           fi
           bunx vitest run packages/agent/src/openclaw/runOpenclaw.integration.test.ts
-
-  openclaw-not-configured:
-    name: OpenClaw integration configuration
-    runs-on: ubuntu-latest
-    if: ${{ secrets.OPENCLAW_INTEGRATION != '1' }}
-    steps:
-      - run: echo "OPENCLAW_INTEGRATION is not enabled; OpenClaw integration was not run."

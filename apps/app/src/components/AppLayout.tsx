@@ -1,7 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ResultAsync } from "neverthrow";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@repo/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@repo/ui/sidebar";
 import { AppErrorBoundary } from "@repo/views/AppErrorBoundary";
 import { AppSidebar } from "./AppSidebar";
 import { ToastContainer } from "@repo/views/ToastContainer";
@@ -14,9 +14,9 @@ import {
   ToastNotificationBridge,
 } from "@repo/views/store/notificationStore";
 import { ThemeApplier, ThemeStoreProvider } from "@repo/views/store/themeStore";
-import { cn } from "@repo/ui/lib/utils";
 import { GlobalAgentSurface } from "@repo/views/GlobalAgentControl";
 import { AppStatusBar } from "@repo/views/AppStatusBar";
+import { StatusBarExecutionPopover, WorkspaceTabBar } from "@repo/views/WorkspaceTabBar";
 
 import { NewPipelineDialog } from "./NewPipelineDialog";
 
@@ -31,6 +31,25 @@ export const AppLayout = ({
   canvasMode?: boolean;
   children: ReactNode;
 }) => {
+  useEffect(() => {
+    const handleContextMenu = (event: MouseEvent) => {
+      if (event.defaultPrevented) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest("input, textarea, [contenteditable='true']"))
+      ) {
+        return;
+      }
+      event.preventDefault();
+    };
+    document.addEventListener("contextmenu", handleContextMenu);
+
+    return () => {
+      document.removeEventListener("contextmenu", handleContextMenu);
+    };
+  }, []);
+
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const handleGoHome = () => {
@@ -63,32 +82,28 @@ export const AppLayout = ({
                 >
                   <AppSidebar />
                   <SidebarInset className="h-full min-h-0 min-w-0 overflow-hidden">
-                    <div
-                      className={cn(
-                        "relative z-50 flex h-12 shrink-0 items-center border-b border-border px-3 md:hidden",
-                        canvasMode && "absolute top-0 left-0 w-fit border-0 px-2",
-                      )}
-                    >
-                      <SidebarTrigger />
-                    </div>
+                    <WorkspaceTabBar>
+                      <GlobalAgentSurface />
+                    </WorkspaceTabBar>
                     {canvasMode ? (
-                      <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
-                        {children}
-                      </AppErrorBoundary>
+                      <div className="relative min-h-0 flex-1 overflow-hidden">
+                        <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
+                          {children}
+                        </AppErrorBoundary>
+                      </div>
                     ) : (
-                      <div className="min-h-0 flex-1 overflow-auto">
+                      <div className="relative min-h-0 flex-1 overflow-auto">
                         <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
                           {children}
                         </AppErrorBoundary>
                       </div>
                     )}
-                    <GlobalAgentSurface />
                   </SidebarInset>
                   <ToastContainer />
                   <SearchPipelineDialog />
                   <NewPipelineDialog />
                 </SidebarProvider>
-                <AppStatusBar />
+                <AppStatusBar executionSlot={<StatusBarExecutionPopover />} />
               </div>
             </SidebarStoreProvider>
           </ToastStoreProvider>

@@ -26,10 +26,13 @@ import {
 
 const isManagedOutput = (node: PipelineData["nodes"][number]) =>
   node.data.nodeType === "output-local-path" && node.data.storage === "artifact";
+const isHttpOutput = (node: PipelineData["nodes"][number]) =>
+  node.data.nodeType === "output-local-path" && node.data.storage === "http";
+const isCompiledOutput = (node: PipelineData["nodes"][number]) =>
+  isManagedOutput(node) || isHttpOutput(node);
 const isStartNode = (node: PipelineData["nodes"][number]) => node.data.nodeType === "start";
 const isEndNode = (node: PipelineData["nodes"][number]) => node.data.nodeType === "end";
 const outputOperationId = (nodeId: string) => `output:${nodeId}`;
-const endOperationId = (nodeId: string) => `end:${nodeId}`;
 const promptPortId = (nodeId: string) => `input-${nodeId}`;
 
 const TEXT_OUTPUT_EXTENSION_MIME_TYPES: Record<string, string> = {
@@ -84,11 +87,9 @@ export const getCanvasExecutionOperationIds = (pipeline: PipelineData) => [
     pipeline.nodes.flatMap((node) =>
       node.data.nodeType === "operation"
         ? [node.data.operationId]
-        : isManagedOutput(node)
+        : isCompiledOutput(node)
           ? [outputOperationId(node.id)]
-          : isEndNode(node)
-            ? [endOperationId(node.id)]
-            : [],
+          : [],
     ),
   ),
 ];
@@ -98,7 +99,7 @@ const StartInputSchema = CanvasExecutionNodeSchema.extend({
   parentId: z.never().optional(),
   data: StartNodeDataSchema.strict(),
 });
-const EndDeliverySchema = CanvasExecutionNodeSchema.extend({
+const EndTerminatorSchema = CanvasExecutionNodeSchema.extend({
   type: z.literal("end"),
   parentId: z.never().optional(),
   data: EndNodeDataSchema.strict(),
@@ -112,6 +113,14 @@ const ManagedOutputSchema = CanvasExecutionNodeSchema.extend({
     localPath: z.literal(""),
     outputFileName: ExecutionArtifactNameSchema,
     outputMode: z.never().optional(),
+  }),
+});
+const HttpOutputSchema = CanvasExecutionNodeSchema.extend({
+  type: z.literal("output-local-path"),
+  parentId: z.never().optional(),
+  data: LocalPathOutputNodeDataSchema.strict().extend({
+    storage: z.literal("http"),
+    httpUrl: z.string().trim().min(1),
   }),
 });
 const OutputEdgeSchema = CanvasExecutionEdgeSchema.extend({
@@ -159,10 +168,17 @@ export const compileCanvasExecution = (input: {
       ],
     };
   const managed = pipeline.nodes.filter(isManagedOutput);
+  const httpOutputs = pipeline.nodes.filter(isHttpOutput);
   const prompts = pipeline.nodes.filter((node) => node.data.nodeType === "prompt");
   const starts = pipeline.nodes.filter(isStartNode);
   const ends = pipeline.nodes.filter(isEndNode);
-  if (managed.length === 0 && prompts.length === 0 && starts.length === 0 && ends.length === 0)
+  if (
+    managed.length === 0 &&
+    httpOutputs.length === 0 &&
+    prompts.length === 0 &&
+    starts.length === 0 &&
+    ends.length === 0
+  )
     return convertCanvasDraftToExecution(input);
   const diagnostics: CanvasExecutionDiagnostic[] = [];
   if (new Set(pipeline.nodes.map((node) => node.id)).size !== pipeline.nodes.length)
@@ -176,7 +192,7 @@ export const compileCanvasExecution = (input: {
         },
       ],
     };
-  const outputIds = new Set(managed.map((node) => node.id));
+  const outputIds = new Set([...managed, ...httpOutputs].map((node) => node.id));
   const promptIds = new Set(prompts.map((node) => node.id));
   const startIds = new Set(starts.map((node) => node.id));
   const endIds = new Set(ends.map((node) => node.id));
@@ -292,7 +308,7 @@ export const compileCanvasExecution = (input: {
   if (diagnostics.length > 0) return { success: false, diagnostics };
   const baseNodes = pipeline.nodes.filter(
     (node) =>
-      !isManagedOutput(node) &&
+      !isCompiledOutput(node) &&
       !promptIds.has(node.id) &&
       !startIds.has(node.id) &&
       !endIds.has(node.id),
@@ -310,7 +326,7 @@ export const compileCanvasExecution = (input: {
     baseNodes.length === 0 &&
     baseEdges.length === 0 &&
     externalEdges.length === 0 &&
-    (managed.length > 0 || ends.length > 0)
+    (managed.length > 0 || httpOutputs.length > 0)
       ? {
           success: true,
           operations: [],
@@ -375,7 +391,6 @@ export const compileCanvasExecution = (input: {
     if (
       !sourcePort ||
       sourcePort.cardinality !== "one" ||
-      sourcePort.valueType === "artifact" ||
       (!sourceOutput &&
         sourceNode?.data.nodeType !== "prompt" &&
         sourceNode?.data.nodeType !== "start") ||
@@ -385,7 +400,8 @@ export const compileCanvasExecution = (input: {
         code: "invalid_binding",
         nodeId: node.id,
         path: ["pipeline", "edges", pipeline.edges.indexOf(incoming[0]!)],
-        message: "运行产物必须明确连接一个 text/json 输出，且输出步骤 ID 不能与 Operation 重复。",
+        message:
+          "运行产物必须明确连接一个单值输出（text/json/artifact），且输出步骤 ID 不能与 Operation 重复。",
       });
       continue;
     }
@@ -404,7 +420,15 @@ export const compileCanvasExecution = (input: {
       revision,
       name: node.data.label,
       inputPorts: [
-        { id: "input", valueType: sourcePort.valueType, cardinality: "one", required: true },
+        {
+          id: "input",
+          valueType: sourcePort.valueType,
+          cardinality: "one",
+          required: true,
+          ...(sourcePort.valueType === "artifact" && sourcePort.mimeTypes?.length
+            ? { mimeTypes: sourcePort.mimeTypes }
+            : {}),
+        },
       ],
       outputPorts: [
         {
@@ -454,15 +478,23 @@ export const compileCanvasExecution = (input: {
     });
     definition.editor.nodePositions[node.id] = node.position;
   }
-  for (const [index, node] of ends.entries()) {
-    const parsed = EndDeliverySchema.safeParse(node);
+  for (const [index, node] of httpOutputs.entries()) {
+    const parsed = HttpOutputSchema.safeParse(node);
     const incoming = pipeline.edges.filter((edge) => edge.target === node.id);
     const edge = OutputEdgeSchema.safeParse(incoming[0]);
-    const revision = Object.hasOwn(operationRevisions, endOperationId(node.id))
-      ? operationRevisions[endOperationId(node.id)]
+    const revision = Object.hasOwn(operationRevisions, outputOperationId(node.id))
+      ? operationRevisions[outputOperationId(node.id)]
       : undefined;
+    if (!parsed.success) {
+      diagnostics.push({
+        code: "invalid_definition",
+        nodeId: node.id,
+        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node), "data", "httpUrl"],
+        message: "HTTP 输出节点必须填写目标 URL。",
+      });
+      continue;
+    }
     if (
-      !parsed.success ||
       incoming.length !== 1 ||
       !edge.success ||
       !Number.isSafeInteger(revision) ||
@@ -472,16 +504,7 @@ export const compileCanvasExecution = (input: {
         code: "invalid_binding",
         nodeId: node.id,
         path: ["pipeline", "nodes", pipeline.nodes.indexOf(node)],
-        message: "结束节点需要一个明确连接到 input 的上游输出，以及固定修订。",
-      });
-      continue;
-    }
-    if (parsed.data.data.deliveryMode !== "return" && !parsed.data.data.httpUrl.trim()) {
-      diagnostics.push({
-        code: "invalid_definition",
-        nodeId: node.id,
-        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node), "data", "httpUrl"],
-        message: "结束节点开启 HTTP 交付时必须填写目标 URL。",
+        message: "HTTP 输出节点需要一个明确连接到 input 的上游输出，以及固定修订。",
       });
       continue;
     }
@@ -505,19 +528,19 @@ export const compileCanvasExecution = (input: {
     if (
       !sourcePort ||
       sourcePort.cardinality !== "one" ||
-      compiledOperations.some((operation) => operation.id === endOperationId(node.id))
+      compiledOperations.some((operation) => operation.id === outputOperationId(node.id))
     ) {
       diagnostics.push({
         code: "invalid_binding",
         nodeId: node.id,
         path: ["pipeline", "edges", pipeline.edges.indexOf(incoming[0]!)],
-        message: "结束节点必须连接一个有效的上游输出端口（操作输出或文件产物）。",
+        message: "HTTP 输出节点必须连接一个有效的上游输出端口。",
       });
       continue;
     }
     const delivery = OperationRevisionSchema.safeParse({
       apiVersion: 2,
-      id: endOperationId(node.id),
+      id: outputOperationId(node.id),
       revision,
       name: node.data.label,
       inputPorts: [
@@ -542,12 +565,12 @@ export const compileCanvasExecution = (input: {
         kind: "builtin",
         name: "http_delivery",
         config: {
-          deliveryMode: parsed.data.data.deliveryMode,
+          deliveryMode: "http",
           httpUrl: parsed.data.data.httpUrl,
-          httpMethod: parsed.data.data.httpMethod,
-          httpHeaders: parsed.data.data.httpHeaders,
-          httpBodyMode: parsed.data.data.httpBodyMode,
-          httpTimeoutMs: parsed.data.data.httpTimeoutMs,
+          httpMethod: parsed.data.data.httpMethod ?? "POST",
+          httpHeaders: parsed.data.data.httpHeaders ?? {},
+          httpBodyMode: parsed.data.data.httpBodyMode ?? "json_envelope",
+          httpTimeoutMs: parsed.data.data.httpTimeoutMs ?? 15_000,
         },
       },
     });
@@ -565,7 +588,7 @@ export const compileCanvasExecution = (input: {
       id: node.id,
       operation: { operationId: delivery.data.id, revision: delivery.data.revision },
       executionOverrides: {},
-      failurePolicy: parsed.data.data.failurePolicy,
+      failurePolicy: parsed.data.data.failurePolicy ?? "required",
       retry: { maxAttempts: 1, retryableCodes: [] },
       checkpoint: false,
     });
@@ -579,10 +602,22 @@ export const compileCanvasExecution = (input: {
       order: 0,
     });
     definition.graph.outputs.push({
-      port: { ...delivery.data.outputPorts[0]!, id: `end_${index + 1}` },
+      port: { ...delivery.data.outputPorts[0]!, id: `http_${index + 1}` },
       source: { nodeId: node.id, portId: "result" },
     });
     definition.editor.nodePositions[node.id] = node.position;
+  }
+  // End nodes are pure lifecycle terminators: validate shape only, do not compile into I/O steps.
+  for (const node of ends) {
+    const parsed = EndTerminatorSchema.safeParse(node);
+    if (!parsed.success) {
+      diagnostics.push({
+        code: "invalid_definition",
+        nodeId: node.id,
+        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node)],
+        message: "结束节点配置无效。",
+      });
+    }
   }
   if (diagnostics.length > 0) return { success: false, diagnostics };
   const verified = PipelineDefinitionContentSchema.safeParse(definition);

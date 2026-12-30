@@ -1,7 +1,9 @@
+import { seo } from "./seo.mts";
 import { defineConfig } from "vitepress";
 import type { DefaultTheme } from "vitepress";
 
 export default defineConfig({
+  ...seo,
   title: "Ordine",
   head: [["link", { rel: "icon", type: "image/svg+xml", href: "/logo.svg" }]],
 

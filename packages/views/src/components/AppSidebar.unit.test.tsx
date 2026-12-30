@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarProvider } from "@repo/ui/sidebar";
+import { setActiveExecutionJobCount } from "../execution/executionActivity";
 import { createNotificationStore, NotificationStoreContext } from "../store/notificationStore";
 import { createSidebarStore, SidebarStoreContext } from "../store/sidebarStore";
 import { AppSidebar } from "./AppSidebar";
@@ -21,14 +22,6 @@ vi.mock("./WorkspaceSwitcher/WorkspaceSwitcher", () => ({
       Workspace switcher
     </div>
   ),
-}));
-
-vi.mock("./SidebarPipelinesList", () => ({
-  SidebarPipelinesList: () => <div data-testid="sidebar-pipelines-list-slot" />,
-}));
-
-vi.mock("./SidebarRunningPipelines", () => ({
-  SidebarRunningPipelines: () => <div data-testid="sidebar-running-pipelines-slot" />,
 }));
 
 const localUsername = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
@@ -53,10 +46,12 @@ describe("AppSidebar", () => {
   beforeEach(() => {
     localStorage.clear();
     localUsername.mockResolvedValue(null);
+    setActiveExecutionJobCount(0);
   });
 
-  it("places compact workspace switcher, search icon, and collapse toggle in the top row and pipelines on top", () => {
+  it("shows only major top-level modules (Pipelines, Runs, Schedule) and keeps Settings in the footer", () => {
     localUsername.mockResolvedValue("Ada");
+    setActiveExecutionJobCount(2);
     const store = createSidebarStore();
     const notificationStore = createNotificationStore();
     const handleSearch = vi.fn();
@@ -78,12 +73,19 @@ describe("AppSidebar", () => {
     expect(handleSearch).toHaveBeenCalledOnce();
 
     expect(screen.getByTestId("sidebar-primary-nav")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "流水线" })).toHaveAttribute("href", "/pipelines");
+    expect(screen.getByRole("link", { name: /运行记录/ })).toHaveAttribute(
+      "href",
+      "/pipelines/jobs",
+    );
+    expect(screen.getByTestId("sidebar-nav-jobs-badge")).toHaveTextContent("2");
     expect(screen.getByRole("link", { name: "定时任务" })).toHaveAttribute("href", "/schedule");
-    expect(screen.getByTestId("sidebar-pipelines-list-slot")).toBeInTheDocument();
-    expect(screen.getByTestId("sidebar-running-pipelines-slot")).toBeInTheDocument();
 
-    // Secondary/settings pages are no longer cluttering the main sidebar
-    expect(screen.queryByRole("link", { name: "运行记录" })).not.toBeInTheDocument();
+    // Inline pipeline lists and execution result trees are moved out of the sidebar
+    expect(screen.queryByTestId("sidebar-pipelines-list")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sidebar-running-pipelines")).not.toBeInTheDocument();
+
+    // Secondary/settings pages stay inside Settings
     expect(screen.queryByRole("link", { name: "智能体" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "运行时" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "操作库" })).not.toBeInTheDocument();
@@ -109,7 +111,7 @@ describe("AppSidebar", () => {
     expect(screen.getByRole("button", { name: "Web account" })).toBeInTheDocument();
   });
 
-  it("collapses into a compact icon rail while keeping search and workspace accessible", async () => {
+  it("collapses into a clean icon rail with only top-level navigation icons", () => {
     const store = createSidebarStore();
     const notificationStore = createNotificationStore();
     render(
@@ -131,7 +133,8 @@ describe("AppSidebar", () => {
     expect(screen.getByTestId("sidebar-collapsed-header-cap")).toBeInTheDocument();
     expect(screen.getByTestId("sidebar-search-button")).toBeInTheDocument();
     expect(screen.getByTestId("workspace-switcher")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "定时任务" })).toHaveAttribute("href", "/schedule");
-    expect(screen.getByTestId("sidebar-pipelines-list-slot")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "流水线" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /运行记录/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "定时任务" })).toBeInTheDocument();
   });
 });

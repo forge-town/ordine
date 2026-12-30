@@ -288,7 +288,10 @@ export const OperationExecutorFields = ({
                     </FormLabel>
                     <FormControl>
                       <Select value={field.value || null} onValueChange={handleOutputModeChange}>
-                        <SelectTrigger className="h-10 w-full">
+                        <SelectTrigger
+                          aria-label={t("executionUi.scriptOutputMode")}
+                          className="h-10 w-full"
+                        >
                           <SelectValue placeholder={t("executionUi.chooseAnOutputMode")} />
                         </SelectTrigger>
                         <SelectContent>

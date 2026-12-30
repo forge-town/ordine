@@ -14,12 +14,14 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["VERCEL", "VERCEL_ENV", "VITE_*", "NITRO_PRESET"],
       "outputs": [
         ".next/**",
         "!.next/cache/**",
         "dist/**",
         ".vitepress/dist/**",
         ".output/**",
+        ".vercel/output/**",
         "app/**"
       ]
     },

@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useStore } from "zustand";
-import { CalendarClock, Search } from "lucide-react";
+import { Activity, CalendarClock, Search, Workflow } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
 import {
@@ -19,9 +19,8 @@ import {
   useSidebar,
 } from "@repo/ui/sidebar";
 import { cn } from "@repo/ui/lib/utils";
+import { executionActivityStore } from "../execution/executionActivity";
 import { useSidebarStore } from "../store/sidebarStore";
-import { SidebarPipelinesList } from "./SidebarPipelinesList";
-import { SidebarRunningPipelines } from "./SidebarRunningPipelines";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { NotificationCenter } from "./NotificationCenter";
 import { DefaultFooter } from "./DefaultFooter";
@@ -39,15 +38,10 @@ const SETTINGS_PATHS = [
 
 export interface AppSidebarProps {
   footer?: ReactNode;
-  onNewPipeline?: () => void;
   onSearch?: () => void;
 }
 
-export const AppSidebar = ({
-  footer,
-  onNewPipeline: handleNewPipeline,
-  onSearch: handleSearch,
-}: AppSidebarProps) => {
+export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) => {
   const currentPath = useRouterState({ select: (state) => state.location.pathname });
   const { t } = useTranslation();
   const { state: sidebarState, isMobile, setOpenMobile } = useSidebar();
@@ -58,10 +52,19 @@ export const AppSidebar = ({
   const handleSidebarLocationChange = useStore(store, (state) => state.handleSidebarLocationChange);
   const handleDefaultSearch = useStore(store, (state) => state.handleSearchButtonClick);
   const handleSearchClick = handleSearch ?? handleDefaultSearch;
+  const activeJobCount = useStore(executionActivityStore, (state) => state.activeJobCount);
+
   const isSettingsActive = SETTINGS_PATHS.some(
     (prefix) => currentPath === prefix || currentPath.startsWith(`${prefix}/`),
   );
+  const isJobsActive =
+    currentPath === "/pipelines/jobs" || currentPath.startsWith("/pipelines/jobs/");
   const isScheduleActive = currentPath === "/schedule" || currentPath.startsWith("/schedule/");
+  const isPipelinesActive =
+    !isJobsActive &&
+    (currentPath === "/pipelines" ||
+      currentPath === "/canvas" ||
+      currentPath.startsWith("/pipelines/"));
 
   useEffect(() => {
     handleSidebarLocationChange(currentPath);
@@ -119,12 +122,73 @@ export const AppSidebar = ({
         </SidebarHeader>
 
         <SidebarContent className="gap-1 py-1.5">
-          <SidebarGroup
-            className="overflow-hidden px-2 pb-0 pt-1"
-            data-testid="sidebar-primary-nav"
-          >
+          <SidebarGroup className="overflow-hidden px-2 py-1" data-testid="sidebar-primary-nav">
             <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
+              <SidebarMenu className="gap-1">
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-8 gap-2 text-xs group-data-[collapsible=icon]/sidebar:justify-center"
+                    data-testid="sidebar-nav-pipelines"
+                    isActive={isPipelinesActive}
+                    render={
+                      <Link
+                        preload="intent"
+                        preloadDelay={30}
+                        to="/pipelines"
+                        onClick={handleNavigationClick}
+                      />
+                    }
+                    tooltip={t("nav.pipelines", { defaultValue: "流水线" })}
+                  >
+                    <Workflow
+                      className={cn(
+                        "size-4 shrink-0",
+                        isPipelinesActive
+                          ? "text-sidebar-accent-foreground"
+                          : "text-muted-foreground",
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-medium group-data-[collapsible=icon]/sidebar:hidden">
+                      {t("nav.pipelines", { defaultValue: "流水线" })}
+                    </span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-8 gap-2 text-xs group-data-[collapsible=icon]/sidebar:justify-center"
+                    data-testid="sidebar-nav-jobs"
+                    isActive={isJobsActive}
+                    render={
+                      <Link
+                        preload="intent"
+                        preloadDelay={30}
+                        to="/pipelines/jobs"
+                        onClick={handleNavigationClick}
+                      />
+                    }
+                    tooltip={t("nav.jobs", { defaultValue: "运行记录" })}
+                  >
+                    <Activity
+                      className={cn(
+                        "size-4 shrink-0",
+                        isJobsActive ? "text-sidebar-accent-foreground" : "text-muted-foreground",
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-medium group-data-[collapsible=icon]/sidebar:hidden">
+                      {t("nav.jobs", { defaultValue: "运行记录" })}
+                    </span>
+                    {activeJobCount > 0 ? (
+                      <span
+                        className="rounded-full bg-cobalt/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-cobalt group-data-[collapsible=icon]/sidebar:hidden"
+                        data-testid="sidebar-nav-jobs-badge"
+                      >
+                        {activeJobCount}
+                      </span>
+                    ) : null}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     className="h-8 gap-2 text-xs group-data-[collapsible=icon]/sidebar:justify-center"
@@ -142,7 +206,7 @@ export const AppSidebar = ({
                   >
                     <CalendarClock
                       className={cn(
-                        "size-3.5 shrink-0",
+                        "size-4 shrink-0",
                         isScheduleActive
                           ? "text-sidebar-accent-foreground"
                           : "text-muted-foreground",
@@ -156,12 +220,6 @@ export const AppSidebar = ({
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-          <SidebarPipelinesList
-            currentPath={currentPath}
-            onNavigate={handleNavigationClick}
-            onNewPipeline={handleNewPipeline}
-          />
-          <SidebarRunningPipelines currentPath={currentPath} onNavigate={handleNavigationClick} />
         </SidebarContent>
 
         <SidebarFooter className="p-2 pt-1">

@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ResultAsync } from "neverthrow";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@repo/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@repo/ui/sidebar";
+import { useDisableBrowserContextMenu } from "../hooks/useDisableBrowserContextMenu";
 import { AppErrorBoundary } from "./AppErrorBoundary";
 import { AppSidebar } from "./AppSidebar";
 import { ToastContainer } from "./ToastContainer";
@@ -13,12 +14,14 @@ import { ThemeApplier, ThemeStoreProvider } from "../store/themeStore";
 import { SearchPipelineDialog } from "./SearchPipelineDialog";
 import { GlobalAgentSurface } from "./GlobalAgentControl";
 import { AppStatusBar } from "./AppStatusBar";
+import { StatusBarExecutionPopover, WorkspaceTabBar } from "./WorkspaceTabBar";
 
 const APP_SHELL_STYLE = {
   "--app-status-bar-height": "1.75rem",
 } as CSSProperties;
 
 export const AppLayout = ({ children }: { children: ReactNode }) => {
+  useDisableBrowserContextMenu();
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const handleGoHome = () => {
@@ -48,20 +51,19 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
                 >
                   <AppSidebar />
                   <SidebarInset className="h-full min-h-0 min-w-0 overflow-hidden">
-                    <div className="flex h-12 shrink-0 items-center border-b px-3 md:hidden">
-                      <SidebarTrigger />
-                    </div>
+                    <WorkspaceTabBar>
+                      <GlobalAgentSurface />
+                    </WorkspaceTabBar>
                     <div className="relative min-h-0 flex-1 overflow-auto">
                       <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
                         {children}
                       </AppErrorBoundary>
                     </div>
-                    <GlobalAgentSurface />
                   </SidebarInset>
                   <ToastContainer />
                   <SearchPipelineDialog />
                 </SidebarProvider>
-                <AppStatusBar />
+                <AppStatusBar executionSlot={<StatusBarExecutionPopover />} />
               </div>
             </SidebarStoreProvider>
           </ToastStoreProvider>

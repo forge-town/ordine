@@ -76,6 +76,11 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
           )}
         />
         <p className="truncate text-xs font-semibold text-foreground">{t("agentControl.title")}</p>
+        {capabilities?.enabled && threads.length === 0 && (
+          <span className="truncate text-xs text-muted-foreground">
+            {t("agentControl.toolCount", { count: capabilities.toolCount })}
+          </span>
+        )}
         {threads.length > 0 ? (
           <div className="ml-auto min-w-0 max-w-36">
             <ChoiceSelect

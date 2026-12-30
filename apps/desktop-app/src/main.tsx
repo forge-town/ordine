@@ -11,6 +11,18 @@ if (navigator.userAgent.includes("Macintosh")) {
   document.documentElement.dataset.titlebar = "overlay";
 }
 
+document.addEventListener("contextmenu", (event) => {
+  if (event.defaultPrevented) return;
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || target.closest("input, textarea, [contenteditable='true']"))
+  ) {
+    return;
+  }
+  event.preventDefault();
+});
+
 const rootElement = document.querySelector("#root");
 if (rootElement) {
   createRoot(rootElement).render(

@@ -9,6 +9,8 @@ const principal = {
   workspaceId: "workspace-1",
   scopes: ["execution:read" as const],
 };
+const agentTrigger = { kind: "agent", label: "智能体调用", remote: false, viaRelay: false };
+const desktopTrigger = { kind: "desktop", label: "桌面端手动", remote: false, viaRelay: false };
 const options = {
   ...principal,
   mode: "service" as const,
@@ -81,7 +83,10 @@ describe("execution authentication boundary", () => {
           mode === "service" ? { Authorization: `Bearer ${token}` } : { "X-Desktop-Token": token },
       });
       expect(response.status).toBe(200);
-      expect(ExecutionPrincipalSchema.parse(await response.json())).toEqual(principal);
+      expect(ExecutionPrincipalSchema.parse(await response.json())).toEqual({
+        ...principal,
+        triggeredBy: agentTrigger,
+      });
       expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
       const withOtherIdentity = await createApp({ mode }).request("/api/execution/principal", {
         headers: {
@@ -156,7 +161,7 @@ describe("execution authentication boundary", () => {
         approved: true,
       }),
     });
-    expect(await response.json()).toEqual(principal);
+    expect(await response.json()).toEqual({ ...principal, triggeredBy: agentTrigger });
   });
 
   it("fails closed for absent, conflicting or invalid trusted configuration", async () => {
@@ -234,7 +239,11 @@ describe("execution authentication boundary", () => {
         },
       });
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ ...principal, scopes });
+      expect(await response.json()).toEqual({
+        ...principal,
+        scopes,
+        triggeredBy: credential === appToken ? desktopTrigger : agentTrigger,
+      });
     }
   });
   it("fails closed when independently rotating credentials become identical", async () => {
@@ -292,6 +301,7 @@ describe("execution apiKeyAuth", () => {
     });
     expect(okResponse.status).toBe(200);
     expect(await okResponse.json()).toEqual({
+      triggeredBy: { kind: "api_key", label: "API 密钥", remote: true, viaRelay: false },
       ...principal,
       scopes: ["execution:read", "execution:approve"],
     });

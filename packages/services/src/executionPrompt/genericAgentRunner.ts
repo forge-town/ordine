@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { dirname, isAbsolute } from "node:path";
-import { ResultAsync, err, type Result as Outcome } from "neverthrow";
+import { ResultAsync } from "neverthrow";
 import { DRIVERS } from "@repo/agent-engine";
-import { validatePortValues } from "@repo/pipeline-engine";
 import {
   DEFAULT_LOCAL_EXECUTION_CAPABILITIES,
-  ExecutionPortValuesSchema,
   RuntimeEventSchema,
   type AgentRuntime,
   type ExecutionError,
@@ -15,12 +13,10 @@ import {
   type RuntimeEvent,
 } from "@repo/schemas";
 import { verifyPreparedExecutable, type ExecutionActorContext } from "../executionActors";
-import { ExecutionPromptError, parsePromptJson, promptError, requirePromptResult } from "./errors";
-import {
-  buildGatePromptInstruction,
-  evaluateOperationExpectation,
-} from "./evaluateOperationExpectation";
+import { ExecutionPromptError, promptError, requirePromptResult } from "./errors";
+import { buildGatePromptInstruction } from "./evaluateOperationExpectation";
 import { filterSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
+import { buildArtifactOutputInstruction, finalizeAgentPromptOutput } from "./resolveAgentArtifact";
 import type { ExecutionPromptDependencies, ExecutionPromptLimits } from "./types";
 
 type RuntimeEventPayload = RuntimeEvent extends infer T
@@ -136,7 +132,10 @@ export const executeGenericAgentPrompt = async (options: {
     outputValueType: output.valueType === "json" ? "json" : "text",
     gateCriteria: context.node.gateCriteria,
   });
-  const systemPrompt = [executor.systemPrompt ?? "", gateInstruction].filter(Boolean).join("\n\n");
+  const artifactInstruction = buildArtifactOutputInstruction(output);
+  const systemPrompt = [executor.systemPrompt ?? "", gateInstruction, artifactInstruction]
+    .filter(Boolean)
+    .join("\n\n");
   const promptPayload = JSON.stringify({
     mode: capabilities.allowShellTools ? "agent" : "prompt-only",
     capabilities,
@@ -292,66 +291,44 @@ export const executeGenericAgentPrompt = async (options: {
   }
 
   const finalText = driverOutcome.value.text;
-  const parsedJson = output.valueType === "json" ? parsePromptJson(finalText) : undefined;
-  const gateOutcome = evaluateOperationExpectation({
-    outputValueType: output.valueType === "json" ? "json" : "text",
-    rawText: finalText,
-    parsedJson,
-  });
-  if (gateOutcome.isErr()) {
-    if (context.node.failurePolicy === "required") {
-      emit({
-        type: "diagnostic",
-        level: "error",
-        code: gateOutcome.error.code,
-        message: gateOutcome.error.message,
-      });
-      emit({ type: "terminal", status: "failed", exitCode: 0 });
-      await state.delivery;
-      throw new ExecutionPromptError(
-        gateOutcome.error.code,
-        gateOutcome.error.message,
-        gateOutcome.error.stage,
-      );
-    }
+  const finalized = await ResultAsync.fromPromise(
+    finalizeAgentPromptOutput({
+      context,
+      dependencies,
+      output,
+      workspace,
+      finalText,
+      onGateWarning: (error) => {
+        emit({
+          type: "diagnostic",
+          level: "warning",
+          code: error.code,
+          message: `${error.message}（已配置宽松模式，继续推进后续步骤）`,
+        });
+      },
+    }),
+    (cause) =>
+      cause instanceof ExecutionPromptError
+        ? cause
+        : new ExecutionPromptError(
+            "PROMPT_EXECUTION_FAILED",
+            cause instanceof Error ? cause.message : "Prompt output validation failed.",
+          ),
+  );
+  if (finalized.isErr()) {
     emit({
       type: "diagnostic",
-      level: "warning",
-      code: gateOutcome.error.code,
-      message: `${gateOutcome.error.message}（已配置宽松模式，继续推进后续步骤）`,
+      level: "error",
+      code: finalized.error.code,
+      message: finalized.error.message,
     });
+    emit({ type: "terminal", status: "failed", exitCode: 0 });
+    await state.delivery;
+    throw finalized.error;
   }
-
-  const parsedValues = ExecutionPortValuesSchema.safeParse({
-    [output.id]: [
-      output.valueType === "json"
-        ? { kind: "json", value: parsedJson }
-        : { kind: "text", value: finalText },
-    ],
-  });
-  if (!parsedValues.success) {
-    throw new ExecutionPromptError(
-      "PROMPT_OUTPUT_INVALID",
-      "Prompt response violates the typed inline output contract.",
-    );
-  }
-
-  const validated = requirePromptResult(
-    await validatePortValues(
-      context.operation.outputPorts,
-      parsedValues.data,
-      async (): Promise<Outcome<never, ExecutionError>> =>
-        err({
-          code: "PROMPT_CONTRACT_UNSUPPORTED",
-          message: "Prompt output cannot contain artifacts.",
-          stage: "validation",
-          retryable: false,
-        }),
-    ).mapErr((error) => new ExecutionPromptError(error.code, error.message, error.stage)),
-  );
 
   emit({ type: "terminal", status: "completed", exitCode: 0 });
   await state.delivery;
 
-  return validated;
+  return finalized.value;
 };

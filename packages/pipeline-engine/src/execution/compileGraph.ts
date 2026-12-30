@@ -70,7 +70,9 @@ const validateBuiltin = (operation: OperationRevision): Result<void, ExecutionEr
           .strictObject({ name: ExecutionArtifactNameSchema, mimeType: z.string().min(1).max(128) })
           .safeParse(executor.config).success &&
         onePair &&
-        (input?.valueType === "text" || input?.valueType === "json") &&
+        (input?.valueType === "text" ||
+          input?.valueType === "json" ||
+          input?.valueType === "artifact") &&
         input.cardinality === "one" &&
         output?.valueType === "artifact" &&
         output.cardinality === "one";

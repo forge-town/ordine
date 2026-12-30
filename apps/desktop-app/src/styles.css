@@ -7,8 +7,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Seamless macOS overlay chrome: 48px collapsed icon rail + 38px unified top bar, flush-left in fullscreen. */
-[data-slot="page-top-bar"] {
+/* Seamless macOS overlay chrome: 48px collapsed icon rail + 38px unified top tab bar, flush-left in fullscreen. */
+[data-slot="workspace-tab-bar"] {
   transition: padding-left 200ms ease-out;
 }
 
@@ -74,21 +74,8 @@ html[data-titlebar="overlay"]:not([data-fullscreen="true"]) {
 
     [data-slot="sidebar"][data-state="collapsed"]
       ~ [data-slot="sidebar-inset"]
-      [data-slot="page-top-bar"] {
+      [data-slot="workspace-tab-bar"] {
       padding-left: 76px;
-    }
-
-    [data-slot="sidebar"][data-state="collapsed"]
-      ~ [data-slot="sidebar-inset"]
-      [data-embedded-page="true"]
-      [data-slot="page-top-bar"] {
-      padding-left: 1.75rem;
-    }
-
-    [data-slot="sidebar"][data-state="collapsed"]
-      ~ [data-slot="sidebar-inset"]
-      [data-slot="settings-sidebar"] {
-      padding-top: var(--window-inset);
     }
   }
 }
@@ -466,6 +453,8 @@ html[data-titlebar="overlay"][data-fullscreen="true"] {
   }
 
   html {
+    height: 100%;
+    overflow: hidden;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -473,6 +462,8 @@ html[data-titlebar="overlay"][data-fullscreen="true"] {
   }
 
   body {
+    height: 100%;
+    overflow: hidden;
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-feature-settings:

@@ -114,7 +114,7 @@ export interface HistorySlice {
   recordCommand: (command: CommandMeta, mutate: (draft: CanvasHistoryState) => void) => void;
 
   /** Record a mutation that React Flow already applied to the live canvas state. */
-  recordStateTransition: (command: CommandMeta, previous: CanvasHistoryState) => void;
+  recordNodeMove: (command: CommandMeta) => void;
 
   recordAgentChangeSet: (
     changeSetId: string,
@@ -248,16 +248,21 @@ export const createHistorySlice = (
     });
   },
 
-  recordStateTransition(command, previous) {
+  recordNodeMove(command) {
     const state = get();
     if (state.isAgentStructureLocked) return;
     const current: CanvasHistoryState = {
       nodes: state.nodes,
       edges: state.edges,
     };
-    const [, patches, inversePatches] = produceWithPatches(previous, (draft) => {
-      draft.nodes = current.nodes;
-      draft.edges = current.edges;
+    // React Flow already moved the nodes. Diff backwards to capture positions only.
+    const [, inversePatches, patches] = produceWithPatches(current, (draft) => {
+      for (const node of draft.nodes) {
+        const start = state._nodeDragStartPositions.get(node.id);
+        if (start && (node.position.x !== start.x || node.position.y !== start.y)) {
+          node.position = { ...start };
+        }
+      }
     });
 
     if (patches.length === 0) return;

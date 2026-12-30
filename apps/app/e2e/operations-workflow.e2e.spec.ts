@@ -19,7 +19,7 @@ test.describe("Operation workflow", () => {
     await page.getByRole("button", { name: "New Operation" }).first().click();
     await page.getByPlaceholder("e.g. Run ESLint").fill(name);
     await page
-      .getByPlaceholder("Briefly describe what this operation does")
+      .getByPlaceholder("Describe the task and how to verify the result")
       .fill(initialDescription);
     await page.getByRole("button", { name: "Script Execute a shell script" }).click();
     await page.getByPlaceholder("e.g. eslint src/ --fix").fill(`printf operation-${runId}`);
@@ -29,9 +29,10 @@ test.describe("Operation workflow", () => {
     await expect(page.getByText(initialDescription, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     await page
-      .getByPlaceholder("Briefly describe what this operation does")
+      .getByPlaceholder("Describe the task and how to verify the result")
       .fill(updatedDescription);
     await page.getByPlaceholder("e.g. eslint src/ --fix").fill(updatedCommand);
+    await expect(page.getByRole("combobox", { name: "Script output mode" })).toContainText(/text/i);
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(page).toHaveURL(/\/pipelines\/operations\/op-[^/?]+$/);

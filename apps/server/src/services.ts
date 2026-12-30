@@ -95,6 +95,12 @@ const startRoutineExecution = async (opts: {
     pipelineId: opts.pipelineId,
     requestId: randomUUID(),
     ...(inputs ? { inputs } : {}),
+    triggeredBy: {
+      kind: "schedule",
+      label: "定时任务",
+      remote: false,
+      viaRelay: false,
+    },
   });
   if (prepared.isErr()) {
     return err(new Error(prepared.error.message));

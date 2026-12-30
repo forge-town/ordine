@@ -11,6 +11,7 @@ import {
   selectSelectedNode,
   useCanvasPageStore,
 } from "../_store";
+import { CanvasRunConsole } from "./CanvasRunConsole";
 import { CanvasFlow } from "../CanvasFlow";
 import { CanvasContextMenu } from "../CanvasContextMenu";
 import { CanvasEdgeInspector } from "../CanvasEdgeInspector";
@@ -116,6 +117,7 @@ export const CanvasInner = ({
               {nodeContextMenu && <NodeContextMenu />}
 
               <LlmContentCard />
+              <CanvasRunConsole />
             </main>
           )}
 

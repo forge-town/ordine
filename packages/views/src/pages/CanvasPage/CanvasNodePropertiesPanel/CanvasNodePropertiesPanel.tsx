@@ -1,11 +1,5 @@
 import { Bot, Settings2, X } from "lucide-react";
-import {
-  OUTPUT_MODE_ENUM,
-  DISCLOSURE_MODE_ENUM,
-  getLocalAgentRuntimeId,
-  type OutputMode,
-  type DisclosureMode,
-} from "@repo/schemas";
+import { DISCLOSURE_MODE_ENUM, getLocalAgentRuntimeId, type DisclosureMode } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
@@ -22,8 +16,9 @@ import {
 import { CanvasOperationPropertiesForm } from "./CanvasOperationPropertiesForm";
 import { EndNodePropertiesFields } from "./EndNodePropertiesFields";
 import { ExcludedPathsField } from "./ExcludedPathsField";
+import { OutputNodePropertiesFields } from "./OutputNodePropertiesFields";
 import { StartNodePropertiesFields } from "./StartNodePropertiesFields";
-import { outputModeLabelKeys, disclosureModeLabelKeys, fieldId } from "./nodePropertyLabels";
+import { disclosureModeLabelKeys, fieldId } from "./nodePropertyLabels";
 import { useNodeProperties } from "./useNodeProperties";
 import { GitHubSourceFields } from "./GitHubSourceFields";
 import { getRuntimeDisplayMeta } from "../../AgentsPage/AgentFormDialog/runtimeDisplayMeta";
@@ -499,43 +494,11 @@ export const CanvasNodePropertiesPanel = () => {
           )}
 
           {data.nodeType === "output-local-path" && (
-            <>
-              {renderTextField({
-                field: "localPath",
-                label: t("canvas.propertiesPanel.fields.localPath"),
-                value: data.localPath,
-              })}
-              {renderTextField({
-                field: "outputFileName",
-                label: t("canvas.propertiesPanel.fields.outputFileName"),
-                value: data.outputFileName ?? "",
-              })}
-              <div className="space-y-1.5">
-                <Label>{t("canvas.propertiesPanel.fields.writeMode")}</Label>
-                <Select
-                  value={data.outputMode ?? "overwrite"}
-                  onValueChange={(value) =>
-                    handleUpdateNodeData({ outputMode: value as OutputMode })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.values(OUTPUT_MODE_ENUM).map((mode) => (
-                      <SelectItem key={mode} value={mode}>
-                        {t(outputModeLabelKeys[mode])}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {renderTextareaField({
-                field: "description",
-                label: t("canvas.propertiesPanel.fields.description"),
-                value: data.description ?? "",
-              })}
-            </>
+            <OutputNodePropertiesFields
+              data={data}
+              nodeId={selectedNode.id}
+              onUpdate={handleUpdateNodeData}
+            />
           )}
 
           {data.nodeType === "compound" &&

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, type Route, type TestInfo } from "@playwright/test";
-import { test, navigateAndWait, expectNoJSErrors } from "./fixtures";
+import { appOrigin, test, navigateAndWait, expectNoJSErrors } from "./fixtures";
 
 type InteractionMetric = {
   durationMs: number;
@@ -114,7 +114,9 @@ const dragNodeBy = async (page: Page, node: Locator, delta: { x: number; y: numb
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + delta.x, start.y + delta.y, { steps: 16 });
+  await expect(node).toHaveClass(/\bdragging\b/);
   await page.mouse.up();
+  await expect(node).not.toHaveClass(/\bdragging\b/);
 
   await expect
     .poll(async () => {
@@ -325,6 +327,7 @@ const mockCanvasAgent = async (page: Page) => {
 
 const createOperation = async (page: Page, operationId: string) => {
   const response = await page.request.post("/api/trpc/operations.create?batch=1", {
+    headers: { Origin: appOrigin },
     data: {
       0: {
         json: {
@@ -342,6 +345,7 @@ const createOperation = async (page: Page, operationId: string) => {
 
 const createAgentRuntime = async (page: Page, runtimeId: string) => {
   const response = await page.request.post("/api/trpc/agentRuntimes.create?batch=1", {
+    headers: { Origin: appOrigin },
     data: {
       0: {
         json: {
@@ -360,6 +364,7 @@ const openCanvasPage = async (page: Page, runId: string) => {
   await navigateAndWait(page, "/pipelines");
   const pipelineId = `pipeline-e2e-${runId}`;
   const createResponse = await page.request.post("/api/trpc/pipelines.create?batch=1", {
+    headers: { Origin: appOrigin },
     data: {
       0: {
         json: {
@@ -386,6 +391,7 @@ test.describe("Canvas editor", () => {
   test("keeps the Canvas inside 390-1440px viewports", async ({ page, pageErrors }, testInfo) => {
     await openCanvasPage(page, `responsive-${Date.now()}-${testInfo.workerIndex}`);
 
+    await page.getByTestId("canvas-v2-agent-reopen").click();
     for (const width of [1440, 1180, 981, 701, 390]) {
       await page.setViewportSize({ width, height: 820 });
       await expect(page.getByTestId("canvas-langflow-shell")).toBeVisible();
@@ -408,9 +414,6 @@ test.describe("Canvas editor", () => {
         const sidebarToggleBounds = document
           .querySelector<HTMLElement>('[data-sidebar="trigger"]')
           ?.getBoundingClientRect();
-        const sidebarToggleBar = document.querySelector<HTMLElement>(
-          '[data-sidebar="trigger"]',
-        )?.parentElement;
         const topChromeBounds = document
           .querySelector<HTMLElement>('[data-testid="canvas-top-chrome"]')
           ?.getBoundingClientRect();
@@ -465,17 +468,6 @@ test.describe("Canvas editor", () => {
                 top: sidebarToggleBounds.top,
               }
             : null,
-          sidebarToggleBarZIndex: sidebarToggleBar
-            ? Number.parseInt(getComputedStyle(sidebarToggleBar).zIndex, 10)
-            : null,
-          topChromeZIndex: document.querySelector<HTMLElement>('[data-testid="canvas-top-chrome"]')
-            ? Number.parseInt(
-                getComputedStyle(
-                  document.querySelector<HTMLElement>('[data-testid="canvas-top-chrome"]')!,
-                ).zIndex,
-                10,
-              )
-            : null,
           topRightControls,
           topChrome: topChromeBounds
             ? {
@@ -499,8 +491,10 @@ test.describe("Canvas editor", () => {
         expect(metrics.sidebarToggle).not.toBeNull();
       }
       if (width === 390) {
-        expect(metrics.sidebarToggleBarZIndex).toBeGreaterThan(metrics.topChromeZIndex ?? 0);
-        expect(metrics.agentShellWidth).toBeGreaterThan(width - 2);
+        await page.getByRole("button", { name: "Toggle Sidebar" }).click({ trial: true });
+        expect(metrics.sidebarToggle?.bottom).toBeLessThanOrEqual(metrics.topChrome?.top ?? 0);
+        expect(metrics.agentShellWidth).toBeGreaterThanOrEqual(299);
+        expect(metrics.agent?.right).toBeLessThanOrEqual(width);
         for (const control of metrics.topRightControls) {
           expect(control.left).toBeGreaterThanOrEqual(-1);
           expect(control.right).toBeLessThanOrEqual(width + 1);
@@ -520,7 +514,9 @@ test.describe("Canvas editor", () => {
     await expect(page.getByTestId("canvas-flow-viewport")).toBeVisible();
     await expect(page.getByTestId("canvas-v2-toolbar")).toBeVisible();
     await expect(page.getByTestId("canvas-top-chrome")).toBeVisible();
+    await page.getByTestId("canvas-component-panel-toggle").click();
     await expect(page.getByTestId("canvas-component-panel")).toBeVisible();
+    await page.getByTestId("canvas-v2-agent-reopen").click();
     await expect(
       page.getByTestId("canvas-agent-panel-shell").getByTestId("global-agent-panel"),
     ).toBeVisible();
@@ -545,7 +541,7 @@ test.describe("Canvas editor", () => {
     const nodeConfig = page.getByTestId("canvas-v2-node-config");
     await expect(nodeConfig).toBeVisible();
     await expect(nodeConfig.getByTestId("node-config-label")).toBeVisible();
-    await expect(page.getByTestId("canvas-properties-panel")).toHaveCSS("width", "440px");
+    await expect(nodeConfig).toHaveCSS("width", "340px");
     await testInfo.attach("canvas-node-config", {
       body: await page.screenshot(),
       contentType: "image/png",
@@ -560,7 +556,7 @@ test.describe("Canvas editor", () => {
     });
     const canvasMenu = page.getByRole("menu");
     await expect(canvasMenu).toBeVisible();
-    await expect(canvasMenu).toHaveClass(/rounded-2xl/);
+    await expect(canvasMenu).toHaveClass(/rounded-xl/);
     await expect(canvasMenu.getByRole("menuitem", { name: /Folder/i }).first()).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -593,6 +589,7 @@ test.describe("Canvas editor", () => {
     await expect(page.getByTestId("canvas-flow-viewport")).toBeVisible();
     await startRenderingSample(page);
 
+    await page.getByTestId("canvas-component-panel-toggle").click();
     const componentPanel = page.getByTestId("canvas-component-panel");
     const flow = page.getByTestId("canvas-flow-viewport");
     const fileEntry = componentPanel.getByTestId("canvas-component-object-file");
@@ -616,6 +613,7 @@ test.describe("Canvas editor", () => {
       "data-card-mode",
       "compact",
     );
+    await operationNode.hover();
     const operationTransformBeforeMove = await operationNode.evaluate(
       (element) => (element as HTMLElement).style.transform,
     );
@@ -623,7 +621,6 @@ test.describe("Canvas editor", () => {
       await dragNodeBy(page, operationNode, { x: 120, y: 80 });
     });
     await clickCanvasAction(page, "Undo");
-    await flow.click({ position: { x: 600, y: 100 } });
     await expect
       .poll(() => operationNode.evaluate((element) => (element as HTMLElement).style.transform))
       .toBe(operationTransformBeforeMove);
@@ -663,6 +660,7 @@ test.describe("Canvas editor", () => {
     await page.getByTestId("canvas-edge-inspector-close").click();
 
     await measureInteraction(page, interactions, "send canvas Agent message", async () => {
+      await page.getByTestId("canvas-v2-agent-reopen").click();
       const agentPanel = page.getByTestId("canvas-agent-panel-shell");
       await agentPanel.getByTestId("agent-composer-input").fill("Review the connected nodes");
       await expect(agentPanel.getByTestId("agent-composer-submit")).toBeEnabled();

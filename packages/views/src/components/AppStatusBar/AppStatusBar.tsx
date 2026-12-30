@@ -4,6 +4,7 @@ import {
   useMemo,
   useState,
   type ComponentType,
+  type ReactNode,
   type SVGProps,
 } from "react";
 import { Link } from "@tanstack/react-router";
@@ -225,7 +226,11 @@ const renderWindowRow = (window: QuotaWindow) => {
   );
 };
 
-export const AppStatusBar = () => {
+export interface AppStatusBarProps {
+  executionSlot?: ReactNode;
+}
+
+export const AppStatusBar = ({ executionSlot }: AppStatusBarProps = {}) => {
   const platform = useOptionalPlatform();
   const remoteWorkspace = platform?.activeRemoteWorkspace ?? null;
   const pinnedStorageKey = getPinnedStorageKey(remoteWorkspace?.id);
@@ -455,7 +460,12 @@ export const AppStatusBar = () => {
           )}
         </Link>
 
-        {activeJobCount > 0 ? (
+        {executionSlot ? (
+          <>
+            <span aria-hidden="true" className="h-3 w-px bg-border/80" />
+            {executionSlot}
+          </>
+        ) : activeJobCount > 0 ? (
           <>
             <span aria-hidden="true" className="h-3 w-px bg-border/80" />
             <Link
@@ -477,7 +487,7 @@ export const AppStatusBar = () => {
       <div className="flex min-w-0 shrink-0 items-center gap-1">
         <Popover>
           <PopoverTrigger
-            className="inline-flex h-5 cursor-pointer items-center gap-2.5 rounded px-1.5 text-[11px] text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-5 cursor-pointer items-center gap-2.5 rounded px-1.5 text-[11px] text-foreground/75 outline-none transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             data-testid="status-bar-quota-trigger"
           >
             {visibleProviders.length > 0 ? (

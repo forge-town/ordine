@@ -66,8 +66,8 @@ const makeOutputLocalPathNode = (id: string): PipelineNode =>
   }) as PipelineNode;
 
 describe("canvas connection actions", () => {
-  it("records a completed node drag as one undoable move", () => {
-    const node = makeNode("movable", "file");
+  it("keeps one undoable move and preserves a runtime discovered after the drag", () => {
+    const node = makeNode("movable", "operation");
     const store = createCanvasPageStore([node], [], null, "");
 
     store.getState().handleFlowNodeDragStart({} as React.MouseEvent, node, [node]);
@@ -82,6 +82,9 @@ describe("canvas connection actions", () => {
     const movedNode = store.getState().nodes[0]!;
     store.getState().handleFlowNodeDragStop({} as React.MouseEvent, movedNode, [movedNode]);
 
+    store.getState().initializeOperationRuntime(node.id, "local-runtime");
+    const runtime = { executionOverrides: { runtimeConfigId: "local-runtime" } };
+    expect(store.getState().nodes[0]?.data).toMatchObject(runtime);
     expect(store.getState().nodes[0]?.position).toEqual({ x: 240, y: 96 });
     expect(store.getState()._history).toHaveLength(1);
     expect(store.getState()._history[0]?.command.type).toBe("MOVE_NODE");
@@ -89,7 +92,9 @@ describe("canvas connection actions", () => {
     store.getState().handleUndo();
     expect(store.getState().nodes[0]?.position).toEqual({ x: 0, y: 0 });
 
+    expect(store.getState().nodes[0]?.data).toMatchObject(runtime);
     store.getState().handleRedo();
+    expect(store.getState().nodes[0]?.data).toMatchObject(runtime);
     expect(store.getState().nodes[0]?.position).toEqual({ x: 240, y: 96 });
   });
 

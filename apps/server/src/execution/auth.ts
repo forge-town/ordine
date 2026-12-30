@@ -2,7 +2,13 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { MiddlewareHandler } from "hono";
 import { Result, ResultAsync } from "neverthrow";
 import { z } from "zod/v4";
-import { ExecutionPrincipalSchema, type ExecutionPrincipal } from "@repo/schemas";
+import {
+  ExecutionPrincipalSchema,
+  ExecutionTriggerKindSchema,
+  ExecutionTriggerMetadataSchema,
+  type ExecutionPrincipal,
+  type ExecutionTriggerMetadata,
+} from "@repo/schemas";
 import { extractApiKeyHeader } from "../lib/apiKeysStore";
 import { executionError } from "./errors";
 
@@ -22,6 +28,9 @@ export const ExecutionCredentialSchema = ExecutionPrincipalSchema.extend({
   transport: z.enum(["desktop", "bearer"]),
   token: TokenSchema.optional(),
   readToken: TokenReaderSchema.optional(),
+  triggerKind: ExecutionTriggerKindSchema.optional(),
+  triggerLabel: z.string().min(1).max(120).optional(),
+  isRemote: z.boolean().optional(),
 }).superRefine((value, context) => {
   if ((value.token === undefined) === (value.readToken === undefined))
     context.addIssue({ code: "custom", message: "Exactly one credential source is required" });
@@ -32,6 +41,8 @@ export const ExecutionCredentialSchema = ExecutionPrincipalSchema.extend({
     });
 });
 export const desktopWebviewOrigin = "tauri://localhost";
+export type VerifiedApiKeyIdentity = boolean | { id: string; name: string } | null;
+
 export const ExecutionAuthOptionsSchema = z
   .strictObject({
     mode: z.enum(["desktop", "service"]),
@@ -59,7 +70,7 @@ export const ExecutionAuthOptionsSchema = z
       .strictObject({
         principal: ExecutionPrincipalSchema,
         audience: z.enum(["app", "agent"]).default("app"),
-        verify: z.custom<(key: string) => Promise<boolean> | boolean>(
+        verify: z.custom<(key: string) => Promise<VerifiedApiKeyIdentity> | VerifiedApiKeyIdentity>(
           (value) => typeof value === "function",
         ),
       })
@@ -95,6 +106,41 @@ const readCredential = async (readToken: z.infer<typeof TokenReaderSchema>, time
   clearTimeout(timer.current);
 
   return result;
+};
+
+const decodeHeaderText = (raw: string | undefined): string | undefined => {
+  if (!raw?.trim()) return undefined;
+  const decoded = Result.fromThrowable(
+    () => decodeURIComponent(raw.trim()),
+    () => raw.trim(),
+  )();
+
+  return decoded.isOk() ? decoded.value.slice(0, 120) : raw.trim().slice(0, 120);
+};
+
+const parseTrustedInternalTrigger = (
+  headers: {
+    kind?: string;
+    label?: string;
+    actor?: string;
+    remote?: string;
+  },
+  viaRelay: boolean,
+): ExecutionTriggerMetadata | undefined => {
+  const kindParsed = ExecutionTriggerKindSchema.safeParse(headers.kind?.trim());
+  if (!kindParsed.success) return undefined;
+  const label = decodeHeaderText(headers.label) ?? kindParsed.data;
+  const actorId = decodeHeaderText(headers.actor);
+  const remote = headers.remote === "1" || headers.remote === "true" || viaRelay;
+  const parsed = ExecutionTriggerMetadataSchema.safeParse({
+    kind: kindParsed.data,
+    label,
+    ...(actorId ? { actorId } : {}),
+    remote,
+    viaRelay,
+  });
+
+  return parsed.success ? parsed.data : undefined;
 };
 
 /** Credential slots are supplied by the composition root, never by request bodies or Origin. */
@@ -182,14 +228,50 @@ export const createExecutionAuthMiddleware = (
 
       return equal && submitted[slot.transport].success;
     });
+    const viaRelay = context.req.header("X-Ordine-Relay-Forwarded") === "1";
+
     if (matches.length === 1) {
       const selected = matches[0]!;
+      const trustedInternalTrigger =
+        !selected.isRemote && !viaRelay
+          ? parseTrustedInternalTrigger(
+              {
+                kind: context.req.header("X-Ordine-Trigger-Kind"),
+                label: context.req.header("X-Ordine-Trigger-Label"),
+                actor: context.req.header("X-Ordine-Trigger-Actor"),
+                remote: context.req.header("X-Ordine-Trigger-Remote"),
+              },
+              context.req.header("X-Ordine-Trigger-Via-Relay") === "1",
+            )
+          : undefined;
+      const defaultTrigger: ExecutionTriggerMetadata = selected.triggerKind
+        ? {
+            kind: selected.triggerKind,
+            label: selected.triggerLabel ?? selected.subjectId,
+            ...(selected.isRemote ? { actorId: selected.subjectId } : {}),
+            remote: Boolean(selected.isRemote) || viaRelay,
+            viaRelay,
+          }
+        : selected.audience === "app"
+          ? {
+              kind: "desktop",
+              label: "桌面端手动",
+              remote: viaRelay,
+              viaRelay,
+            }
+          : {
+              kind: "agent",
+              label: "智能体调用",
+              remote: viaRelay,
+              viaRelay,
+            };
       context.set(
         "principal",
         ExecutionPrincipalSchema.parse({
           subjectId: selected.subjectId,
           workspaceId: selected.workspaceId,
           scopes: selected.scopes,
+          triggeredBy: trustedInternalTrigger ?? defaultTrigger,
         }),
       );
       context.set("credentialAudience", selected.audience);
@@ -206,10 +288,24 @@ export const createExecutionAuthMiddleware = (
       if (apiKey) {
         const verified = await ResultAsync.fromPromise(
           Promise.resolve().then(() => config.apiKeyAuth!.verify(apiKey)),
-          () => false,
+          () => false as VerifiedApiKeyIdentity,
         );
         if (verified.isOk() && verified.value) {
-          context.set("principal", ExecutionPrincipalSchema.parse(config.apiKeyAuth.principal));
+          const identity =
+            typeof verified.value === "object" && verified.value !== null ? verified.value : null;
+          context.set(
+            "principal",
+            ExecutionPrincipalSchema.parse({
+              ...config.apiKeyAuth.principal,
+              triggeredBy: {
+                kind: "api_key",
+                label: identity?.name?.trim() || "API 密钥",
+                ...(identity?.id ? { actorId: identity.id } : {}),
+                remote: true,
+                viaRelay,
+              },
+            }),
+          );
           context.set("credentialAudience", config.apiKeyAuth.audience);
           await next();
 
