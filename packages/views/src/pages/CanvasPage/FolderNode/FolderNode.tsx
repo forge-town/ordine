@@ -5,7 +5,7 @@ import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { useCanvasPageStore, selectNodeRunState, selectNodePortCounts } from "../_store";
 import type { FolderObjectNodeData } from "@repo/schemas";
-import { NodeCard, useNodeCardActions } from "../NodeCard";
+import { formatShortPath, NodeCard, useNodeCardActions } from "../NodeCard";
 import { FolderBrowserDialog } from "../../../components/FolderBrowserDialog/FolderBrowserDialog";
 import { FolderTreePreview } from "./FolderTreePreview";
 import { Input } from "@repo/ui/input";
@@ -78,6 +78,24 @@ export const FolderNode = ({ id, data, selected }: FolderNodeProps) => {
     setBrowserOpen(open);
   };
 
+  const shortFolderPath = formatShortPath(data.folderPath);
+
+  const summary = (
+    <div
+      className="flex items-center justify-between gap-1.5 rounded-lg bg-surface-2/75 px-2 py-1"
+      title={data.folderPath || undefined}
+    >
+      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground">
+        {shortFolderPath || t("canvas.nodeTypes.folder.label")}
+      </span>
+      {excludedPaths.length > 0 ? (
+        <span className="shrink-0 rounded bg-background/90 px-1.5 py-0.5 text-[9.5px] font-medium tabular-nums text-muted-foreground ring-1 ring-border/70">
+          -{excludedPaths.length}
+        </span>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="group relative w-fit overflow-visible">
       <NodeCard
@@ -97,7 +115,9 @@ export const FolderNode = ({ id, data, selected }: FolderNodeProps) => {
         rightHandleCount={rightPortCount}
         runStatus={runStatus}
         selected={selected}
+        summary={summary}
         theme="orange"
+        variant="resource"
         onLabelChange={handleLabelChange}
       >
         <div className="flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-1 ring-1 ring-border">

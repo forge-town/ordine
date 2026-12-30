@@ -14,7 +14,6 @@ const BUILTIN_RUNTIME_BINARIES: Record<string, string> = {
   codex: "codex",
   "deepseek-harness": "dsh",
   hermes: "hermes",
-  mastra: "mastra",
   "mistral-vibe": "vibe-acp",
   openclaw: "openclaw",
   "pi-agent": "pi",
@@ -23,6 +22,7 @@ const BUILTIN_RUNTIME_BINARIES: Record<string, string> = {
   "deepseek-reasonix": "reasonix",
   kiro: "kiro-cli",
   trae: "traecli",
+  zcode: "zcode",
 };
 
 /**
@@ -203,6 +203,19 @@ const detectBinary = async (
   const resolvedCandidates = await Promise.all(candidates.map(resolveBinaryPath));
   const path = resolvedCandidates.find((candidate) => candidate !== undefined);
   if (!path) {
+    if (parsedType.data === "zcode") {
+      const zcodeDir = join(homedir(), ".zcode");
+      const zcodeStat = await ResultAsync.fromPromise(stat(zcodeDir), () => null);
+      if (zcodeStat.isOk() && zcodeStat.value.isDirectory()) {
+        return {
+          type: "zcode",
+          binaryName,
+          path: zcodeDir,
+          compatibility: manifest,
+        };
+      }
+    }
+
     return undefined;
   }
 

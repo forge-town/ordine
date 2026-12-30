@@ -92,3 +92,8 @@ export type ExecutionJobResult = z.infer<typeof ExecutionJobResultSchema>;
 export const ExecutionJobControlSchema = z.strictObject({
   action: z.enum(["pause", "resume", "cancel"]),
 });
+
+export const ExecutionJobRetryStepSchema = z.strictObject({
+  nodeId: ExecutionIdentifierSchema,
+});
+export type ExecutionJobRetryStepInput = z.infer<typeof ExecutionJobRetryStepSchema>;

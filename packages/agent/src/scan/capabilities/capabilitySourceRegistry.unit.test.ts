@@ -14,10 +14,6 @@ describe("capability source registry", () => {
       mcp: "unsupported",
       skills: "supported",
     });
-    expect(CAPABILITY_SOURCE_SUPPORT.mastra).toEqual({
-      mcp: "not_applicable",
-      skills: "not_applicable",
-    });
     expect(CAPABILITY_SOURCE_SUPPORT.cursor).toEqual({
       mcp: "supported",
       skills: "supported",

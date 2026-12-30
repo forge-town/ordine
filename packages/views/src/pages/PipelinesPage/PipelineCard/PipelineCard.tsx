@@ -3,10 +3,10 @@ import {
   CalendarClock,
   Clock,
   ExternalLink,
-  GitBranch,
   Loader2,
   Play,
   Trash2,
+  Workflow,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useDelete } from "@refinedev/core";
@@ -101,7 +101,7 @@ export const PipelineCard = ({
       <div className="pointer-events-none relative z-10 flex h-full flex-col">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-foreground transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground">
-            <GitBranch className="h-4 w-4" />
+            <Workflow className="h-4 w-4" />
           </div>
           <span className="flex min-w-0 items-center gap-1 text-[11.5px] text-muted-foreground">
             <Clock className="h-3 w-3 shrink-0 opacity-75" />

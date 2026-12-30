@@ -18,14 +18,12 @@ interface CanvasPageProps {
   initialViewMode?: "canvas" | "app";
   embedded?: boolean;
   showCanvasMiniSidebar?: boolean;
-  onGeneratedPipeline?: (pipelineId: string) => Promise<void> | void;
 }
 
 export const CanvasPage = ({
   embedded = false,
   id,
   initialViewMode = "canvas",
-  onGeneratedPipeline: handleGeneratedPipeline,
   showCanvasMiniSidebar = true,
 }: CanvasPageProps) => {
   const { t } = useTranslation();
@@ -40,7 +38,7 @@ export const CanvasPage = ({
   if (id && (pipelineQuery?.isLoading || pipelineQuery?.isPending)) {
     return (
       <CanvasLayout embedded={embedded}>
-        <PageLoadingState variant="detail" />
+        <PageLoadingState variant="canvas" />
       </CanvasLayout>
     );
   }
@@ -85,8 +83,8 @@ export const CanvasPage = ({
       <CanvasPageStoreProvider initialViewMode={initialViewMode} pipeline={pipeline}>
         <CanvasAgentControlBridge />
         <CanvasPageContent
+          key={pipeline?.id ?? "draft"}
           showCanvasMiniSidebar={showCanvasMiniSidebar}
-          onGeneratedPipeline={handleGeneratedPipeline}
         />
       </CanvasPageStoreProvider>
     </CanvasLayout>

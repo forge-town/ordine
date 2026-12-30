@@ -53,11 +53,13 @@ const skillOperation = {
 } as Operation;
 
 describe("langflow canvas store state", () => {
-  it("defaults to compact node cards and component panel state", () => {
+  it("defaults to compact node cards with component and agent panels closed", () => {
     const store = createCanvasPageStore();
 
     expect(store.getState().nodeCardMode).toBe("compact");
     expect(store.getState().sidebarPanel).toBe("components");
+    expect(store.getState().isSidebarOpen).toBe(false);
+    expect(store.getState().agentPanel.isOpen).toBe(false);
     expect(store.getState().isWorkspaceSidebarOpen).toBe(false);
     expect(store.getState().canvasTool).toBe("hand");
   });
@@ -88,6 +90,7 @@ describe("langflow canvas store state", () => {
     const store = createCanvasPageStore([fileNode]);
     store.setState((state) => ({
       agentPanel: { ...state.agentPanel, isOpen: false },
+      isSidebarOpen: true,
       isPropertiesPanelOpen: true,
     }));
 

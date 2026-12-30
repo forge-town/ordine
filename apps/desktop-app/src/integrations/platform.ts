@@ -37,7 +37,6 @@ export const createDesktopRequest = (
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
     headers.set("X-Desktop-Token", credentials.appToken);
-    headers.set("X-Ordine-Api-Version", "2");
 
     return request(input instanceof Request ? input : url.href, {
       ...init,
@@ -49,28 +48,41 @@ export const createDesktopRequest = (
 
 export const createDesktopPlatform = (
   credentials: Pick<DesktopCredentials, "baseUrl" | "appToken">,
-): PlatformCapabilities => ({
-  localUsername: async () => {
-    const username = await invoke<unknown>("local_username");
+  options?: {
+    apiBaseUrl?: string;
+    activeRemoteWorkspace?: PlatformCapabilities["activeRemoteWorkspace"];
+  },
+): PlatformCapabilities => {
+  const localApiBaseUrl = `${credentials.baseUrl.replace(/\/+$/, "")}/api`;
 
-    return typeof username === "string" ? username.trim() || null : null;
-  },
-  apiBaseUrl: `${credentials.baseUrl.replace(/\/+$/, "")}/api`,
-  request: createDesktopRequest(credentials),
-  copyText: async (text) => {
-    if (!globalThis.navigator?.clipboard?.writeText) {
-      throw new Error("Clipboard API is unavailable");
-    }
-    await globalThis.navigator.clipboard.writeText(text);
-  },
-  downloadBlob: (blob, filename) => {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-  },
-});
+  return {
+    localUsername: async () => {
+      const username = await invoke<unknown>("local_username");
+
+      return typeof username === "string" ? username.trim() || null : null;
+    },
+    apiBaseUrl: options?.apiBaseUrl ?? localApiBaseUrl,
+    localApiBaseUrl,
+    activeRemoteWorkspace: options?.activeRemoteWorkspace ?? null,
+    request: createDesktopRequest(credentials),
+    openPath: async (path) => {
+      await invoke("plugin:opener|open_path", { path });
+    },
+    copyText: async (text) => {
+      if (!globalThis.navigator?.clipboard?.writeText) {
+        throw new Error("Clipboard API is unavailable");
+      }
+      await globalThis.navigator.clipboard.writeText(text);
+    },
+    downloadBlob: (blob, filename) => {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    },
+  };
+};

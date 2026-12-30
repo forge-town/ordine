@@ -1,4 +1,6 @@
 export * from "./PipelineNodeDataSchema";
+export * from "./StartNodeDataSchema";
+export * from "./EndNodeDataSchema";
 export * from "./CompoundNodeDataSchema";
 export * from "./DecisionNodeDataSchema";
 export * from "./DecisionSelectModeSchema";

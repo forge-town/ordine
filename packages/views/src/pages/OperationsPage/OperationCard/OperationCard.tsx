@@ -74,20 +74,25 @@ export const OperationCard = ({ operation }: OperationCardProps) => {
 
   return (
     <Link
-      className={cn(surfaceCardVariants({ interactive: true }), "group relative flex flex-col p-4")}
+      className={cn(
+        surfaceCardVariants({ interactive: true }),
+        "group relative flex min-w-0 flex-col overflow-hidden p-4",
+      )}
       params={{ operationId: operation.id }}
       to="/pipelines/operations/$operationId"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
             <Zap className="h-4 w-4 text-primary" />
           </div>
-          <h3 className="text-sm font-semibold text-foreground leading-tight">{operation.name}</h3>
+          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight text-foreground">
+            {operation.name}
+          </h3>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100"
             onClick={handlePreventDefault}
           >
             <MoreHorizontal className="h-4 w-4" />
@@ -110,35 +115,45 @@ export const OperationCard = ({ operation }: OperationCardProps) => {
       </div>
 
       {operation.description && (
-        <p className="mt-2.5 text-xs text-muted-foreground leading-relaxed line-clamp-2">
+        <p className="mt-2.5 line-clamp-2 break-words text-xs leading-relaxed text-muted-foreground">
           {operation.description}
         </p>
       )}
 
-      <div className="mt-auto pt-4 flex items-center justify-between gap-2">
-        <div className="flex gap-1.5">
-          {objectTypes.map((type) => {
+      <div className="mt-auto flex min-w-0 items-center justify-between gap-2 pt-4">
+        <div
+          className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-hidden"
+          title={objectTypes.join(", ")}
+        >
+          {objectTypes.slice(0, 2).map((type) => {
             const Icon = OBJECT_TYPE_ICONS[type];
             if (!Icon) return null;
 
             return (
               <span
                 key={type}
-                className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                className="inline-flex min-w-0 max-w-[116px] shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
               >
-                <Icon className="h-3 w-3" />
-                {type}
+                <Icon className="h-3 w-3 shrink-0" />
+                <span className="truncate">{type}</span>
               </span>
             );
           })}
+          {objectTypes.length > 2 && (
+            <span className="shrink-0 whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
+              +{objectTypes.length - 2}
+            </span>
+          )}
         </div>
         {complexity > 0 && (
-          <div className="flex items-center gap-0.5" title={`${complexity} ports`}>
+          <div className="flex shrink-0 items-center gap-0.5" title={`${complexity} ports`}>
             {Array.from({ length: Math.min(complexity, 5) }).map((_, i) => (
               <div key={i} className="h-1.5 w-1.5 rounded-full bg-primary/60" />
             ))}
             {complexity > 5 && (
-              <span className="text-[10px] text-muted-foreground ml-0.5">+{complexity - 5}</span>
+              <span className="ml-0.5 text-[10px] tabular-nums text-muted-foreground">
+                +{complexity - 5}
+              </span>
             )}
           </div>
         )}

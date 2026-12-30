@@ -13,6 +13,8 @@ import {
   type ExecutionError,
   type ExecutionPortValues,
 } from "@repo/schemas";
+
+type ExecutionJsonValue = Extract<z.infer<typeof ExecutionValueSchema>, { kind: "json" }>["value"];
 import { actorError, ExecutionActorError } from "./errors";
 import { runScriptProcess } from "./runScriptProcess";
 import {
@@ -344,6 +346,229 @@ const executeBuiltin = async (
       );
 
       return { [output.id]: [{ kind: "artifact", artifactId: artifact.artifactId }] };
+    }
+    case "http_delivery": {
+      if (values.length !== 1 || !only)
+        throw new ExecutionActorError(
+          "BUILTIN_INPUT_INVALID",
+          "HTTP delivery requires exactly one upstream input value.",
+          "validation",
+        );
+
+      const deliveryMode =
+        executor.config.deliveryMode === "http" || executor.config.deliveryMode === "both"
+          ? executor.config.deliveryMode
+          : "return";
+      const httpUrl =
+        typeof executor.config.httpUrl === "string" ? executor.config.httpUrl.trim() : "";
+      const httpMethod =
+        executor.config.httpMethod === "PUT" || executor.config.httpMethod === "PATCH"
+          ? executor.config.httpMethod
+          : "POST";
+      const httpHeaders =
+        executor.config.httpHeaders && typeof executor.config.httpHeaders === "object"
+          ? (executor.config.httpHeaders as Record<string, string>)
+          : {};
+      const httpBodyMode =
+        executor.config.httpBodyMode === "raw_content" ? "raw_content" : "json_envelope";
+      const httpTimeoutMs =
+        typeof executor.config.httpTimeoutMs === "number" &&
+        Number.isFinite(executor.config.httpTimeoutMs)
+          ? Math.min(Math.max(Math.trunc(executor.config.httpTimeoutMs), 1000), 120_000)
+          : 15_000;
+
+      const resolvedInput: {
+        content: ExecutionJsonValue;
+        contentText: string;
+        contentType: string;
+        artifact?: {
+          artifactId: string;
+          name: string;
+          mimeType: string;
+          sizeBytes: number;
+          sha256: string;
+        };
+      } = await (async () => {
+        if (only.kind === "artifact") {
+          const read = requireResult(
+            await dependencies.artifactStore.readForExecution(
+              context.artifactContext,
+              only.artifactId,
+            ),
+          );
+          const decoded = Result.fromThrowable(
+            () => new TextDecoder("utf-8", { fatal: true }).decode(read.bytes),
+            () => null,
+          )();
+          const textContent = decoded.isOk() && decoded.value !== null ? decoded.value : "";
+
+          return {
+            content: textContent,
+            contentText: textContent,
+            contentType: read.metadata.mimeType || "text/plain",
+            artifact: {
+              artifactId: read.metadata.artifactId,
+              name: read.metadata.name,
+              mimeType: read.metadata.mimeType,
+              sizeBytes: read.metadata.sizeBytes,
+              sha256: read.metadata.sha256,
+            },
+          };
+        }
+        if (only.kind === "json") {
+          return {
+            content: only.value,
+            contentText: JSON.stringify(only.value),
+            contentType: "application/json",
+          };
+        }
+
+        return {
+          content: only.value,
+          contentText: only.value,
+          contentType: /^<!doctype\s+html\b|^<html[\s>]/iu.test(only.value.trim())
+            ? "text/html; charset=utf-8"
+            : "text/plain; charset=utf-8",
+        };
+      })();
+
+      const deliveredAt = new Date().toISOString();
+      const receiptBase = {
+        deliveryMode,
+        deliveredAt,
+        contentType: resolvedInput.contentType,
+        ...(resolvedInput.artifact ? { artifact: resolvedInput.artifact } : {}),
+        ...(deliveryMode === "http" ? {} : { content: resolvedInput.content }),
+      };
+
+      if (deliveryMode === "return") {
+        return {
+          [output.id]: [
+            output.valueType === "json"
+              ? { kind: "json", value: receiptBase }
+              : { kind: "text", value: resolvedInput.contentText },
+          ],
+        };
+      }
+
+      const parsedUrl = Result.fromThrowable(
+        () => new URL(httpUrl),
+        () => null,
+      )();
+      if (
+        parsedUrl.isErr() ||
+        !parsedUrl.value ||
+        (parsedUrl.value.protocol !== "http:" && parsedUrl.value.protocol !== "https:")
+      ) {
+        throw new ExecutionActorError(
+          "HTTP_DELIVERY_URL_INVALID",
+          `结束节点 HTTP 交付地址无效：${httpUrl || "(未填写)"}`,
+          "validation",
+        );
+      }
+
+      const headers = new Headers();
+      for (const [key, value] of Object.entries(httpHeaders)) {
+        if (key.trim()) headers.set(key.trim(), value);
+      }
+
+      const body =
+        httpBodyMode === "raw_content"
+          ? resolvedInput.contentText
+          : JSON.stringify({
+              jobId: context.jobId,
+              nodeId: context.node.id,
+              deliveredAt,
+              contentType: resolvedInput.contentType,
+              content: resolvedInput.content,
+              ...(resolvedInput.artifact ? { artifact: resolvedInput.artifact } : {}),
+            });
+      if (!headers.has("content-type")) {
+        headers.set(
+          "content-type",
+          httpBodyMode === "raw_content" ? resolvedInput.contentType : "application/json",
+        );
+      }
+
+      const startedAtMs = Date.now();
+      const timeoutSignal = AbortSignal.timeout(httpTimeoutMs);
+      const signal = AbortSignal.any([context.signal, timeoutSignal]);
+      const responseResult = await ResultAsync.fromPromise(
+        fetch(parsedUrl.value.toString(), {
+          method: httpMethod,
+          headers,
+          body,
+          signal,
+        }),
+        (cause) => (cause instanceof Error ? cause.message : String(cause)),
+      );
+      const durationMs = Date.now() - startedAtMs;
+
+      if (responseResult.isErr()) {
+        if (context.node.failurePolicy !== "best_effort") {
+          throw new ExecutionActorError(
+            "HTTP_DELIVERY_FAILED",
+            `HTTP 交付请求失败（${httpMethod} ${parsedUrl.value.toString()}）：${responseResult.error}`,
+            "execution",
+          );
+        }
+
+        const failedReceipt = {
+          ...receiptBase,
+          http: {
+            url: parsedUrl.value.toString(),
+            method: httpMethod,
+            ok: false,
+            status: null,
+            durationMs,
+            error: responseResult.error,
+          },
+        };
+
+        return {
+          [output.id]: [
+            output.valueType === "json"
+              ? { kind: "json", value: failedReceipt }
+              : { kind: "text", value: JSON.stringify(failedReceipt, null, 2) },
+          ],
+        };
+      }
+
+      const response = responseResult.value;
+      const bodyPreviewResult = await ResultAsync.fromPromise(response.text(), () => "");
+      const responsePreview = (bodyPreviewResult.isOk() ? bodyPreviewResult.value : "").slice(
+        0,
+        4096,
+      );
+
+      if (!response.ok && context.node.failurePolicy !== "best_effort") {
+        throw new ExecutionActorError(
+          "HTTP_DELIVERY_FAILED",
+          `HTTP 交付返回非 2xx 状态（${httpMethod} ${parsedUrl.value.toString()} → ${response.status} ${response.statusText}）${responsePreview ? `：${responsePreview.slice(0, 300)}` : ""}`,
+          "execution",
+        );
+      }
+
+      const httpReceipt = {
+        ...receiptBase,
+        http: {
+          url: parsedUrl.value.toString(),
+          method: httpMethod,
+          ok: response.ok,
+          status: response.status,
+          statusText: response.statusText,
+          durationMs,
+          responsePreview,
+        },
+      };
+
+      return {
+        [output.id]: [
+          output.valueType === "json"
+            ? { kind: "json", value: httpReceipt }
+            : { kind: "text", value: JSON.stringify(httpReceipt, null, 2) },
+        ],
+      };
     }
   }
 };

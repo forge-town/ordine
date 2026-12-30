@@ -1,4 +1,3 @@
-import { legacyExecutionDisabled } from "./legacyExecutionDisabled.js";
 import { Hono } from "hono";
 import type { JobStatus, JobType } from "@repo/schemas";
 import { jobsService } from "../services.js";
@@ -19,14 +18,6 @@ jobsRoutes.get("/", async (c) => {
 
   return c.json(jobs);
 });
-
-jobsRoutes.post("/", legacyExecutionDisabled);
-
-jobsRoutes.post("/:id/pause", legacyExecutionDisabled);
-
-jobsRoutes.post("/:id/resume", legacyExecutionDisabled);
-
-jobsRoutes.post("/:id/cancel", legacyExecutionDisabled);
 
 jobsRoutes.get("/:id", async (c) => {
   const id = c.req.param("id");
@@ -57,8 +48,6 @@ jobsRoutes.get("/:id/agent-runs/:runId/spans", async (c) => {
 
   return c.json(spans);
 });
-
-jobsRoutes.patch("/:id", legacyExecutionDisabled);
 
 jobsRoutes.delete("/:id", async (c) => {
   const id = c.req.param("id");

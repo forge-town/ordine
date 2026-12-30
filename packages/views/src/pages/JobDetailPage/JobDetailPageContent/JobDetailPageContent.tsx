@@ -22,6 +22,7 @@ import {
 import { ResultAsync } from "neverthrow";
 import { useTranslation } from "react-i18next";
 import {
+  ExecutionJobSchema,
   ExecutionOverridesSchema,
   ExecutionPortValuesSchema,
   PipelineDefinitionSchema,
@@ -43,13 +44,13 @@ import {
   type AgentReplay,
 } from "../../../components/ExecutionRequest/agentReplay";
 import { mergeExecutionEvents } from "../../../execution/events";
+import { registerOptimisticExecutionJob } from "../../../execution/executionActivity";
 import { toastStore } from "../../../store/toastStore";
 import { terminalStates, jobLabels } from "../../ExecutionWorkspacePage/useJobData";
 import { useSelectableLocalRuntimes } from "../../CanvasPage/utils/useSelectableLocalRuntimes";
 import { JobStateBadge } from "../../JobsPage/JobStateBadge";
 import { JobStepTimeline } from "../JobStepTimeline";
 import { JobArtifactsPanel } from "../JobArtifactsPanel";
-import { JobEventLogPanel } from "../JobEventLogPanel";
 import { buildJobStepTimeline, formatJobDuration, formatTimestamp } from "../jobDetailUtils";
 
 export interface JobDetailPageContentProps {
@@ -76,6 +77,7 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyControl, setBusyControl] = useState(false);
   const [isRerunning, setIsRerunning] = useState(false);
+  const [retryingNodeId, setRetryingNodeId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const controlLockRef = useRef(false);
 
@@ -187,6 +189,9 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
   const { mutateAsync: controlJobMutate } = useCreate<ExecutionJob>({
     mutationOptions: { retry: false },
   });
+  const { mutateAsync: retryStepMutate } = useCreate<ExecutionJob>({
+    mutationOptions: { retry: false },
+  });
   const { mutateAsync: publishCanvasMutate } = useCustomMutation({
     mutationOptions: { retry: false },
   });
@@ -282,19 +287,32 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
           errorNotification: false,
         });
         const initialReceipt = RunRequestReceiptSchema.parse(submission.data);
-        if (initialReceipt.state === "awaiting_approval") {
-          const approved = await createExecutionMutate({
-            dataProviderName: "execution",
-            resource: "approval-actions",
-            values: { approvalId: initialReceipt.approvalId, action: "approve" },
-            successNotification: false,
-            errorNotification: false,
-          });
+        const approvedResponse =
+          initialReceipt.state === "awaiting_approval"
+            ? await createExecutionMutate({
+                dataProviderName: "execution",
+                resource: "approval-actions",
+                values: { approvalId: initialReceipt.approvalId, action: "approve" },
+                successNotification: false,
+                errorNotification: false,
+              })
+            : null;
+        const finalReceipt = approvedResponse
+          ? RunRequestReceiptSchema.parse(approvedResponse.data)
+          : initialReceipt;
 
-          return RunRequestReceiptSchema.parse(approved.data);
+        if (finalReceipt.state === "accepted") {
+          registerOptimisticExecutionJob({
+            jobId: finalReceipt.jobId,
+            pipelineId: publishedPipeline.id,
+            pipelineName: summary?.pipelineName ?? pipelineQuery.result?.name ?? pipelineId,
+            pipelineRevision: publishedPipeline.revision,
+            requestId: request.requestId,
+            workspaceId: summary?.workspaceId ?? "default",
+          });
         }
 
-        return initialReceipt;
+        return finalReceipt;
       })(),
       (cause) => (cause instanceof Error ? cause.message : "重新运行失败"),
     );
@@ -315,6 +333,48 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
         toastStore.getState().addToast({
           type: "error",
           title: "重新运行失败",
+          description: message,
+        });
+      },
+    );
+  };
+
+  const handleRetryStep = async (nodeId: string, stepLabel: string) => {
+    if (retryingNodeId) return;
+    setRetryingNodeId(nodeId);
+    const outcome = await ResultAsync.fromPromise(
+      retryStepMutate({
+        dataProviderName: "execution",
+        resource: "job-retry-step",
+        values: { jobId, nodeId },
+        successNotification: false,
+        errorNotification: false,
+      }).then((response) => ExecutionJobSchema.parse(response.data)),
+      (cause) => (cause instanceof Error ? cause.message : "步骤重试失败"),
+    );
+    setRetryingNodeId(null);
+    outcome.match(
+      (createdJob) => {
+        if (summary?.pipelineId) {
+          registerOptimisticExecutionJob({
+            jobId: createdJob.id,
+            pipelineId: summary.pipelineId,
+            pipelineName: summary.pipelineName ?? pipelineQuery.result?.name ?? summary.pipelineId,
+            pipelineRevision: summary.pipelineRevision,
+            requestId: createdJob.id,
+            workspaceId: summary.workspaceId ?? "default",
+          });
+        }
+        toastStore.getState().addToast({
+          type: "success",
+          title: `已从「${stepLabel}」恢复执行`,
+        });
+        void navigate({ to: "/pipelines/jobs/$jobId", params: { jobId: createdJob.id } });
+      },
+      (message) => {
+        toastStore.getState().addToast({
+          type: "error",
+          title: "步骤重试失败",
           description: message,
         });
       },
@@ -371,8 +431,8 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
 
   if (isLoadingInitial) {
     return (
-      <div className="flex h-full flex-col overflow-hidden">
-        <PageLoadingState variant="detail" />
+      <div className="flex h-full flex-col overflow-hidden bg-background">
+        <PageLoadingState variant="job-detail" />
       </div>
     );
   }
@@ -710,11 +770,15 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
           {/* Main 2-Column Workspace */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="min-w-0 lg:col-span-8">
-              <JobStepTimeline steps={timeline.steps} />
+              <JobStepTimeline
+                canRetryStep={isTerminal}
+                retryingNodeId={retryingNodeId}
+                steps={timeline.steps}
+                onRetryStep={handleRetryStep}
+              />
             </div>
             <div className="min-w-0 space-y-4 lg:col-span-4">
               <JobArtifactsPanel artifacts={artifacts} outputs={currentResult?.outputs} />
-              <JobEventLogPanel events={eventState.events} />
             </div>
           </div>
         </div>

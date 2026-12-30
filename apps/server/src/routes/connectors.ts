@@ -48,7 +48,16 @@ connectorsRoutes.patch("/:id", async (c) => {
 
 connectorsRoutes.post("/:id/connect", async (c) => {
   const id = c.req.param("id");
-  const result = await connectorsService.connect(id);
+  const body = await c.req
+    .json()
+    .then((value: unknown) =>
+      value && typeof value === "object" ? (value as { sourceKey?: string }) : {},
+    )
+    .catch(() => ({}) as { sourceKey?: string });
+  const result = await connectorsService.connect(
+    id,
+    body.sourceKey ? { sourceKey: body.sourceKey } : undefined,
+  );
 
   return resultJson(c, result);
 });

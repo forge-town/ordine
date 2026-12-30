@@ -6,6 +6,7 @@ import {
   type RuntimeSandboxMode,
 } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
+import { Switch } from "@repo/ui/switch";
 import { cn } from "@repo/ui/lib/utils";
 
 export interface RuntimeCapabilitiesCardProps {
@@ -201,18 +202,13 @@ export const RuntimeCapabilitiesCard = ({
                 </div>
               </div>
 
-              <Button
-                aria-pressed={enabled}
-                className="h-7 shrink-0 rounded-md px-2.5 text-xs"
+              <Switch
+                aria-label={item.label}
+                checked={enabled}
                 data-testid={`runtime-capability-${item.key}`}
                 disabled={disabled}
-                size="sm"
-                type="button"
-                variant={enabled ? "default" : "outline"}
-                onClick={() => handleToggle(item.key)}
-              >
-                {enabled ? "已开启" : "已关闭"}
-              </Button>
+                onCheckedChange={() => handleToggle(item.key)}
+              />
             </div>
           );
         })}

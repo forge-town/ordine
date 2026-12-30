@@ -13,6 +13,8 @@ import { resolveNodeExecution } from "../../helpers/resolveNodeExecution";
 import type { fingerprintExecutable } from "../../helpers/fingerprintExecutable";
 import { inspectCodexCredentialRef } from "../../../executionPrompt/codexHome";
 import { inspectClaudeCredentialRef } from "../../../executionPrompt/claudeRunner";
+import { inspectLocalRuntimeCredentialRef } from "../../../executionPrompt/genericAgentRunner";
+import { inspectPiCredentialRef } from "../../../executionPrompt/piRunner";
 import {
   executionFailure,
   executionServiceResult,
@@ -90,14 +92,10 @@ export const createPreparationSubmitMethod = (
               `nodes.${node.id}.${resolution.error.field}`,
             );
           const resolved = resolution.value;
-          if (
-            resolved.executorKind === "agent" &&
-            resolved.agent !== "codex" &&
-            resolved.agent !== "claude-code"
-          )
+          if (resolved.executorKind === "agent" && !resolved.agent)
             executionFailure(
               "RUNTIME_UNSUPPORTED",
-              "This release supports local Codex and Claude Code prompt adapters",
+              "Agent execution requires a valid local runtime adapter",
               `nodes.${node.id}.runtimeConfigId`,
             );
           const executable =
@@ -175,13 +173,18 @@ export const createPreparationSubmitMethod = (
           ),
         );
         const credentialRefs: string[] = [];
-        if (resolvedAgents.has("codex")) {
-          credentialRefs.push(
-            await (serviceBindings.deps.inspectCodexCredentialRef ?? inspectCodexCredentialRef)(),
-          );
-        }
-        if (resolvedAgents.has("claude-code")) {
-          credentialRefs.push(await inspectClaudeCredentialRef());
+        for (const agent of resolvedAgents) {
+          if (agent === "codex") {
+            credentialRefs.push(
+              await (serviceBindings.deps.inspectCodexCredentialRef ?? inspectCodexCredentialRef)(),
+            );
+          } else if (agent === "claude-code") {
+            credentialRefs.push(await inspectClaudeCredentialRef());
+          } else if (agent === "pi-agent") {
+            credentialRefs.push(await inspectPiCredentialRef());
+          } else {
+            credentialRefs.push(inspectLocalRuntimeCredentialRef(agent));
+          }
         }
         const prepared = PreparedRunSchema.parse({
           apiVersion: 2,
@@ -199,6 +202,16 @@ export const createPreparationSubmitMethod = (
           risk: { requiresApproval: reasons.length > 0, reasons },
           contentHash: "0".repeat(64),
         });
+        const grant = serviceBindings.deps.checkGrant?.(prepared);
+        if (grant === false)
+          executionFailure(
+            "EXECUTION_FORBIDDEN",
+            "This pipeline version or runtime has no matching application grant.",
+            "pipelineId",
+            "authentication",
+          );
+        if (grant)
+          prepared.risk = { requiresApproval: false, reasons: [], grantFingerprint: grant };
         prepared.contentHash = hashPreparedRun(prepared);
         unwrap(validatePreparedGraph(prepared));
 

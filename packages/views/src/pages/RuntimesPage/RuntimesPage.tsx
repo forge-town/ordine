@@ -1,10 +1,12 @@
 import { RuntimesPageStoreProvider } from "./_store";
-import { RuntimesPageContent } from "./RuntimesPageContent";
+import { RuntimesPageContent, type RuntimesPageContentProps } from "./RuntimesPageContent";
 
-export const RuntimesPage = () => {
+export const RuntimesPage = ({
+  onConfigureRuntime: handleConfigureRuntime,
+}: RuntimesPageContentProps = {}) => {
   return (
     <RuntimesPageStoreProvider>
-      <RuntimesPageContent />
+      <RuntimesPageContent onConfigureRuntime={handleConfigureRuntime} />
     </RuntimesPageStoreProvider>
   );
 };

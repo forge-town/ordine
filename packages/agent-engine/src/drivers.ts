@@ -10,7 +10,6 @@ import {
   runHermes,
   runKimiCode,
   runKiro,
-  runMastra,
   runMistralVibe,
   runOpenclaw,
   runOpencode,
@@ -226,25 +225,6 @@ const runCodexDirect = async (opts: AgentRunOptions): Promise<DriverResult> => {
   return { text, events: [] };
 };
 
-const runMastraDirect = async (opts: AgentRunOptions): Promise<DriverResult> => {
-  await reportConnectorInjectionSkipped(
-    opts,
-    "runtime adapter does not yet support run-level MCP injection",
-  );
-
-  const result = await runMastra({
-    systemPrompt: opts.systemPrompt,
-    userPrompt: opts.userPrompt,
-    cwd: opts.cwd,
-    attachments: opts.attachments,
-    apiKey: opts.apiKey,
-    model: opts.model,
-    onProgress: toAsyncProgress(opts.onProgress),
-  });
-
-  return result;
-};
-
 const runHermesDirect = async (opts: AgentRunOptions): Promise<DriverResult> => {
   const connectorInjection = await loadConnectorInjection(opts);
 
@@ -458,11 +438,13 @@ export const DRIVERS: Record<AgentRuntime, DriverFn> = {
   "deepseek-reasonix": runDeepSeekReasonixDirect,
   hermes: runHermesDirect,
   kiro: runKiroDirect,
-  mastra: withLegacyRuntimeEvents("mastra", runMastraDirect),
   "mistral-vibe": runMistralVibeDirect,
   openclaw: withLegacyRuntimeEvents("openclaw", runOpenclawDirect),
   "pi-agent": runPiAgentDirect,
   opencode: runOpencodeDirect,
   "kimi-code": runKimiCodeDirect,
   trae: runTraeDirect,
+  zcode: async () => {
+    throw new Error("ZCode 暂不支持作为独立 CLI 直接执行节点，请使用已支持的 CLI 运行时。");
+  },
 };

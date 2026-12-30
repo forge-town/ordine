@@ -8,6 +8,7 @@ import type {
   createJobTracesDao,
   createPipelinesDao,
   createSettingsDao,
+  createUsageDao,
 } from "@repo/models";
 import { logger } from "@repo/logger";
 import { DistillationCompletedResultSchema, withMeta } from "@repo/schemas";
@@ -44,6 +45,7 @@ export const runDistillation = async ({
   agentSpansDao,
   pipelinesDao,
   settingsDao,
+  findExecutionJobSnapshot,
 }: {
   id: string;
   distillationsDao: ReturnType<typeof createDistillationsDao>;
@@ -53,6 +55,7 @@ export const runDistillation = async ({
   agentSpansDao: ReturnType<typeof createAgentSpansDao>;
   pipelinesDao: ReturnType<typeof createPipelinesDao>;
   settingsDao: ReturnType<typeof createSettingsDao>;
+  findExecutionJobSnapshot?: ReturnType<typeof createUsageDao>["getExecutionJobSnapshot"];
 }) => {
   const record = await distillationsDao.findById(id);
   if (!record) {
@@ -68,6 +71,7 @@ export const runDistillation = async ({
     agentRawExportsDao,
     agentSpansDao,
     pipelinesDao,
+    findExecutionJobSnapshot,
   });
 
   await distillationsDao.update(id, {

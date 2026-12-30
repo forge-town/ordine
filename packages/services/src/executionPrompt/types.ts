@@ -32,5 +32,6 @@ export type ExecutionPromptDependencies = {
     context: ExecutionActorContext,
     event: RuntimeEvent,
   ) => Promise<Result<void, ExecutionError>>;
+  resolveRuntimeEnv?: (runtimeConfigId: string) => Promise<Record<string, string> | undefined>;
   limits?: z.input<typeof ExecutionPromptLimitsSchema>;
 };

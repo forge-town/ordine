@@ -2,8 +2,7 @@ import { useMemo, useState } from "react";
 import { AppWindow, SlidersHorizontal } from "lucide-react";
 import { useStore } from "zustand";
 import type { PipelineAppConfig } from "@repo/schemas";
-import { Button } from "@repo/ui/button";
-import { cn } from "@repo/ui/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/tabs";
 import { useCanvasPageStore } from "../_store";
 import { useCanvasWorkspacePersistence } from "../useCanvasWorkspacePersistence";
 import { deriveDefaultAppConfig, parsePipelineAppConfig } from "../utils/pipelineAppConfig";
@@ -52,7 +51,9 @@ export const CanvasPackagedAppView = () => {
     setPipelineAppConfig({ ...synced, enabled: resolvedConfig.enabled });
   };
 
-  const handleShowUseMode = () => setSubMode("use");
+  const handleSubModeChange = (next: string | null) => {
+    if (next === "use" || next === "configure") setSubMode(next);
+  };
   const handleShowConfigureMode = () => setSubMode("configure");
 
   const handleSaveConfig = () => {
@@ -65,45 +66,19 @@ export const CanvasPackagedAppView = () => {
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background"
       data-testid="canvas-packaged-app-view"
     >
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
-        <div className="inline-flex items-center gap-1" role="tablist">
-          <Button
-            aria-selected={subMode === "use"}
-            className={cn(
-              "h-7 gap-1.5 rounded-md px-2.5 text-xs",
-              subMode === "use"
-                ? "bg-surface-2 font-medium text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            data-testid="packaged-app-tab-use"
-            role="tab"
-            size="sm"
-            type="button"
-            variant="ghost"
-            onClick={handleShowUseMode}
-          >
-            <AppWindow className="size-3.5" />
-            <span>使用视图</span>
-          </Button>
-          <Button
-            aria-selected={subMode === "configure"}
-            className={cn(
-              "h-7 gap-1.5 rounded-md px-2.5 text-xs",
-              subMode === "configure"
-                ? "bg-surface-2 font-medium text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            data-testid="packaged-app-tab-configure"
-            role="tab"
-            size="sm"
-            type="button"
-            variant="ghost"
-            onClick={handleShowConfigureMode}
-          >
-            <SlidersHorizontal className="size-3.5" />
-            <span>封装配置</span>
-          </Button>
-        </div>
+      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
+        <Tabs value={subMode} onValueChange={handleSubModeChange}>
+          <TabsList>
+            <TabsTrigger data-testid="packaged-app-tab-use" value="use">
+              <AppWindow className="size-3.5" />
+              <span>使用视图</span>
+            </TabsTrigger>
+            <TabsTrigger data-testid="packaged-app-tab-configure" value="configure">
+              <SlidersHorizontal className="size-3.5" />
+              <span>封装配置</span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <span className="text-[11px] text-muted-foreground">
           {resolvedConfig.enabled ? "已封装为独立应用入口" : "草稿态 · 保存并开启封装后对外可用"}

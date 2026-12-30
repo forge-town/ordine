@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readExecutionJson } from "../../src/execution/body";
 
 const streamRequest = (body: ReadableStream<Uint8Array>, headers: Record<string, string> = {}) =>
-  new Request("http://localhost/api/v2/run-requests", {
+  new Request("http://localhost/api/execution/run-requests", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
     body,

@@ -6,6 +6,7 @@ import {
   createJobTracesDao,
   createPipelinesDao,
   createSettingsDao,
+  type createUsageDao,
   type DbConnection,
 } from "@repo/models";
 
@@ -18,7 +19,12 @@ import {
   createRunMethod,
 } from "./methods";
 
-export const createDistillationsService = (db: DbConnection) => {
+export const createDistillationsService = (
+  db: DbConnection,
+  deps?: {
+    findExecutionJobSnapshot?: ReturnType<typeof createUsageDao>["getExecutionJobSnapshot"];
+  },
+) => {
   const distillationsDao = createDistillationsDao(db);
   const jobsDao = createJobsDao(db);
   const jobTracesDao = createJobTracesDao(db);
@@ -41,6 +47,7 @@ export const createDistillationsService = (db: DbConnection) => {
       agentSpansDao,
       pipelinesDao,
       settingsDao,
+      deps?.findExecutionJobSnapshot,
     ),
   };
 };

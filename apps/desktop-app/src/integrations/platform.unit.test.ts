@@ -3,7 +3,7 @@ import { createDesktopPlatform, createDesktopRequest } from "./platform";
 
 const credentials = { baseUrl: "http://127.0.0.1:19433", appToken: "test-app-session-token" };
 describe("Desktop single-origin API requests", () => {
-  it.each(["/api/operations", "/api/agent-control/sessions", "/api/v2/run-requests"])(
+  it.each(["/api/operations", "/api/agent-control/sessions", "/api/execution/run-requests"])(
     "authenticates %s on the same owner",
     async (path) => {
       const fetcher = vi.fn(async () => new Response("{}"));
@@ -14,7 +14,6 @@ describe("Desktop single-origin API requests", () => {
       const call = fetcher.mock.calls[0] as unknown as [string, RequestInit];
       expect(call[0]).toBe(`${credentials.baseUrl}${path}`);
       expect(new Headers(call[1].headers).get("X-Desktop-Token")).toBe(credentials.appToken);
-      expect(new Headers(call[1].headers).get("X-Ordine-Api-Version")).toBe("2");
       expect(call[1].redirect).toBe("error");
     },
   );

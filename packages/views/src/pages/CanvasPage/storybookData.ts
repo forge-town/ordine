@@ -54,12 +54,6 @@ export const canvasStoryAgentRuntimes: AgentRuntimeConfig[] = [
     connection: { mode: "local" },
   },
   {
-    id: "local-mastra",
-    name: "Mastra Worker",
-    type: "mastra",
-    connection: { mode: "local" },
-  },
-  {
     id: "runtime-openclaw",
     name: "OpenClaw Build Host",
     type: "openclaw",
@@ -765,7 +759,6 @@ const getCanvasStoryCustom = <
         { type: "codex", binaryName: "codex", path: "C:/tools/codex.exe" },
         { type: "claude-code", binaryName: "claude", path: "C:/tools/claude.exe" },
         { type: "hermes", binaryName: "hermes", path: "C:/tools/hermes.exe" },
-        { type: "mastra", binaryName: "mastra", path: "C:/tools/mastra.exe" },
       ] as unknown as TData,
     });
   }

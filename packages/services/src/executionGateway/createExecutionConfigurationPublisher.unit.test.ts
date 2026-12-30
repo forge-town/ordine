@@ -294,12 +294,12 @@ describe("authoring runtime configuration publication", () => {
   it("routes runtime/settings DTOs through their authenticated v2 gateway methods", async () => {
     const test = gatewayFixture();
     test.hooks.before = (call) => {
-      if (call.method === "GET" && call.path === "/api/v2/runtime-configs") return json([]);
-      if (call.method === "GET" && call.path === "/api/v2/workspace-settings")
+      if (call.method === "GET" && call.path === "/api/execution/runtime-configs") return json([]);
+      if (call.method === "GET" && call.path === "/api/execution/workspace-settings")
         return json({ apiVersion: 2, revision: 0, executionDefaults: {} });
-      if (call.method === "PUT" && call.path === "/api/v2/runtime-configs/global")
+      if (call.method === "PUT" && call.path === "/api/execution/runtime-configs/global")
         return json({ apiVersion: 2, revision: 1, config: runtime("global") });
-      if (call.method === "PUT" && call.path === "/api/v2/workspace-settings")
+      if (call.method === "PUT" && call.path === "/api/execution/workspace-settings")
         return json({
           apiVersion: 2,
           revision: 1,
@@ -325,10 +325,10 @@ describe("authoring runtime configuration publication", () => {
     });
     expect(saveWorkspaceSettingsResult.isOk()).toBe(true);
     expect(test.calls.map((call) => [call.method, call.path])).toEqual([
-      ["GET", "/api/v2/runtime-configs"],
-      ["GET", "/api/v2/workspace-settings"],
-      ["PUT", "/api/v2/runtime-configs/global"],
-      ["PUT", "/api/v2/workspace-settings"],
+      ["GET", "/api/execution/runtime-configs"],
+      ["GET", "/api/execution/workspace-settings"],
+      ["PUT", "/api/execution/runtime-configs/global"],
+      ["PUT", "/api/execution/workspace-settings"],
     ]);
   });
 });

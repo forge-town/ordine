@@ -147,14 +147,6 @@ export const resourceHandlers: Partial<Record<string, ResourceHandlers>> = {
   [ResourceName.jobs]: {
     getList: () => trpcClient.jobs.getMany.query(),
     getOne: (id) => trpcClient.jobs.getById.query({ id }),
-    create: (variables) =>
-      trpcClient.jobs.create.mutate(
-        variables as Parameters<typeof trpcClient.jobs.create.mutate>[0],
-      ),
-    update: (id, variables) =>
-      trpcClient.jobs.updateStatus.mutate({ id, ...asRecord(variables) } as unknown as Parameters<
-        typeof trpcClient.jobs.updateStatus.mutate
-      >[0]),
   },
   [ResourceName.githubProjects]: {
     getList: () => trpcClient.githubProjects.getMany.query(),

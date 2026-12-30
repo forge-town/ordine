@@ -6,7 +6,6 @@ import {
   PipelineDefinitionSchema,
   RunRequestInputSchema,
   RunRequestReceiptSchema,
-  type AgentExecutionChoice,
   type ExecutionJob,
   type ExecutionEvent,
   type NodeRunStatus,
@@ -26,6 +25,9 @@ import {
 } from "../../../lib/canvasDataProvider";
 import { terminalStates } from "../../ExecutionWorkspacePage/useJobData";
 import { ExecutionHttpError } from "../../../execution/dataProvider";
+import { registerOptimisticExecutionJob } from "../../../execution/executionActivity";
+import { sidebarStore } from "../../../store/sidebarStore";
+import { toastStore } from "../../../store/toastStore";
 import { ResourceName } from "../../../constants";
 import type { CanvasPageStoreSlice } from "./canvasPageStore";
 
@@ -83,7 +85,7 @@ export interface CanvasExecutionSlice {
   receiveExecutionReceipt: (receipt: RunRequestReceipt) => void;
   receiveExecutionJob: (job: ExecutionJob) => void;
   receiveExecutionEvents: (events: ExecutionEvent[]) => void;
-  handleRunTest: (choice?: Partial<AgentExecutionChoice> | null) => Promise<void>;
+  handleRunTest: () => Promise<void>;
   handleCancelRun: () => Promise<boolean>;
 }
 
@@ -160,7 +162,7 @@ export const createCanvasExecutionSlice = (
         : {}),
     });
   },
-  handleRunTest: async (choice) => {
+  handleRunTest: async () => {
     const state = get();
     if (
       state.isRunning ||
@@ -169,7 +171,11 @@ export const createCanvasExecutionSlice = (
     )
       return;
     if (!state.pipelineId && state.nodes.length === 0) {
-      set({ executionError: "请先在画布中添加节点后再运行。", isConsoleOpen: true });
+      const message = "请先在画布中添加节点后再运行。";
+      set({ executionError: message });
+      toastStore
+        .getState()
+        .addToast({ title: "无法运行流水线", description: message, type: "error" });
 
       return;
     }
@@ -181,8 +187,6 @@ export const createCanvasExecutionSlice = (
       runSyncJobId: null,
       nodeRunStatuses: {},
       runningNodeId: null,
-      isConsoleOpen: true,
-      isConsoleCollapsed: false,
       executionSubmission: idleSubmission(),
     });
     const resolvedState = { pipelineId: state.pipelineId };
@@ -232,25 +236,11 @@ export const createCanvasExecutionSlice = (
           return createdId;
         })();
 
-        const executionOverrides = ExecutionOverridesSchema.parse(
-          Object.fromEntries(
-            Object.entries({
-              runtimeConfigId: choice?.runtimeConfigId,
-              model: choice?.model,
-              reasoningEffort: choice?.reasoningEffort,
-              speed: choice?.speed,
-              firstOutputTimeoutMs:
-                choice?.firstOutputTimeoutSeconds === undefined
-                  ? undefined
-                  : choice.firstOutputTimeoutSeconds * 1000,
-            }).filter(([, value]) => value !== undefined),
-          ),
-        );
         if (!provider.custom) throw new Error("Canvas 发布服务不可用。");
         const publication = await provider.custom({
           url: "execution/publish-canvas",
           method: "post",
-          payload: { pipelineId: activePipelineId, executionOverrides },
+          payload: { pipelineId: activePipelineId, executionOverrides: {} },
         });
         const published = PublishedCanvasSchema.parse(publication.data);
         const request = RunRequestInputSchema.parse({
@@ -269,7 +259,23 @@ export const createCanvasExecutionSlice = (
           resource: "run-requests",
           variables: request,
         });
-        get().receiveExecutionReceipt(RunRequestReceiptSchema.parse(response.data));
+        const receipt = RunRequestReceiptSchema.parse(response.data);
+        if (receipt.state === "accepted") {
+          const displayName = get().pipelineName || published.pipeline.id;
+          registerOptimisticExecutionJob({
+            jobId: receipt.jobId,
+            pipelineId: published.pipeline.id,
+            pipelineName: displayName,
+            pipelineRevision: published.pipeline.revision,
+            requestId: request.requestId,
+            workspaceId: sidebarStore.getState().currentWorkspaceId,
+          });
+          toastStore.getState().addToast({
+            title: `已启动「${displayName}」`,
+            type: "success",
+          });
+        }
+        get().receiveExecutionReceipt(receipt);
       }),
       (error) => (error instanceof Error ? error : new Error("运行请求失败，请查询原请求。")),
     );
@@ -289,6 +295,11 @@ export const createCanvasExecutionSlice = (
         executionError: result.error.message,
         isRunning: pending(submission, current.executionJob),
         isTestRunning: false,
+      });
+      toastStore.getState().addToast({
+        title: `无法运行「${current.pipelineName || "流水线"}」`,
+        description: result.error.message,
+        type: "error",
       });
     }
   },

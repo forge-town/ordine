@@ -1,4 +1,3 @@
-import { legacyExecutionDisabled } from "./legacyExecutionDisabled.js";
 import { Hono } from "hono";
 import { operationsService } from "../services.js";
 
@@ -103,5 +102,3 @@ operationsRoutes.delete("/:id", async (c) => {
 
   return c.body(null, 204);
 });
-
-operationsRoutes.post("/:id/run", legacyExecutionDisabled);

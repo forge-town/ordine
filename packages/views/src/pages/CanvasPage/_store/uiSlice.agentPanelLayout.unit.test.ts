@@ -21,29 +21,16 @@ describe("uiSlice AgentPanel layout", () => {
     const store = createCanvasPageStore();
     store.setState({ sidebarPanel: "properties" });
 
+    expect(store.getState().agentPanel.isOpen).toBe(false);
+
+    store.getState().toggleAgentPanel();
+
     expect(store.getState().agentPanel.isOpen).toBe(true);
+    expect(store.getState().sidebarPanel).toBe("properties");
 
     store.getState().toggleAgentPanel();
 
     expect(store.getState().agentPanel.isOpen).toBe(false);
     expect(store.getState().sidebarPanel).toBe("properties");
-
-    store.getState().toggleAgentPanel();
-
-    expect(store.getState().agentPanel.isOpen).toBe(true);
-    expect(store.getState().sidebarPanel).toBe("properties");
-  });
-
-  it("keeps the active job attached when the console is hidden", () => {
-    const store = createCanvasPageStore();
-    store.setState({ activeJobId: "job-1", isConsoleOpen: true, isTestRunning: true });
-
-    store.getState().handleCloseConsole();
-
-    expect(store.getState()).toMatchObject({
-      activeJobId: "job-1",
-      isConsoleOpen: false,
-      isTestRunning: true,
-    });
   });
 });

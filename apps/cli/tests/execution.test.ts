@@ -62,7 +62,7 @@ describe("execution v2 definitions and artifacts", () => {
     fake.put.mockResolvedValue({ ok: true, data: operation });
     const body = { apiVersion: 2, expectedRevision: 0, operation };
     expect(await findExecutionAction("operations.save")!.call(body, fake)).toEqual(operation);
-    expect(fake.put).toHaveBeenCalledWith("/api/v2/operations/operation-1", body);
+    expect(fake.put).toHaveBeenCalledWith("/api/execution/operations/operation-1", body);
   });
   it("saves pipeline content with matching path identity and expected revision", async () => {
     const fake = client();
@@ -70,29 +70,29 @@ describe("execution v2 definitions and artifacts", () => {
     const { apiVersion, id, revision: _, ...definition } = pipeline;
     const body = { apiVersion, pipelineId: id, expectedRevision: 0, definition };
     expect(await findExecutionAction("pipelines.save")!.call(body, fake)).toEqual(pipeline);
-    expect(fake.put).toHaveBeenCalledWith("/api/v2/pipelines/pipeline-1", body);
+    expect(fake.put).toHaveBeenCalledWith("/api/execution/pipelines/pipeline-1", body);
   });
   it.each([
-    ["jobs.list", {}, "/api/v2/jobs", [job]],
-    ["jobs.get", { jobId: job.id }, "/api/v2/jobs/job-1", job],
+    ["jobs.list", {}, "/api/execution/jobs", [job]],
+    ["jobs.get", { jobId: job.id }, "/api/execution/jobs/job-1", job],
     [
       "jobs.events",
       { jobId: job.id },
-      "/api/v2/jobs/job-1/events?afterSequence=0&limit=100",
+      "/api/execution/jobs/job-1/events?afterSequence=0&limit=100",
       [event],
     ],
     [
       "jobs.result",
       { jobId: job.id },
-      "/api/v2/jobs/job-1/result",
-      { jobId: job.id, state: "succeeded", outputs: {}, artifacts: [], warnings: [] },
+      "/api/execution/jobs/job-1/result",
+      { jobId: job.id, state: "succeeded", outputs: {}, artifacts: [], warnings: [], sessions: [] },
     ],
-    ["operations.list", {}, "/api/v2/operations", [operation]],
-    ["pipelines.list", {}, "/api/v2/pipelines", [pipeline]],
-    ["pipelines.get", { id: "pipeline-1" }, "/api/v2/pipelines/pipeline-1", pipeline],
-    ["jobs.artifacts", { jobId: "job-1" }, "/api/v2/jobs/job-1/artifacts", [artifact]],
-    ["artifacts.get", { id: "artifact-1" }, "/api/v2/artifacts/artifact-1", artifact],
-    ["artifacts.get", { id: "asset-1" }, "/api/v2/artifacts/asset-1", asset],
+    ["operations.list", {}, "/api/execution/operations", [operation]],
+    ["pipelines.list", {}, "/api/execution/pipelines", [pipeline]],
+    ["pipelines.get", { id: "pipeline-1" }, "/api/execution/pipelines/pipeline-1", pipeline],
+    ["jobs.artifacts", { jobId: "job-1" }, "/api/execution/jobs/job-1/artifacts", [artifact]],
+    ["artifacts.get", { id: "artifact-1" }, "/api/execution/artifacts/artifact-1", artifact],
+    ["artifacts.get", { id: "asset-1" }, "/api/execution/artifacts/asset-1", asset],
   ])("validates %s response without a legacy data envelope", async (name, input, path, value) => {
     const fake = client();
     fake.get.mockResolvedValue({ ok: true, data: value });
@@ -111,7 +111,7 @@ describe("execution v2 definitions and artifacts", () => {
       contentBase64: "eA==",
     };
     expect(await findExecutionAction("input_assets.import")!.call(body, fake)).toEqual(asset);
-    expect(fake.post).toHaveBeenCalledWith("/api/v2/input-assets", body);
+    expect(fake.post).toHaveBeenCalledWith("/api/execution/input-assets", body);
   });
   it("rejects old operation/pipeline documents and revisions before saving", async () => {
     const fake = client();

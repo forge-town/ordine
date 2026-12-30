@@ -22,7 +22,7 @@ export const createPromptExecutorRunMethod =
     inputContent,
     inputPath,
     jobId,
-    agent = "mastra",
+    agent = "codex",
     onChunk,
     onProgress,
     apiKey,

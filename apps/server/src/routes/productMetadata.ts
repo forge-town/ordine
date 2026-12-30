@@ -7,6 +7,7 @@ import type {
   createSkillsService,
 } from "@repo/services";
 import { createMetadataCrudRoutes, metadataResult } from "./metadataCrud";
+import { invalidateModelQuotasCache } from "../lib/modelQuotas";
 import { resultJson, validateJson, validationErrorJson } from "./result";
 import {
   MetadataSettingsPatchSchema,
@@ -64,6 +65,12 @@ export const createProductMetadataRoutes = (services: ProductMetadataServices) =
       c,
       await metadataResult(() => services.skills.importCandidates(parsed.data.candidates)),
     );
+  });
+  router.use("/agent-runtimes/*", async (c, next) => {
+    await next();
+    if (["POST", "PATCH", "PUT", "DELETE"].includes(c.req.method)) {
+      invalidateModelQuotasCache();
+    }
   });
   router.route(
     "/agent-runtimes",

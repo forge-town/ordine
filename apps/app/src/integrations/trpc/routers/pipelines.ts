@@ -1,4 +1,3 @@
-import { legacyExecutionDisabled } from "./legacyExecutionDisabled";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { authedProcedure, publicProcedure, router } from "../init";
@@ -100,10 +99,6 @@ export const pipelinesRouter = router({
   delete: publicProcedure
     .input(z.object({ id: z.string() }))
     .mutation(({ input }) => pipelinesService.delete(input.id)),
-
-  run: publicProcedure.input(z.unknown().optional()).mutation(legacyExecutionDisabled),
-
-  cancel: authedProcedure.input(z.unknown().optional()).mutation(legacyExecutionDisabled),
 
   optimizeFromDistillation: publicProcedure
     .input(

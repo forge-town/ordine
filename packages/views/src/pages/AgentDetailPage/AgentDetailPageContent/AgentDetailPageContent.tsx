@@ -30,6 +30,8 @@ import type { Agent } from "@repo/schemas";
 import { ResourceName } from "../../../constants";
 import { PageHeader } from "../../../components/PageHeader";
 import { PageState } from "../../../components/PageState";
+import { RuntimeIcon } from "../../RuntimesPage/RuntimeIcon";
+import { getRuntimeDisplayMeta } from "../../AgentsPage/AgentFormDialog/runtimeDisplayMeta";
 import { useAgentDetailPageStore } from "../_store";
 import { AgentEditDialog } from "../AgentEditDialog";
 import { PropRow } from "./PropRow";
@@ -196,7 +198,14 @@ export const AgentDetailPageContent = () => {
             <div className="flex flex-col">
               <PropRow icon={<Cpu className="h-3.5 w-3.5" />} label={t(`${s}.defaultRuntime`)}>
                 {agent.defaultRuntime ? (
-                  <Badge variant="outline">{agent.defaultRuntime}</Badge>
+                  <Badge className="gap-1.5" variant="outline">
+                    <RuntimeIcon
+                      ariaHidden
+                      className="size-3 shrink-0"
+                      type={agent.defaultRuntime}
+                    />
+                    <span>{getRuntimeDisplayMeta(agent.defaultRuntime).label}</span>
+                  </Badge>
                 ) : (
                   <span className="text-xs text-muted-foreground">—</span>
                 )}

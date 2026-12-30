@@ -79,7 +79,6 @@ pub struct ExecutionSupervisor {
     data_dir: PathBuf,
     resources: PathBuf,
     binary: PathBuf,
-    mcp_binary: PathBuf,
     exiting: AtomicBool,
     pub exit_complete: AtomicBool,
 }
@@ -200,7 +199,6 @@ impl ExecutionSupervisor {
             data_dir,
             resources,
             binary: locate("ordine-server"),
-            mcp_binary: locate("ordine-mcp"),
             exiting: AtomicBool::new(false),
             exit_complete: AtomicBool::new(false),
         }))
@@ -381,12 +379,11 @@ impl ExecutionSupervisor {
         }
         let app_token = token()?;
         let agent_token = token()?;
-        let migration = self.resources.join("migrations-v2/0001_execution.sql");
+        let migration = self.resources.join("migrations-execution/0001_execution.sql");
         let bundle = self.resources.join("server-bundle.mjs");
         if !migration.is_file() || !bundle.is_file() || !self.binary.is_file() {
             return Err(
-                "The packaged v2 server resources are missing. Rebuild or reinstall Desktop."
-                    .into(),
+                "The packaged server resources are missing. Rebuild or reinstall Desktop.".into(),
             );
         }
         let mut allowed_origins = vec![
@@ -506,24 +503,18 @@ impl ExecutionSupervisor {
             .build()
             .map_err(|_| "Could not create the local readiness client.")?;
         let readiness = client
-            .get(format!("http://127.0.0.1:{port}/api/v2/readiness"))
+            .get(format!("http://127.0.0.1:{port}/api/execution/readiness"))
             .header("X-Desktop-Token", &app_token)
-            .header("X-Ordine-Api-Version", "2")
             .send()
             .and_then(|response| response.error_for_status())
             .and_then(|response| response.json::<serde_json::Value>())
             .map_err(|_| "The launched server did not pass authenticated database readiness.")?;
-        if readiness["ordineApiVersion"] != 2
-            || readiness["graphSchemaVersion"] != 2
-            || readiness["instanceId"] != instance
+        if readiness["instanceId"] != instance
             || readiness["workspaceId"] != "local"
             || readiness["status"] != "ready"
             || readiness["database"]["reachable"] != true
-            || readiness["database"]["schemaVersion"] != 2
         {
-            return Err(
-                "The local server identity or database schema did not match execution v2.".into(),
-            );
+            return Err("The local server identity or database readiness check failed.".into());
         }
         {
             let mut inner = self.inner.lock().unwrap();
@@ -582,15 +573,6 @@ impl ExecutionSupervisor {
         })
     }
 
-    pub fn mcp_configuration(&self) -> Result<serde_json::Value, String> {
-        let credentials = self.credentials()?;
-        Ok(
-            serde_json::json!({ "mcpServers": { "ordine-v2": { "command": self.mcp_binary,
-            "args": ["--policy", "safe"], "env": { "ORDINE_API_URL": credentials.base_url,
-                "ORDINE_AUTH_MODE": "bearer", "ORDINE_AGENT_API_TOKEN_FILE": self.data_dir.join("agent-token") } } } }),
-        )
-    }
-
     pub fn begin_exit(self: &Arc<Self>, app: AppHandle) {
         if self.exiting.swap(true, Ordering::SeqCst) {
             return;
@@ -621,9 +603,8 @@ impl ExecutionSupervisor {
                     .build()
                 {
                     let _ = client
-                        .post(format!("http://127.0.0.1:{port}/api/v2/shutdown"))
+                        .post(format!("http://127.0.0.1:{port}/api/execution/shutdown"))
                         .header("X-Desktop-Token", secret)
-                        .header("X-Ordine-Api-Version", "2")
                         .json(&serde_json::json!({}))
                         .send();
                 }
@@ -678,12 +659,6 @@ pub fn execution_retry(
     configuration: Option<DatabaseConfiguration>,
 ) -> Result<Status, String> {
     state.inner().start(app, configuration)
-}
-#[tauri::command]
-pub fn execution_mcp_configuration(
-    state: tauri::State<'_, Arc<ExecutionSupervisor>>,
-) -> Result<serde_json::Value, String> {
-    state.mcp_configuration()
 }
 #[tauri::command]
 pub fn docker_environment_status() -> DockerStatus {

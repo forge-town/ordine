@@ -13,7 +13,6 @@ import {
   History,
   Home,
   Layers,
-  MessageSquare,
   Plug,
   Redo2,
   Save,
@@ -52,7 +51,6 @@ const workspaceLinks = [
   { icon: Plug, labelKey: "nav.items.connectors", to: "/connectors" },
   { icon: History, labelKey: "nav.jobs", to: "/pipelines/jobs" },
   { icon: CalendarClock, labelKey: "nav.schedule", to: "/schedule" },
-  { icon: MessageSquare, labelKey: "nav.conversations", to: "/assistant" },
   { icon: Gauge, labelKey: "nav.items.usage", to: "/usage" },
 ] as const;
 

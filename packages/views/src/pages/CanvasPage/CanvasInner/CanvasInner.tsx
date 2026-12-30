@@ -16,7 +16,6 @@ import { CanvasContextMenu } from "../CanvasContextMenu";
 import { CanvasEdgeInspector } from "../CanvasEdgeInspector";
 import { ConnectionMenu } from "../ConnectionMenu";
 import { NodeContextMenu } from "../NodeContextMenu";
-import { RunConsole } from "../RunConsole";
 import { CanvasAgentControlPanel } from "../AgentControlBridge";
 import { LlmContentCard } from "../LlmContentCard/LlmContentCard";
 import { CanvasNodeCreationPalette } from "../CanvasNodeCreationPalette";
@@ -29,13 +28,13 @@ import { CanvasNodePropertiesPanel } from "../CanvasNodePropertiesPanel";
 import { CanvasPackagedAppView } from "../CanvasPackagedApp";
 import { CanvasWorkspaceSidebarOverlay } from "../CanvasWorkspaceSidebarOverlay";
 import { getScreenViewportCenter, getViewportRectCenter } from "../utils/nodePosition";
+import { useCanvasExecutionSync } from "./useCanvasExecutionSync";
 
 const AGENT_PANEL_COLLAPSE_AT = 220;
 
 export const CanvasInner = ({
   showCanvasMiniSidebar = true,
 }: {
-  onGeneratedPipeline?: (pipelineId: string) => Promise<void> | void;
   showCanvasMiniSidebar?: boolean;
 }) => {
   const { t } = useTranslation();
@@ -47,8 +46,8 @@ export const CanvasInner = ({
   const contextMenu = useStore(store, (state) => state.contextMenu);
   const connectionMenu = useStore(store, (state) => state.connectionMenu);
   const nodeContextMenu = useStore(store, (state) => state.nodeContextMenu);
-  const isConsoleOpen = useStore(store, (state) => state.isConsoleOpen);
   const isQuickAddOpen = useStore(store, (state) => state.isQuickAddOpen);
+  useCanvasExecutionSync();
   const agentPanelIsOpen = useStore(store, (state) => state.agentPanel.isOpen);
   const agentPanelWidth = useStore(store, (state) => state.agentPanelWidth);
   const setAgentPanelWidth = useStore(store, (state) => state.setAgentPanelWidth);
@@ -96,33 +95,28 @@ export const CanvasInner = ({
           {canvasViewMode === "app" ? (
             <CanvasPackagedAppView />
           ) : (
-            <>
+            <main className="relative min-w-0 flex-1 overflow-hidden">
               <CanvasComponentPanel getCreateNodeScreenPosition={getFlowViewportScreenCenter} />
+              {showPropertiesPanel && <CanvasNodePropertiesPanel />}
+              <CanvasToolbar />
+              <CanvasFlow viewportRef={flowViewportRef} />
 
-              <main className="relative min-w-0 flex-1 overflow-hidden">
-                {showPropertiesPanel && <CanvasNodePropertiesPanel />}
-                <CanvasToolbar />
-                <CanvasFlow viewportRef={flowViewportRef} />
+              {isQuickAddOpen && (
+                <CanvasNodeCreationPalette
+                  getCreateNodeScreenPosition={getFlowViewportScreenCenter}
+                />
+              )}
 
-                {isQuickAddOpen && (
-                  <CanvasNodeCreationPalette
-                    getCreateNodeScreenPosition={getFlowViewportScreenCenter}
-                  />
-                )}
+              {contextMenu && <CanvasContextMenu />}
 
-                {contextMenu && <CanvasContextMenu />}
+              {connectionMenu && <ConnectionMenu />}
 
-                {connectionMenu && <ConnectionMenu />}
+              <CanvasEdgeInspector />
 
-                <CanvasEdgeInspector />
+              {nodeContextMenu && <NodeContextMenu />}
 
-                {nodeContextMenu && <NodeContextMenu />}
-
-                <LlmContentCard />
-
-                <RunConsole visible={isConsoleOpen} />
-              </main>
-            </>
+              <LlmContentCard />
+            </main>
           )}
 
           {agentPanelIsOpen ? (

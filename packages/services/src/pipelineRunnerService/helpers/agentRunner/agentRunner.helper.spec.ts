@@ -90,7 +90,7 @@ describe("runAgent", () => {
   it("forwards image attachments to agentEngine", async () => {
     await runAgent({
       ...baseOpts,
-      agent: "mastra",
+      agent: "codex",
       attachments: [
         {
           kind: "image",
@@ -103,7 +103,7 @@ describe("runAgent", () => {
 
     expect(agentEngine.run).toHaveBeenCalledWith(
       expect.objectContaining({
-        agent: "mastra",
+        agent: "codex",
         attachments: [
           expect.objectContaining({
             kind: "image",

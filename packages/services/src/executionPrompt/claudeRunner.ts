@@ -21,6 +21,11 @@ import {
   type ExecutionActorContext,
 } from "../executionActors";
 import { ExecutionPromptError, parsePromptJson, promptError, requirePromptResult } from "./errors";
+import {
+  buildGatePromptInstruction,
+  evaluateOperationExpectation,
+} from "./evaluateOperationExpectation";
+import { mergeSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
 import type { ExecutionPromptDependencies, ExecutionPromptLimits } from "./types";
 
 const CLAUDE_AUTH_ENV_KEYS = [
@@ -140,34 +145,51 @@ export const executeClaudePrompt = async (options: {
     const value = settingsEnv[key] ?? process.env[key];
     if (value) environment[key] = value;
   }
+  if (context.resolved.runtimeConfigId && dependencies.resolveRuntimeEnv) {
+    const runtimeEnv = await ResultAsync.fromPromise(
+      dependencies.resolveRuntimeEnv(context.resolved.runtimeConfigId),
+      () => undefined,
+    ).unwrapOr(undefined);
+    mergeSafeRuntimeEnv(environment, runtimeEnv);
+  }
 
   const capabilities = context.resolved.capabilities ?? DEFAULT_LOCAL_EXECUTION_CAPABILITIES;
   const accessibleDirs: string[] = [];
-  const pathLineRegex = /^Path:\s*(.+)$/gmu;
+  const pathLineRegex = /^(?:Path|Skill directory|Skill definition file):\s*(.+)$/gmu;
+  const textBlocks: string[] = [];
   for (const values of Object.values(context.inputs)) {
     for (const value of values) {
-      if (value.kind !== "text") continue;
-      for (const match of value.value.matchAll(pathLineRegex)) {
-        const rawPath = match[1]?.trim();
-        if (!rawPath || rawPath === "(unspecified)" || !isAbsolute(rawPath)) continue;
-        const info = await ResultAsync.fromPromise(stat(rawPath), () => null);
-        if (info.isErr() || !info.value) continue;
-        const dir = info.value.isDirectory()
-          ? rawPath
-          : info.value.isFile()
-            ? dirname(rawPath)
-            : null;
-        if (dir && !accessibleDirs.includes(dir)) accessibleDirs.push(dir);
-      }
+      if (value.kind === "text") textBlocks.push(value.value);
+    }
+  }
+  textBlocks.push(executor.instruction);
+  for (const block of textBlocks) {
+    for (const match of block.matchAll(pathLineRegex)) {
+      const rawPath = match[1]?.trim();
+      if (!rawPath || rawPath === "(unspecified)" || !isAbsolute(rawPath)) continue;
+      const info = await ResultAsync.fromPromise(stat(rawPath), () => null);
+      if (info.isErr() || !info.value) continue;
+      const dir = info.value.isDirectory()
+        ? rawPath
+        : info.value.isFile()
+          ? dirname(rawPath)
+          : null;
+      if (dir && !accessibleDirs.includes(dir)) accessibleDirs.push(dir);
     }
   }
 
+  const gateInstruction = buildGatePromptInstruction({
+    outputValueType: output.valueType === "json" ? "json" : "text",
+    gateCriteria: context.node.gateCriteria,
+  });
   const promptPayload = JSON.stringify({
     apiVersion: 2,
     mode: capabilities.allowShellTools ? "agent" : "prompt-only",
     capabilities,
-    systemPrompt: executor.systemPrompt ?? "",
+    systemPrompt: [executor.systemPrompt ?? "", gateInstruction].filter(Boolean).join("\n\n"),
     instruction: executor.instruction,
+    gatePolicy: context.node.failurePolicy,
+    gateCriteria: context.node.gateCriteria,
     output: { valueType: output.valueType, jsonSchema: output.jsonSchema },
     context: {
       jobId: context.jobId,
@@ -227,6 +249,7 @@ export const executeClaudePrompt = async (options: {
     sessionId?: string;
     resultText?: string;
     assistantText: string;
+    providerError?: string;
     hasOutput: boolean;
     delivery: Promise<void>;
     error?: ExecutionError;
@@ -261,6 +284,7 @@ export const executeClaudePrompt = async (options: {
     });
   };
 
+  const control = new AbortController();
   const decoder = new TextDecoder("utf-8");
   const consumeLine = (rawLine: string) => {
     const trimmed = rawLine.trim();
@@ -275,28 +299,79 @@ export const executeClaudePrompt = async (options: {
       state.sessionId = record.session_id;
     }
     if (record.type === "assistant") {
+      if (typeof record.error === "string" && record.error.trim().length > 0) {
+        state.providerError = record.error.trim();
+        state.hasOutput = true;
+        control.abort();
+
+        return;
+      }
       const text = extractAssistantText(record);
       if (text) {
         state.assistantText = text;
+        state.providerError = undefined;
         state.hasOutput = true;
         emit({ type: "message", text });
       }
-    } else if (record.type === "result" && typeof record.result === "string") {
-      state.resultText = record.result;
-      state.hasOutput = true;
+    } else if (record.type === "result") {
+      const usageRecord =
+        record.usage && typeof record.usage === "object"
+          ? (record.usage as Record<string, unknown>)
+          : undefined;
+      if (usageRecord) {
+        const rawInput =
+          typeof usageRecord.input_tokens === "number" ? usageRecord.input_tokens : 0;
+        const cacheRead =
+          typeof usageRecord.cache_read_input_tokens === "number"
+            ? usageRecord.cache_read_input_tokens
+            : 0;
+        const cacheCreation =
+          typeof usageRecord.cache_creation_input_tokens === "number"
+            ? usageRecord.cache_creation_input_tokens
+            : 0;
+        const inputTokens = rawInput + cacheRead + cacheCreation;
+        const outputTokens =
+          typeof usageRecord.output_tokens === "number" ? usageRecord.output_tokens : undefined;
+        if (inputTokens > 0 || (outputTokens !== undefined && outputTokens > 0)) {
+          emit({
+            type: "usage",
+            ...(inputTokens > 0 ? { inputTokens } : {}),
+            ...(outputTokens === undefined ? {} : { outputTokens }),
+            ...(cacheRead > 0 ? { cachedInputTokens: cacheRead } : {}),
+          });
+        }
+      }
+      const isError =
+        record.is_error === true ||
+        (typeof record.subtype === "string" && record.subtype.startsWith("error"));
+      if (isError) {
+        const message =
+          typeof record.result === "string" && record.result.trim().length > 0
+            ? record.result.trim()
+            : Array.isArray(record.errors)
+              ? record.errors.filter((item): item is string => typeof item === "string").join("; ")
+              : "Claude Code returned an error result.";
+        state.providerError = message || "Claude Code returned an error result.";
+        state.hasOutput = true;
+        control.abort();
+      } else if (typeof record.result === "string") {
+        state.resultText = record.result;
+        state.providerError = undefined;
+        state.hasOutput = true;
+      }
     }
   };
 
-  const control = new AbortController();
   const signal = AbortSignal.any([context.signal, control.signal]);
   const runtimeContext = {
     ...context,
     signal,
     artifactContext: { ...context.artifactContext, signal },
   };
+  const streamByteBudget = Math.max(limits.maxStreamBytes, 64 * 1024 * 1024);
   const processLimits = ExecutionActorLimitsSchema.parse({
-    maxStdoutBytes: limits.maxStreamBytes,
-    maxOutputBytes: limits.maxStreamBytes + 256 * 1024,
+    maxStdoutBytes: streamByteBudget,
+    maxOutputBytes: streamByteBudget + 1024 * 1024,
     maxDurationMs: Math.min(context.resolved.timeouts.activeRunTimeoutMs, 86_400_000),
   });
 
@@ -327,6 +402,23 @@ export const executeClaudePrompt = async (options: {
   await state.delivery;
   if (state.error) throw new ExecutionPromptError(state.error.code, state.error.message);
 
+  if (state.providerError) {
+    emit({
+      type: "diagnostic",
+      level: "error",
+      code: "PROMPT_EXECUTION_FAILED",
+      message: state.providerError,
+    });
+    emit({
+      type: "terminal",
+      status: "failed",
+      exitCode: outcome.report.exitCode,
+      ...(state.sessionId ? { sessionId: state.sessionId } : {}),
+    });
+    await state.delivery;
+    throw new ExecutionPromptError("PROMPT_EXECUTION_FAILED", state.providerError);
+  }
+
   if (outcome.error) {
     emit({
       type: "terminal",
@@ -339,10 +431,44 @@ export const executeClaudePrompt = async (options: {
   }
 
   const finalText = state.resultText ?? state.assistantText;
+  const parsedJson = output.valueType === "json" ? parsePromptJson(finalText) : undefined;
+  const gateOutcome = evaluateOperationExpectation({
+    outputValueType: output.valueType === "json" ? "json" : "text",
+    rawText: finalText,
+    parsedJson,
+  });
+  if (gateOutcome.isErr()) {
+    if (context.node.failurePolicy === "required") {
+      emit({
+        type: "diagnostic",
+        level: "error",
+        code: gateOutcome.error.code,
+        message: gateOutcome.error.message,
+      });
+      emit({
+        type: "terminal",
+        status: "failed",
+        exitCode: outcome.report.exitCode,
+        ...(state.sessionId ? { sessionId: state.sessionId } : {}),
+      });
+      await state.delivery;
+      throw new ExecutionPromptError(
+        gateOutcome.error.code,
+        gateOutcome.error.message,
+        gateOutcome.error.stage,
+      );
+    }
+    emit({
+      type: "diagnostic",
+      level: "warning",
+      code: gateOutcome.error.code,
+      message: `${gateOutcome.error.message}（已配置宽松模式，继续推进后续步骤）`,
+    });
+  }
   const parsedValues = ExecutionPortValuesSchema.safeParse({
     [output.id]: [
       output.valueType === "json"
-        ? { kind: "json", value: parsePromptJson(finalText) }
+        ? { kind: "json", value: parsedJson }
         : { kind: "text", value: finalText },
     ],
   });

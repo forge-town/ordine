@@ -45,10 +45,9 @@ describe("legacy execution handlers", () => {
     ["POST", "/legacy/operations/op-1/run"],
     ["POST", "/legacy/pipelines/pipeline-1/run"],
     ["POST", "/legacy/routines/routine-1/run-now"],
-  ])("disables %s %s without middleware or body parsing", async (method, path) => {
+  ])("removes legacy %s %s without middleware or body parsing", async (method, path) => {
     const response = await app.request(path, { method, body: "invalid-json" });
-    expect(response.status).toBe(410);
-    expect(await response.json()).toMatchObject({ code: "NOT_SUPPORTED" });
+    expect(response.status).toBe(404);
     for (const call of Object.values(mocks)) expect(call).not.toHaveBeenCalled();
   });
 

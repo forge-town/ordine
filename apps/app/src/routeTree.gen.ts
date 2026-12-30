@@ -14,8 +14,10 @@ import { Route as LoginRouteImport } from "./routes/login";
 import { Route as CanvasRouteImport } from "./routes/canvas";
 import { Route as LayoutRouteImport } from "./routes/_layout";
 import { Route as LayoutIndexRouteImport } from "./routes/_layout/index";
+import { Route as ApiRemoteWorkspacesRouteImport } from "./routes/api/remote-workspaces";
 import { Route as ApiPipelineAgentSessionsRouteImport } from "./routes/api/pipeline-agent-sessions";
 import { Route as ApiLocalSessionRouteImport } from "./routes/api/local-session";
+import { Route as ApiApiKeysRouteImport } from "./routes/api/api-keys";
 import { Route as ApiAgentThreadsRouteImport } from "./routes/api/agent-threads";
 import { Route as LayoutUsageRouteImport } from "./routes/_layout/usage";
 import { Route as LayoutSkillsRouteImport } from "./routes/_layout/skills";
@@ -28,17 +30,19 @@ import { Route as LayoutDistillationsRouteImport } from "./routes/_layout/distil
 import { Route as LayoutDistillationStudioRouteImport } from "./routes/_layout/distillation-studio";
 import { Route as LayoutConnectorsRouteImport } from "./routes/_layout/connectors";
 import { Route as LayoutComponentsRouteImport } from "./routes/_layout/components";
-import { Route as LayoutAssistantRouteImport } from "./routes/_layout/assistant";
 import { Route as LayoutRuntimesIndexRouteImport } from "./routes/_layout/runtimes.index";
 import { Route as LayoutPipelinesIndexRouteImport } from "./routes/_layout/pipelines.index";
 import { Route as LayoutDistillationsIndexRouteImport } from "./routes/_layout/distillations.index";
 import { Route as LayoutAgentsIndexRouteImport } from "./routes/_layout/agents.index";
-import { Route as ApiV2SplatRouteImport } from "./routes/api/v2.$";
+import { Route as ApiUsageSplatRouteImport } from "./routes/api/usage.$";
 import { Route as ApiTrpcSplatRouteImport } from "./routes/api/trpc.$";
+import { Route as ApiRemoteWorkspacesSplatRouteImport } from "./routes/api/remote-workspaces.$";
 import { Route as ApiPipelinesSplatRouteImport } from "./routes/api/pipelines.$";
 import { Route as ApiPipelineAgentSessionsSplatRouteImport } from "./routes/api/pipeline-agent-sessions.$";
 import { Route as ApiOperationsSplatRouteImport } from "./routes/api/operations.$";
+import { Route as ApiExecutionSplatRouteImport } from "./routes/api/execution.$";
 import { Route as ApiAuthSplatRouteImport } from "./routes/api/auth.$";
+import { Route as ApiApiKeysSplatRouteImport } from "./routes/api/api-keys.$";
 import { Route as ApiAgentThreadsSplatRouteImport } from "./routes/api/agent-threads.$";
 import { Route as ApiAgentRuntimesSplatRouteImport } from "./routes/api/agent-runtimes.$";
 import { Route as ApiAgentRunsSplatRouteImport } from "./routes/api/agent-runs.$";
@@ -82,6 +86,11 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: "/",
   getParentRoute: () => LayoutRoute,
 } as any);
+const ApiRemoteWorkspacesRoute = ApiRemoteWorkspacesRouteImport.update({
+  id: "/api/remote-workspaces",
+  path: "/api/remote-workspaces",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const ApiPipelineAgentSessionsRoute = ApiPipelineAgentSessionsRouteImport.update({
   id: "/api/pipeline-agent-sessions",
   path: "/api/pipeline-agent-sessions",
@@ -90,6 +99,11 @@ const ApiPipelineAgentSessionsRoute = ApiPipelineAgentSessionsRouteImport.update
 const ApiLocalSessionRoute = ApiLocalSessionRouteImport.update({
   id: "/api/local-session",
   path: "/api/local-session",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiApiKeysRoute = ApiApiKeysRouteImport.update({
+  id: "/api/api-keys",
+  path: "/api/api-keys",
   getParentRoute: () => rootRouteImport,
 } as any);
 const ApiAgentThreadsRoute = ApiAgentThreadsRouteImport.update({
@@ -152,11 +166,6 @@ const LayoutComponentsRoute = LayoutComponentsRouteImport.update({
   path: "/components",
   getParentRoute: () => LayoutRoute,
 } as any);
-const LayoutAssistantRoute = LayoutAssistantRouteImport.update({
-  id: "/assistant",
-  path: "/assistant",
-  getParentRoute: () => LayoutRoute,
-} as any);
 const LayoutRuntimesIndexRoute = LayoutRuntimesIndexRouteImport.update({
   id: "/",
   path: "/",
@@ -177,15 +186,20 @@ const LayoutAgentsIndexRoute = LayoutAgentsIndexRouteImport.update({
   path: "/agents/",
   getParentRoute: () => LayoutRoute,
 } as any);
-const ApiV2SplatRoute = ApiV2SplatRouteImport.update({
-  id: "/api/v2/$",
-  path: "/api/v2/$",
+const ApiUsageSplatRoute = ApiUsageSplatRouteImport.update({
+  id: "/api/usage/$",
+  path: "/api/usage/$",
   getParentRoute: () => rootRouteImport,
 } as any);
 const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
   id: "/api/trpc/$",
   path: "/api/trpc/$",
   getParentRoute: () => rootRouteImport,
+} as any);
+const ApiRemoteWorkspacesSplatRoute = ApiRemoteWorkspacesSplatRouteImport.update({
+  id: "/$",
+  path: "/$",
+  getParentRoute: () => ApiRemoteWorkspacesRoute,
 } as any);
 const ApiPipelinesSplatRoute = ApiPipelinesSplatRouteImport.update({
   id: "/api/pipelines/$",
@@ -202,10 +216,20 @@ const ApiOperationsSplatRoute = ApiOperationsSplatRouteImport.update({
   path: "/api/operations/$",
   getParentRoute: () => rootRouteImport,
 } as any);
+const ApiExecutionSplatRoute = ApiExecutionSplatRouteImport.update({
+  id: "/api/execution/$",
+  path: "/api/execution/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: "/api/auth/$",
   path: "/api/auth/$",
   getParentRoute: () => rootRouteImport,
+} as any);
+const ApiApiKeysSplatRoute = ApiApiKeysSplatRouteImport.update({
+  id: "/$",
+  path: "/$",
+  getParentRoute: () => ApiApiKeysRoute,
 } as any);
 const ApiAgentThreadsSplatRoute = ApiAgentThreadsSplatRouteImport.update({
   id: "/$",
@@ -306,7 +330,6 @@ export interface FileRoutesByFullPath {
   "/canvas": typeof CanvasRoute;
   "/login": typeof LoginRoute;
   "/sign-up": typeof SignUpRoute;
-  "/assistant": typeof LayoutAssistantRoute;
   "/components": typeof LayoutComponentsRoute;
   "/connectors": typeof LayoutConnectorsRoute;
   "/distillation-studio": typeof LayoutDistillationStudioRoute;
@@ -319,8 +342,10 @@ export interface FileRoutesByFullPath {
   "/skills": typeof LayoutSkillsRoute;
   "/usage": typeof LayoutUsageRoute;
   "/api/agent-threads": typeof ApiAgentThreadsRouteWithChildren;
+  "/api/api-keys": typeof ApiApiKeysRouteWithChildren;
   "/api/local-session": typeof ApiLocalSessionRoute;
   "/api/pipeline-agent-sessions": typeof ApiPipelineAgentSessionsRouteWithChildren;
+  "/api/remote-workspaces": typeof ApiRemoteWorkspacesRouteWithChildren;
   "/distillations/$distillationId": typeof LayoutDistillationsDistillationIdRoute;
   "/distillations/new": typeof LayoutDistillationsNewRoute;
   "/pipelines/$pipelineId": typeof LayoutPipelinesPipelineIdRoute;
@@ -328,12 +353,15 @@ export interface FileRoutesByFullPath {
   "/api/agent-runs/$": typeof ApiAgentRunsSplatRoute;
   "/api/agent-runtimes/$": typeof ApiAgentRuntimesSplatRoute;
   "/api/agent-threads/$": typeof ApiAgentThreadsSplatRoute;
+  "/api/api-keys/$": typeof ApiApiKeysSplatRoute;
   "/api/auth/$": typeof ApiAuthSplatRoute;
+  "/api/execution/$": typeof ApiExecutionSplatRoute;
   "/api/operations/$": typeof ApiOperationsSplatRoute;
   "/api/pipeline-agent-sessions/$": typeof ApiPipelineAgentSessionsSplatRoute;
   "/api/pipelines/$": typeof ApiPipelinesSplatRoute;
+  "/api/remote-workspaces/$": typeof ApiRemoteWorkspacesSplatRoute;
   "/api/trpc/$": typeof ApiTrpcSplatRoute;
-  "/api/v2/$": typeof ApiV2SplatRoute;
+  "/api/usage/$": typeof ApiUsageSplatRoute;
   "/agents/": typeof LayoutAgentsIndexRoute;
   "/distillations/": typeof LayoutDistillationsIndexRoute;
   "/pipelines/": typeof LayoutPipelinesIndexRoute;
@@ -354,7 +382,6 @@ export interface FileRoutesByTo {
   "/canvas": typeof CanvasRoute;
   "/login": typeof LoginRoute;
   "/sign-up": typeof SignUpRoute;
-  "/assistant": typeof LayoutAssistantRoute;
   "/components": typeof LayoutComponentsRoute;
   "/connectors": typeof LayoutConnectorsRoute;
   "/distillation-studio": typeof LayoutDistillationStudioRoute;
@@ -364,8 +391,10 @@ export interface FileRoutesByTo {
   "/skills": typeof LayoutSkillsRoute;
   "/usage": typeof LayoutUsageRoute;
   "/api/agent-threads": typeof ApiAgentThreadsRouteWithChildren;
+  "/api/api-keys": typeof ApiApiKeysRouteWithChildren;
   "/api/local-session": typeof ApiLocalSessionRoute;
   "/api/pipeline-agent-sessions": typeof ApiPipelineAgentSessionsRouteWithChildren;
+  "/api/remote-workspaces": typeof ApiRemoteWorkspacesRouteWithChildren;
   "/": typeof LayoutIndexRoute;
   "/distillations/$distillationId": typeof LayoutDistillationsDistillationIdRoute;
   "/distillations/new": typeof LayoutDistillationsNewRoute;
@@ -373,12 +402,15 @@ export interface FileRoutesByTo {
   "/api/agent-runs/$": typeof ApiAgentRunsSplatRoute;
   "/api/agent-runtimes/$": typeof ApiAgentRuntimesSplatRoute;
   "/api/agent-threads/$": typeof ApiAgentThreadsSplatRoute;
+  "/api/api-keys/$": typeof ApiApiKeysSplatRoute;
   "/api/auth/$": typeof ApiAuthSplatRoute;
+  "/api/execution/$": typeof ApiExecutionSplatRoute;
   "/api/operations/$": typeof ApiOperationsSplatRoute;
   "/api/pipeline-agent-sessions/$": typeof ApiPipelineAgentSessionsSplatRoute;
   "/api/pipelines/$": typeof ApiPipelinesSplatRoute;
+  "/api/remote-workspaces/$": typeof ApiRemoteWorkspacesSplatRoute;
   "/api/trpc/$": typeof ApiTrpcSplatRoute;
-  "/api/v2/$": typeof ApiV2SplatRoute;
+  "/api/usage/$": typeof ApiUsageSplatRoute;
   "/agents": typeof LayoutAgentsIndexRoute;
   "/distillations": typeof LayoutDistillationsIndexRoute;
   "/pipelines": typeof LayoutPipelinesIndexRoute;
@@ -401,7 +433,6 @@ export interface FileRoutesById {
   "/canvas": typeof CanvasRoute;
   "/login": typeof LoginRoute;
   "/sign-up": typeof SignUpRoute;
-  "/_layout/assistant": typeof LayoutAssistantRoute;
   "/_layout/components": typeof LayoutComponentsRoute;
   "/_layout/connectors": typeof LayoutConnectorsRoute;
   "/_layout/distillation-studio": typeof LayoutDistillationStudioRoute;
@@ -414,8 +445,10 @@ export interface FileRoutesById {
   "/_layout/skills": typeof LayoutSkillsRoute;
   "/_layout/usage": typeof LayoutUsageRoute;
   "/api/agent-threads": typeof ApiAgentThreadsRouteWithChildren;
+  "/api/api-keys": typeof ApiApiKeysRouteWithChildren;
   "/api/local-session": typeof ApiLocalSessionRoute;
   "/api/pipeline-agent-sessions": typeof ApiPipelineAgentSessionsRouteWithChildren;
+  "/api/remote-workspaces": typeof ApiRemoteWorkspacesRouteWithChildren;
   "/_layout/": typeof LayoutIndexRoute;
   "/_layout/distillations/$distillationId": typeof LayoutDistillationsDistillationIdRoute;
   "/_layout/distillations/new": typeof LayoutDistillationsNewRoute;
@@ -424,12 +457,15 @@ export interface FileRoutesById {
   "/api/agent-runs/$": typeof ApiAgentRunsSplatRoute;
   "/api/agent-runtimes/$": typeof ApiAgentRuntimesSplatRoute;
   "/api/agent-threads/$": typeof ApiAgentThreadsSplatRoute;
+  "/api/api-keys/$": typeof ApiApiKeysSplatRoute;
   "/api/auth/$": typeof ApiAuthSplatRoute;
+  "/api/execution/$": typeof ApiExecutionSplatRoute;
   "/api/operations/$": typeof ApiOperationsSplatRoute;
   "/api/pipeline-agent-sessions/$": typeof ApiPipelineAgentSessionsSplatRoute;
   "/api/pipelines/$": typeof ApiPipelinesSplatRoute;
+  "/api/remote-workspaces/$": typeof ApiRemoteWorkspacesSplatRoute;
   "/api/trpc/$": typeof ApiTrpcSplatRoute;
-  "/api/v2/$": typeof ApiV2SplatRoute;
+  "/api/usage/$": typeof ApiUsageSplatRoute;
   "/_layout/agents/": typeof LayoutAgentsIndexRoute;
   "/_layout/distillations/": typeof LayoutDistillationsIndexRoute;
   "/_layout/pipelines/": typeof LayoutPipelinesIndexRoute;
@@ -453,7 +489,6 @@ export interface FileRouteTypes {
     | "/canvas"
     | "/login"
     | "/sign-up"
-    | "/assistant"
     | "/components"
     | "/connectors"
     | "/distillation-studio"
@@ -466,8 +501,10 @@ export interface FileRouteTypes {
     | "/skills"
     | "/usage"
     | "/api/agent-threads"
+    | "/api/api-keys"
     | "/api/local-session"
     | "/api/pipeline-agent-sessions"
+    | "/api/remote-workspaces"
     | "/distillations/$distillationId"
     | "/distillations/new"
     | "/pipelines/$pipelineId"
@@ -475,12 +512,15 @@ export interface FileRouteTypes {
     | "/api/agent-runs/$"
     | "/api/agent-runtimes/$"
     | "/api/agent-threads/$"
+    | "/api/api-keys/$"
     | "/api/auth/$"
+    | "/api/execution/$"
     | "/api/operations/$"
     | "/api/pipeline-agent-sessions/$"
     | "/api/pipelines/$"
+    | "/api/remote-workspaces/$"
     | "/api/trpc/$"
-    | "/api/v2/$"
+    | "/api/usage/$"
     | "/agents/"
     | "/distillations/"
     | "/pipelines/"
@@ -501,7 +541,6 @@ export interface FileRouteTypes {
     | "/canvas"
     | "/login"
     | "/sign-up"
-    | "/assistant"
     | "/components"
     | "/connectors"
     | "/distillation-studio"
@@ -511,8 +550,10 @@ export interface FileRouteTypes {
     | "/skills"
     | "/usage"
     | "/api/agent-threads"
+    | "/api/api-keys"
     | "/api/local-session"
     | "/api/pipeline-agent-sessions"
+    | "/api/remote-workspaces"
     | "/"
     | "/distillations/$distillationId"
     | "/distillations/new"
@@ -520,12 +561,15 @@ export interface FileRouteTypes {
     | "/api/agent-runs/$"
     | "/api/agent-runtimes/$"
     | "/api/agent-threads/$"
+    | "/api/api-keys/$"
     | "/api/auth/$"
+    | "/api/execution/$"
     | "/api/operations/$"
     | "/api/pipeline-agent-sessions/$"
     | "/api/pipelines/$"
+    | "/api/remote-workspaces/$"
     | "/api/trpc/$"
-    | "/api/v2/$"
+    | "/api/usage/$"
     | "/agents"
     | "/distillations"
     | "/pipelines"
@@ -547,7 +591,6 @@ export interface FileRouteTypes {
     | "/canvas"
     | "/login"
     | "/sign-up"
-    | "/_layout/assistant"
     | "/_layout/components"
     | "/_layout/connectors"
     | "/_layout/distillation-studio"
@@ -560,8 +603,10 @@ export interface FileRouteTypes {
     | "/_layout/skills"
     | "/_layout/usage"
     | "/api/agent-threads"
+    | "/api/api-keys"
     | "/api/local-session"
     | "/api/pipeline-agent-sessions"
+    | "/api/remote-workspaces"
     | "/_layout/"
     | "/_layout/distillations/$distillationId"
     | "/_layout/distillations/new"
@@ -570,12 +615,15 @@ export interface FileRouteTypes {
     | "/api/agent-runs/$"
     | "/api/agent-runtimes/$"
     | "/api/agent-threads/$"
+    | "/api/api-keys/$"
     | "/api/auth/$"
+    | "/api/execution/$"
     | "/api/operations/$"
     | "/api/pipeline-agent-sessions/$"
     | "/api/pipelines/$"
+    | "/api/remote-workspaces/$"
     | "/api/trpc/$"
-    | "/api/v2/$"
+    | "/api/usage/$"
     | "/_layout/agents/"
     | "/_layout/distillations/"
     | "/_layout/pipelines/"
@@ -599,15 +647,18 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute;
   SignUpRoute: typeof SignUpRoute;
   ApiAgentThreadsRoute: typeof ApiAgentThreadsRouteWithChildren;
+  ApiApiKeysRoute: typeof ApiApiKeysRouteWithChildren;
   ApiLocalSessionRoute: typeof ApiLocalSessionRoute;
   ApiPipelineAgentSessionsRoute: typeof ApiPipelineAgentSessionsRouteWithChildren;
+  ApiRemoteWorkspacesRoute: typeof ApiRemoteWorkspacesRouteWithChildren;
   ApiAgentRunsSplatRoute: typeof ApiAgentRunsSplatRoute;
   ApiAgentRuntimesSplatRoute: typeof ApiAgentRuntimesSplatRoute;
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute;
+  ApiExecutionSplatRoute: typeof ApiExecutionSplatRoute;
   ApiOperationsSplatRoute: typeof ApiOperationsSplatRoute;
   ApiPipelinesSplatRoute: typeof ApiPipelinesSplatRoute;
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute;
-  ApiV2SplatRoute: typeof ApiV2SplatRoute;
+  ApiUsageSplatRoute: typeof ApiUsageSplatRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -647,6 +698,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutIndexRouteImport;
       parentRoute: typeof LayoutRoute;
     };
+    "/api/remote-workspaces": {
+      id: "/api/remote-workspaces";
+      path: "/api/remote-workspaces";
+      fullPath: "/api/remote-workspaces";
+      preLoaderRoute: typeof ApiRemoteWorkspacesRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/api/pipeline-agent-sessions": {
       id: "/api/pipeline-agent-sessions";
       path: "/api/pipeline-agent-sessions";
@@ -659,6 +717,13 @@ declare module "@tanstack/react-router" {
       path: "/api/local-session";
       fullPath: "/api/local-session";
       preLoaderRoute: typeof ApiLocalSessionRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/api-keys": {
+      id: "/api/api-keys";
+      path: "/api/api-keys";
+      fullPath: "/api/api-keys";
+      preLoaderRoute: typeof ApiApiKeysRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/api/agent-threads": {
@@ -745,13 +810,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutComponentsRouteImport;
       parentRoute: typeof LayoutRoute;
     };
-    "/_layout/assistant": {
-      id: "/_layout/assistant";
-      path: "/assistant";
-      fullPath: "/assistant";
-      preLoaderRoute: typeof LayoutAssistantRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
     "/_layout/runtimes/": {
       id: "/_layout/runtimes/";
       path: "/";
@@ -780,11 +838,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutAgentsIndexRouteImport;
       parentRoute: typeof LayoutRoute;
     };
-    "/api/v2/$": {
-      id: "/api/v2/$";
-      path: "/api/v2/$";
-      fullPath: "/api/v2/$";
-      preLoaderRoute: typeof ApiV2SplatRouteImport;
+    "/api/usage/$": {
+      id: "/api/usage/$";
+      path: "/api/usage/$";
+      fullPath: "/api/usage/$";
+      preLoaderRoute: typeof ApiUsageSplatRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/api/trpc/$": {
@@ -793,6 +851,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/api/trpc/$";
       preLoaderRoute: typeof ApiTrpcSplatRouteImport;
       parentRoute: typeof rootRouteImport;
+    };
+    "/api/remote-workspaces/$": {
+      id: "/api/remote-workspaces/$";
+      path: "/$";
+      fullPath: "/api/remote-workspaces/$";
+      preLoaderRoute: typeof ApiRemoteWorkspacesSplatRouteImport;
+      parentRoute: typeof ApiRemoteWorkspacesRoute;
     };
     "/api/pipelines/$": {
       id: "/api/pipelines/$";
@@ -815,12 +880,26 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ApiOperationsSplatRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/api/execution/$": {
+      id: "/api/execution/$";
+      path: "/api/execution/$";
+      fullPath: "/api/execution/$";
+      preLoaderRoute: typeof ApiExecutionSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/api/auth/$": {
       id: "/api/auth/$";
       path: "/api/auth/$";
       fullPath: "/api/auth/$";
       preLoaderRoute: typeof ApiAuthSplatRouteImport;
       parentRoute: typeof rootRouteImport;
+    };
+    "/api/api-keys/$": {
+      id: "/api/api-keys/$";
+      path: "/$";
+      fullPath: "/api/api-keys/$";
+      preLoaderRoute: typeof ApiApiKeysSplatRouteImport;
+      parentRoute: typeof ApiApiKeysRoute;
     };
     "/api/agent-threads/$": {
       id: "/api/agent-threads/$";
@@ -1026,7 +1105,6 @@ const LayoutRuntimesRouteWithChildren = LayoutRuntimesRoute._addFileChildren(
 );
 
 interface LayoutRouteChildren {
-  LayoutAssistantRoute: typeof LayoutAssistantRoute;
   LayoutComponentsRoute: typeof LayoutComponentsRoute;
   LayoutConnectorsRoute: typeof LayoutConnectorsRoute;
   LayoutDistillationStudioRoute: typeof LayoutDistillationStudioRoute;
@@ -1044,7 +1122,6 @@ interface LayoutRouteChildren {
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
-  LayoutAssistantRoute: LayoutAssistantRoute,
   LayoutComponentsRoute: LayoutComponentsRoute,
   LayoutConnectorsRoute: LayoutConnectorsRoute,
   LayoutDistillationStudioRoute: LayoutDistillationStudioRoute,
@@ -1075,6 +1152,16 @@ const ApiAgentThreadsRouteWithChildren = ApiAgentThreadsRoute._addFileChildren(
   ApiAgentThreadsRouteChildren,
 );
 
+interface ApiApiKeysRouteChildren {
+  ApiApiKeysSplatRoute: typeof ApiApiKeysSplatRoute;
+}
+
+const ApiApiKeysRouteChildren: ApiApiKeysRouteChildren = {
+  ApiApiKeysSplatRoute: ApiApiKeysSplatRoute,
+};
+
+const ApiApiKeysRouteWithChildren = ApiApiKeysRoute._addFileChildren(ApiApiKeysRouteChildren);
+
 interface ApiPipelineAgentSessionsRouteChildren {
   ApiPipelineAgentSessionsSplatRoute: typeof ApiPipelineAgentSessionsSplatRoute;
 }
@@ -1087,21 +1174,36 @@ const ApiPipelineAgentSessionsRouteWithChildren = ApiPipelineAgentSessionsRoute.
   ApiPipelineAgentSessionsRouteChildren,
 );
 
+interface ApiRemoteWorkspacesRouteChildren {
+  ApiRemoteWorkspacesSplatRoute: typeof ApiRemoteWorkspacesSplatRoute;
+}
+
+const ApiRemoteWorkspacesRouteChildren: ApiRemoteWorkspacesRouteChildren = {
+  ApiRemoteWorkspacesSplatRoute: ApiRemoteWorkspacesSplatRoute,
+};
+
+const ApiRemoteWorkspacesRouteWithChildren = ApiRemoteWorkspacesRoute._addFileChildren(
+  ApiRemoteWorkspacesRouteChildren,
+);
+
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   CanvasRoute: CanvasRoute,
   LoginRoute: LoginRoute,
   SignUpRoute: SignUpRoute,
   ApiAgentThreadsRoute: ApiAgentThreadsRouteWithChildren,
+  ApiApiKeysRoute: ApiApiKeysRouteWithChildren,
   ApiLocalSessionRoute: ApiLocalSessionRoute,
   ApiPipelineAgentSessionsRoute: ApiPipelineAgentSessionsRouteWithChildren,
+  ApiRemoteWorkspacesRoute: ApiRemoteWorkspacesRouteWithChildren,
   ApiAgentRunsSplatRoute: ApiAgentRunsSplatRoute,
   ApiAgentRuntimesSplatRoute: ApiAgentRuntimesSplatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiExecutionSplatRoute: ApiExecutionSplatRoute,
   ApiOperationsSplatRoute: ApiOperationsSplatRoute,
   ApiPipelinesSplatRoute: ApiPipelinesSplatRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,
-  ApiV2SplatRoute: ApiV2SplatRoute,
+  ApiUsageSplatRoute: ApiUsageSplatRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

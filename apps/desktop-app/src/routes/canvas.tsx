@@ -1,5 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Suspense, lazy } from "react";
+import { PageLoadingState } from "@repo/views/PageLoadingState";
 
 // Canvas is heavy (@xyflow/react); lazy-load it so it stays out of the initial bundle.
 const CanvasPage = lazy(() =>
@@ -8,24 +9,14 @@ const CanvasPage = lazy(() =>
 
 const RouteComponent = () => {
   const { id, mode } = Route.useSearch();
-  const navigate = useNavigate();
-  const handleGeneratedPipeline = (pipelineId: string) =>
-    navigate({ to: "/canvas", search: { id: pipelineId } });
 
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center">
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoadingState className="h-full" variant="canvas" />}>
       <CanvasPage
         embedded
         id={id}
         initialViewMode={mode === "app" ? "app" : "canvas"}
         showCanvasMiniSidebar={false}
-        onGeneratedPipeline={handleGeneratedPipeline}
       />
     </Suspense>
   );

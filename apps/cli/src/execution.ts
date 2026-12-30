@@ -99,7 +99,7 @@ const receiptOutput = (value: unknown) => {
   return receipt.state === "awaiting_approval"
     ? {
         ...receipt,
-        nextStep: `Ask the user to approve this request in the ORDINE App, then query ordine.v2.run_requests.get with requestId=${receipt.requestId}. After acceptance query the returned jobId. The agent must not approve its own request.`,
+        nextStep: `Ask the user to approve this request in the ORDINE App, then query ordine.run_requests.get with requestId=${receipt.requestId}. After acceptance query the returned jobId. The agent must not approve its own request.`,
       }
     : receipt;
 };
@@ -107,16 +107,16 @@ const receiptOutput = (value: unknown) => {
 export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
   read(
     "readiness",
-    "Read execution v2 readiness, database and capabilities.",
+    "Read execution readiness, database and capabilities.",
     empty,
-    () => "/api/v2/readiness",
+    () => "/api/execution/readiness",
     ExecutionReadinessSchema,
   ),
   read(
     "operations.list",
-    "List immutable v2 operation revisions.",
+    "List immutable operation revisions.",
     empty,
-    () => "/api/v2/operations",
+    () => "/api/execution/operations",
     z.array(OperationRevisionSchema),
   ),
   action(
@@ -126,21 +126,21 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     SaveOperationRevisionSchema,
     async (input, client) =>
       OperationRevisionSchema.parse(
-        unwrap(await client.put(`/api/v2/operations/${segment(input.operation.id)}`, input)),
+        unwrap(await client.put(`/api/execution/operations/${segment(input.operation.id)}`, input)),
       ),
   ),
   read(
     "pipelines.list",
     "List v2 pipeline definitions.",
     empty,
-    () => "/api/v2/pipelines",
+    () => "/api/execution/pipelines",
     z.array(PipelineDefinitionSchema),
   ),
   read(
     "pipelines.get",
     "Read a v2 pipeline definition and revision.",
     id,
-    (input) => `/api/v2/pipelines/${segment(input.id)}`,
+    (input) => `/api/execution/pipelines/${segment(input.id)}`,
     PipelineDefinitionSchema,
   ),
   action(
@@ -150,7 +150,7 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     SavePipelineDefinitionSchema,
     async (input, client) =>
       PipelineDefinitionSchema.parse(
-        unwrap(await client.put(`/api/v2/pipelines/${segment(input.pipelineId)}`, input)),
+        unwrap(await client.put(`/api/execution/pipelines/${segment(input.pipelineId)}`, input)),
       ),
   ),
   action(
@@ -159,7 +159,7 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     "execute",
     RunRequestInputSchema,
     async (input, client) => {
-      const result = await client.post("/api/v2/run-requests", input);
+      const result = await client.post("/api/execution/run-requests", input);
       if (!result.ok)
         throw new Error(
           `${result.code}: ${result.message}. Recover by querying requestId=${input.requestId}; do not generate another requestId or restart.`,
@@ -174,20 +174,22 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     "read",
     requestId,
     async (input, client) =>
-      receiptOutput(unwrap(await client.get(`/api/v2/run-requests/${segment(input.requestId)}`))),
+      receiptOutput(
+        unwrap(await client.get(`/api/execution/run-requests/${segment(input.requestId)}`)),
+      ),
   ),
   read(
     "jobs.list",
     "List v2 jobs; a job ID or state alone does not prove delivery.",
     empty,
-    () => "/api/v2/jobs",
+    () => "/api/execution/jobs",
     z.array(ExecutionJobSchema),
   ),
   read(
     "jobs.get",
     "Read a v2 job, including its persisted execution state.",
     jobId,
-    (input) => `/api/v2/jobs/${segment(input.jobId)}`,
+    (input) => `/api/execution/jobs/${segment(input.jobId)}`,
     ExecutionJobSchema,
   ),
   read(
@@ -199,21 +201,21 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
       limit: z.number().int().min(1).max(1000).default(100),
     }),
     (input) =>
-      `/api/v2/jobs/${segment(input.jobId)}/events?afterSequence=${input.afterSequence}&limit=${input.limit}`,
+      `/api/execution/jobs/${segment(input.jobId)}/events?afterSequence=${input.afterSequence}&limit=${input.limit}`,
     z.array(ExecutionEventSchema),
   ),
   read(
     "jobs.result",
     "Read typed outputs, published artifacts and warnings; verify delivery independently of job status.",
     jobId,
-    (input) => `/api/v2/jobs/${segment(input.jobId)}/result`,
+    (input) => `/api/execution/jobs/${segment(input.jobId)}/result`,
     ExecutionJobResultSchema,
   ),
   read(
     "jobs.artifacts",
     "List published artifact metadata for a job.",
     jobId,
-    (input) => `/api/v2/jobs/${segment(input.jobId)}/artifacts`,
+    (input) => `/api/execution/jobs/${segment(input.jobId)}/artifacts`,
     z.array(ExecutionArtifactSchema),
   ),
   action(
@@ -224,7 +226,7 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     async (input, client) =>
       ExecutionJobSchema.parse(
         unwrap(
-          await client.post(`/api/v2/jobs/${segment(input.jobId)}/control`, {
+          await client.post(`/api/execution/jobs/${segment(input.jobId)}/control`, {
             action: input.action,
           }),
         ),
@@ -239,7 +241,7 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
       ExecutionJobSchema.parse(
         unwrap(
           await client.post(
-            `/api/v2/jobs/${segment(input.jobId)}/checkpoints/${segment(input.nodeId)}/ack`,
+            `/api/execution/jobs/${segment(input.jobId)}/checkpoints/${segment(input.nodeId)}/ack`,
             {},
           ),
         ),
@@ -249,7 +251,7 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     "artifacts.get",
     "Read artifact or imported input asset metadata, provenance and SHA-256.",
     id,
-    (input) => `/api/v2/artifacts/${segment(input.id)}`,
+    (input) => `/api/execution/artifacts/${segment(input.id)}`,
     z.union([ExecutionArtifactSchema, ExecutionInputAssetSchema]),
   ),
   action(
@@ -260,7 +262,7 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     async (input, client) => {
       const bytes = unwrap(
         await client.getBytes(
-          `/api/v2/artifacts/${segment(input.id)}/content?offset=${input.offset}&length=${input.length}`,
+          `/api/execution/artifacts/${segment(input.id)}/content?offset=${input.offset}&length=${input.length}`,
         ),
       );
       if (bytes.byteLength > input.length)
@@ -280,7 +282,9 @@ export const EXECUTION_ACTIONS: readonly ExecutionAction[] = [
     "write",
     ImportInputAssetSchema,
     async (input, client) =>
-      ExecutionInputAssetSchema.parse(unwrap(await client.post("/api/v2/input-assets", input))),
+      ExecutionInputAssetSchema.parse(
+        unwrap(await client.post("/api/execution/input-assets", input)),
+      ),
   ),
 ];
 

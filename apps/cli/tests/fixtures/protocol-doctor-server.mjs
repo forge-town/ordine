@@ -37,12 +37,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => ({
       text:
         process.env.ORDINE_DOCTOR_FIXTURE_CALL_ERROR ??
         process.env.ORDINE_DOCTOR_FIXTURE_CALL_BODY ??
-        (request.params.name === "ordine.v2.jobs.list" ? "[]" : "bad"),
+        (request.params.name === "ordine.jobs.list" ? "[]" : "bad"),
     },
   ],
   isError:
     Boolean(process.env.ORDINE_DOCTOR_FIXTURE_CALL_ERROR) ||
-    request.params.name !== "ordine.v2.jobs.list",
+    request.params.name !== "ordine.jobs.list",
 }));
 server.setRequestHandler(ListResourcesRequestSchema, async () => ({
   resources: [

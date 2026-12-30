@@ -7,6 +7,7 @@ import type {
   ExecutionScope,
   OperationRevision,
   PipelineDefinition,
+  PreparedRun,
   ExecutionError,
   ExecutionPortValues,
 } from "@repo/schemas";
@@ -72,6 +73,7 @@ export type PreparationDependencies = {
   scriptExecutables: Partial<Record<"javascript" | "python" | "bash", string>>;
   fingerprintExecutable?: typeof fingerprintExecutable;
   approvalTtlMs?: number;
+  checkGrant?: (run: PreparedRun) => string | false | undefined;
   isAccepting?: () => boolean;
   inspectCodexCredentialRef?: typeof inspectCodexCredentialRef;
 };

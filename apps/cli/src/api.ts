@@ -1,5 +1,5 @@
 import { Result, ResultAsync } from "neverthrow";
-import { ExecutionErrorSchema, ORDINE_EXECUTION_API_VERSION } from "@repo/schemas";
+import { ExecutionErrorSchema } from "@repo/schemas";
 import { apiFailure, redactApiMessage, resolveApiAuthentication, type ApiFailure } from "./auth";
 
 type ApiResult<T> = { ok: true; data: T } | ApiFailure;
@@ -23,15 +23,13 @@ export const createApiClient = ({
         "API request path must be relative to the configured endpoint.",
       );
     const headers = auth.value.headers;
-    if (path.startsWith("/api/v2/"))
-      headers["X-Ordine-Api-Version"] = String(ORDINE_EXECUTION_API_VERSION);
     const serialized = Result.fromThrowable(
       () => (body === undefined ? undefined : JSON.stringify(body)),
       () => apiFailure("API_REQUEST_INVALID", "API request body cannot be serialized."),
     )();
     if (serialized.isErr()) return serialized.error;
     if (
-      path.startsWith("/api/v2/") &&
+      path.startsWith("/api/execution/") &&
       serialized.value !== undefined &&
       Buffer.byteLength(serialized.value, "utf8") > 12 * 1024 * 1024
     )
@@ -66,7 +64,7 @@ export const createApiClient = ({
         text.unwrapOr("") || response.statusText || "API request failed.",
         secrets,
       );
-      if (path.startsWith("/api/v2/")) {
+      if (path.startsWith("/api/execution/")) {
         const decoded = Result.fromThrowable(
           () => JSON.parse(text.unwrapOr("")) as { error?: unknown },
           () => null,

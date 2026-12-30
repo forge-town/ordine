@@ -5,7 +5,7 @@ import { OUTPUT_MODE_ENUM, type OutputMode, type LocalPathOutputNodeData } from 
 import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { useCanvasPageStore, selectNodeRunState, selectNodePortCounts } from "../_store";
-import { NodeCard, useNodeCardActions } from "../NodeCard";
+import { formatShortPath, NodeCard, useNodeCardActions } from "../NodeCard";
 import { FolderBrowserDialog } from "../../../components/FolderBrowserDialog/FolderBrowserDialog";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
@@ -45,6 +45,11 @@ export const OutputLocalPathNode = ({ id, data, selected }: OutputLocalPathNodeP
     leftConnectedPortCount,
     leftConnectedPortMask,
     leftPortCount,
+    rightActivePortCount,
+    rightActivePortMask,
+    rightConnectedPortCount,
+    rightConnectedPortMask,
+    rightPortCount,
   } = useStore(
     store,
     useShallow((s) => ({
@@ -102,10 +107,33 @@ export const OutputLocalPathNode = ({ id, data, selected }: OutputLocalPathNodeP
     else if (value === "local") store.getState().updateNodeData(id, { storage: undefined });
   };
 
+  const outputPrimaryLabel =
+    data.outputFileName?.trim() || formatShortPath(data.localPath) || t("executionUi.runArtifact");
+  const outputScopeBadge = managed
+    ? t("executionUi.runArtifact")
+    : formatShortPath(data.localPath, 1);
+
+  const summary = (
+    <div
+      className="flex items-center justify-between gap-1.5 rounded-lg bg-surface-2/75 px-2 py-1"
+      title={data.outputFileName || data.localPath || undefined}
+    >
+      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground">
+        {outputPrimaryLabel}
+      </span>
+      {outputScopeBadge && outputScopeBadge !== outputPrimaryLabel ? (
+        <span className="shrink-0 rounded bg-teal-500/12 px-1.5 py-0.5 text-[9.5px] font-medium leading-none text-teal-700 dark:text-teal-300">
+          {outputScopeBadge}
+        </span>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="group relative w-fit overflow-visible">
       <NodeCard
         leftHandle
+        rightHandle
         actions={nodeCardActions}
         bodyClassName="space-y-2"
         compact={nodeCardMode === "compact"}
@@ -124,9 +152,17 @@ export const OutputLocalPathNode = ({ id, data, selected }: OutputLocalPathNodeP
         leftConnectedPortMask={leftConnectedPortMask}
         leftHandleCount={leftPortCount}
         leftPortIds={["input"]}
+        rightActivePortCount={rightActivePortCount}
+        rightActivePortMask={rightActivePortMask}
+        rightConnectedPortCount={rightConnectedPortCount}
+        rightConnectedPortMask={rightConnectedPortMask}
+        rightHandleCount={rightPortCount}
+        rightPortIds={["file"]}
         runStatus={runStatus}
         selected={selected}
+        summary={summary}
         theme="teal"
+        variant="resource"
         onLabelChange={handleLabelChange}
       >
         <Select value={managed ? "artifact" : "local"} onValueChange={handleStorageChange}>

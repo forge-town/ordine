@@ -7,6 +7,7 @@ import {
   type RuntimeAuthenticationStatus,
   type RuntimeModel,
 } from "@repo/schemas";
+import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { Result } from "neverthrow";
 import { spawnCommand } from "../spawn/spawnCommand";
@@ -210,19 +211,27 @@ export const resolveRuntimeCatalogFromConfigs = async (
       const connection = config.connection;
       if (connection.mode !== "local") throw new Error("Expected local runtime configuration");
       const detected = connection.path ? await probeRuntimePath(connection.path) : undefined;
+      const isZCodeDir =
+        !detected &&
+        config.type === "zcode" &&
+        Boolean(connection.path) &&
+        (await stat(connection.path!).then(
+          (info) => info.isDirectory(),
+          () => false,
+        ));
       const authentication = detected
         ? await probeAuthentication(config.type, detected.path)
         : { status: "unknown" as const, message: null };
       const models = connection.models ?? [];
       const diagnostics: AgentRuntimeCatalogEntry["diagnostics"] = [];
-      if (!detected)
+      if (!detected && !isZCodeDir)
         diagnostics.push({
           code: "RUNTIME_CONFIGURED_PATH_UNAVAILABLE",
           level: "error",
           message:
             "The saved executable path is missing, inaccessible, or not an absolute file path. Edit this runtime configuration to select an executable.",
         });
-      else if (!detected.version)
+      else if (detected && !detected.version)
         diagnostics.push({
           code: "RUNTIME_VERSION_PROBE_FAILED",
           level: "warning",
@@ -239,7 +248,13 @@ export const resolveRuntimeCatalogFromConfigs = async (
         runtime: config.type,
         displayName: config.name,
         runtimeConfigId: config.id,
-        availability: detected ? (detected.version ? "launchable" : "detected") : "unavailable",
+        availability: detected
+          ? detected.version
+            ? "launchable"
+            : "detected"
+          : isZCodeDir
+            ? "detected"
+            : "unavailable",
         binaryName: connection.binaryName ?? manifest.binaries[0]!,
         path: connection.path ?? null,
         version: detected?.version ?? null,

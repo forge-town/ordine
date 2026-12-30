@@ -23,6 +23,7 @@ export interface JobStepEntry {
   durationMs: number | null;
   replyText: string;
   errorMessage: string | null;
+  reused?: boolean;
   events: ExecutionEvent[];
 }
 
@@ -145,6 +146,12 @@ export const buildJobStepTimeline = (options: {
         nodeType: "output",
       });
       orderedIds.push(node.id);
+    } else if (node.data.nodeType === "end") {
+      labelById.set(node.id, {
+        label: node.data.label || "End",
+        nodeType: "output",
+      });
+      orderedIds.push(node.id);
     }
   }
 
@@ -172,6 +179,7 @@ export const buildJobStepTimeline = (options: {
     );
     const latestState = stateEvents.at(-1)?.payload.state;
     const state = toStepState(typeof latestState === "string" ? latestState : undefined);
+    const reused = stateEvents.some((event) => event.payload.reused === true);
     const startedEvent = stateEvents.find((event) => event.payload.state === "running");
     const finishedEvent = stateEvents.find((event) =>
       TERMINAL_STEP_STATES.includes(String(event.payload.state)),
@@ -226,6 +234,7 @@ export const buildJobStepTimeline = (options: {
       durationMs,
       replyText,
       errorMessage,
+      reused,
       events: nodeEvents,
     };
   });

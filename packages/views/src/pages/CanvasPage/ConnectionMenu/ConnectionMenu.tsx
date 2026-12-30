@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useTranslation } from "react-i18next";
 import {
@@ -216,7 +217,7 @@ export const ConnectionMenu = () => {
               </p>
               <ContextMenuItem
                 className="rounded-lg px-2 py-1.5 text-xs font-medium text-foreground"
-                render={<a href="/pipelines/operations/new" />}
+                render={<Link to="/pipelines/operations/new" />}
               >
                 <Plus className="size-3.5 text-muted-foreground" />
                 <span>

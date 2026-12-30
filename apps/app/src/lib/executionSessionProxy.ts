@@ -35,7 +35,7 @@ export const createExecutionSessionProxy =
     const mutating = !["GET", "HEAD"].includes(request.method);
     if (
       url.origin !== options.origin ||
-      !url.pathname.startsWith("/api/v2/") ||
+      !url.pathname.startsWith("/api/execution/") ||
       request.headers.get("sec-fetch-site") === "cross-site" ||
       (mutating && request.headers.get("origin") !== options.origin)
     )
@@ -61,7 +61,6 @@ export const createExecutionSessionProxy =
         const headers = new Headers();
         for (const name of ["content-type", "accept", "range", "if-range"])
           if (request.headers.has(name)) headers.set(name, request.headers.get(name)!);
-        headers.set("X-Ordine-Api-Version", "2");
         headers.set(
           options.transport === "desktop" ? "X-Desktop-Token" : "Authorization",
           options.transport === "desktop" ? token : `Bearer ${token}`,

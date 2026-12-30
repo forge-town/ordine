@@ -55,7 +55,7 @@ describe("AppSidebar", () => {
     localUsername.mockResolvedValue(null);
   });
 
-  it("places compact workspace switcher, search icon, and collapse toggle in the top row and pipelines on top", async () => {
+  it("places compact workspace switcher, search icon, and collapse toggle in the top row and pipelines on top", () => {
     localUsername.mockResolvedValue("Ada");
     const store = createSidebarStore();
     const notificationStore = createNotificationStore();
@@ -77,18 +77,21 @@ describe("AppSidebar", () => {
     fireEvent.click(searchBtn);
     expect(handleSearch).toHaveBeenCalledOnce();
 
+    expect(screen.getByTestId("sidebar-primary-nav")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "定时任务" })).toHaveAttribute("href", "/schedule");
     expect(screen.getByTestId("sidebar-pipelines-list-slot")).toBeInTheDocument();
     expect(screen.getByTestId("sidebar-running-pipelines-slot")).toBeInTheDocument();
 
     // Secondary/settings pages are no longer cluttering the main sidebar
     expect(screen.queryByRole("link", { name: "运行记录" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "定时任务" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "智能体" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "运行时" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "操作库" })).not.toBeInTheDocument();
 
-    const profile = await screen.findByRole("link", { name: /Ada.*设置/ });
-    expect(profile).toHaveAttribute("href", "/settings");
+    const settingsLink = screen.getByRole("link", { name: "设置" });
+    expect(settingsLink).toHaveAttribute("href", "/settings");
+    expect(settingsLink).not.toHaveAttribute("data-active");
+    expect(screen.queryByText("Ada")).not.toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "Resize or toggle sidebar" })).toBeInTheDocument();
   });
 
@@ -120,12 +123,15 @@ describe("AppSidebar", () => {
     );
 
     expect(screen.queryByTestId("sidebar-collapsed-controls")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sidebar-collapsed-header-cap")).not.toBeInTheDocument();
     const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
     fireEvent.click(trigger);
 
     expect(screen.getByTestId("sidebar-collapsed-controls")).toBeInTheDocument();
+    expect(screen.getByTestId("sidebar-collapsed-header-cap")).toBeInTheDocument();
     expect(screen.getByTestId("sidebar-search-button")).toBeInTheDocument();
     expect(screen.getByTestId("workspace-switcher")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "定时任务" })).toHaveAttribute("href", "/schedule");
     expect(screen.getByTestId("sidebar-pipelines-list-slot")).toBeInTheDocument();
   });
 });

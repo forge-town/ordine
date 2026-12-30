@@ -110,12 +110,11 @@ describe("desktop dataProvider", () => {
     "pipelines/run",
     "operations/run",
     "routines/runNow",
-    "distillations/run",
     "jobs/pause",
     "jobs/resume",
     "jobs/cancel",
     "https://example.com/api/jobs",
-    "http://desktop.test/api/v2/jobs",
+    "http://desktop.test/api/execution/jobs",
   ])("refuses legacy or unregistered endpoint %s", async (endpoint) => {
     await expect(
       dataProvider.custom!({
@@ -189,6 +188,11 @@ describe("desktop dataProvider", () => {
         "POST",
         { message: "Update", snapshot: { nodes: [], edges: [] } },
       ],
+    },
+    {
+      endpoint: "distillations/run",
+      payload: { id: "distillation-1" },
+      request: ["http://desktop.test/api/distillations/distillation-1/run", "POST", undefined],
     },
     {
       endpoint: "connectors/connect",

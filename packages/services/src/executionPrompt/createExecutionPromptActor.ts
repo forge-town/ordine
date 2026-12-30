@@ -21,6 +21,13 @@ import { ArtifactStoreError } from "../executionArtifacts";
 import { cleanupCodexCredentials, prepareCodexHome } from "./codexHome";
 import { createCodexStream } from "./codexStream";
 import { executeClaudePrompt } from "./claudeRunner";
+import { mergeSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
+import { executeGenericAgentPrompt } from "./genericAgentRunner";
+import { executePiPrompt } from "./piRunner";
+import {
+  buildGatePromptInstruction,
+  evaluateOperationExpectation,
+} from "./evaluateOperationExpectation";
 import { ExecutionPromptError, parsePromptJson, promptError, requirePromptResult } from "./errors";
 import { ExecutionPromptLimitsSchema, type ExecutionPromptDependencies } from "./types";
 
@@ -43,17 +50,24 @@ const disabledFeaturesForCapabilities = (capabilities: LocalExecutionCapabilitie
   ...(capabilities.allowMcpAndPlugins ? [] : CAPABILITY_DISABLED_FEATURES.mcp),
 ];
 
-const extractAccessibleDirectories = async (inputs: ExecutionPortValues): Promise<string[]> => {
+const extractAccessibleDirectories = async (
+  inputs: ExecutionPortValues,
+  instruction?: string,
+): Promise<string[]> => {
   const candidates = new Set<string>();
-  const pathLineRegex = /^Path:\s*(.+)$/gmu;
+  const pathLineRegex = /^(?:Path|Skill directory|Skill definition file):\s*(.+)$/gmu;
+  const textBlocks: string[] = [];
   for (const values of Object.values(inputs)) {
     for (const value of values) {
-      if (value.kind !== "text") continue;
-      for (const match of value.value.matchAll(pathLineRegex)) {
-        const rawPath = match[1]?.trim();
-        if (!rawPath || rawPath === "(unspecified)" || !isAbsolute(rawPath)) continue;
-        candidates.add(rawPath);
-      }
+      if (value.kind === "text") textBlocks.push(value.value);
+    }
+  }
+  if (instruction) textBlocks.push(instruction);
+  for (const block of textBlocks) {
+    for (const match of block.matchAll(pathLineRegex)) {
+      const rawPath = match[1]?.trim();
+      if (!rawPath || rawPath === "(unspecified)" || !isAbsolute(rawPath)) continue;
+      candidates.add(rawPath);
     }
   }
   const directories = new Set<string>();
@@ -103,7 +117,7 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
         if (
           executor.kind !== "agent" ||
           context.resolved.executorKind !== "agent" ||
-          (context.resolved.agent !== "codex" && context.resolved.agent !== "claude-code") ||
+          !context.resolved.agent ||
           executor.allowedTools.length > 0 ||
           executor.skillId ||
           context.operation.capabilityRefs.length > 0 ||
@@ -129,7 +143,7 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
             "validation",
           );
         const limits = ExecutionPromptLimitsSchema.parse(dependencies.limits ?? {});
-        if (context.resolved.agent === "claude-code") {
+        if (context.resolved.agent !== "codex") {
           const artifactInputs: Record<string, unknown> = {};
           for (const values of Object.values(context.inputs))
             for (const value of values) {
@@ -162,14 +176,22 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
               };
             }
 
-          return executeClaudePrompt({
+          const runnerOptions = {
             context,
             dependencies,
             output,
             executor,
             limits,
             artifactInputs,
-          });
+          };
+          if (context.resolved.agent === "pi-agent") {
+            return executePiPrompt(runnerOptions);
+          }
+          if (context.resolved.agent === "claude-code") {
+            return executeClaudePrompt(runnerOptions);
+          }
+
+          return executeGenericAgentPrompt(runnerOptions);
         }
         if (
           !context.resolved.model ||
@@ -202,6 +224,13 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
           context.credentialRefs[0]!,
           capabilities,
         );
+        if (context.resolved.runtimeConfigId && dependencies.resolveRuntimeEnv) {
+          const runtimeEnv = await ResultAsync.fromPromise(
+            dependencies.resolveRuntimeEnv(context.resolved.runtimeConfigId),
+            () => undefined,
+          ).unwrapOr(undefined);
+          mergeSafeRuntimeEnv(environment, runtimeEnv);
+        }
         const control = new AbortController();
         const signal = AbortSignal.any([context.signal, control.signal]);
         const runtimeContext = {
@@ -322,13 +351,22 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
               content: decoded.value,
             };
           }
-        const accessibleDirs = await extractAccessibleDirectories(context.inputs);
+        const accessibleDirs = await extractAccessibleDirectories(
+          context.inputs,
+          executor.instruction,
+        );
+        const gateInstruction = buildGatePromptInstruction({
+          outputValueType: output.valueType === "json" ? "json" : "text",
+          gateCriteria: context.node.gateCriteria,
+        });
         const prompt = JSON.stringify({
           apiVersion: 2,
           mode: capabilities.allowShellTools ? "agent" : "prompt-only",
           capabilities,
-          systemPrompt: executor.systemPrompt ?? "",
+          systemPrompt: [executor.systemPrompt ?? "", gateInstruction].filter(Boolean).join("\n\n"),
           instruction: executor.instruction,
+          gatePolicy: context.node.failurePolicy,
+          gateCriteria: context.node.gateCriteria,
           output: { valueType: output.valueType, jsonSchema: output.jsonSchema },
           context: {
             jobId: context.jobId,
@@ -371,7 +409,23 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
         ];
         if (output.valueType === "json" && output.jsonSchema) {
           const schemaPath = join(workspace, "response-schema.json");
-          await writeFile(schemaPath, JSON.stringify(output.jsonSchema), {
+          const codexOutputSchema = context.node.gateCriteria
+            ? {
+                anyOf: [
+                  output.jsonSchema,
+                  {
+                    type: "object",
+                    properties: {
+                      __ordine_step_failed: { type: "boolean", const: true },
+                      reason: { type: "string" },
+                    },
+                    required: ["__ordine_step_failed", "reason"],
+                    additionalProperties: false,
+                  },
+                ],
+              }
+            : output.jsonSchema;
+          await writeFile(schemaPath, JSON.stringify(codexOutputSchema), {
             encoding: "utf8",
             flag: "wx",
             mode: 0o600,
@@ -424,10 +478,28 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
         const postprocessed = await ResultAsync.fromPromise(
           (async () => {
             const completion = stream.completion();
+            const parsedJson =
+              output.valueType === "json" ? parsePromptJson(completion.text) : undefined;
+            const gateOutcome = evaluateOperationExpectation({
+              outputValueType: output.valueType === "json" ? "json" : "text",
+              rawText: completion.text,
+              parsedJson,
+            });
+            if (gateOutcome.isErr()) {
+              if (context.node.failurePolicy === "required") {
+                throw fromContract(gateOutcome.error);
+              }
+              stream.emit({
+                type: "diagnostic",
+                level: "warning",
+                code: gateOutcome.error.code,
+                message: `${gateOutcome.error.message}（已配置宽松模式，继续推进后续步骤）`,
+              });
+            }
             const parsedValues = ExecutionPortValuesSchema.safeParse({
               [output.id]: [
                 output.valueType === "json"
-                  ? { kind: "json", value: parsePromptJson(completion.text) }
+                  ? { kind: "json", value: parsedJson }
                   : { kind: "text", value: completion.text },
               ],
             });

@@ -1,20 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { Connector } from "@repo/schemas";
+import { BUILTIN_CONNECTOR_CATALOG } from "./connectorCatalog";
 import { ConnectorCard } from "./ConnectorCard";
 
 const connectorDate = new Date("2026-08-11T08:00:00.000Z");
+const githubDefinition = BUILTIN_CONNECTOR_CATALOG[0]!;
+const feishuDefinition = BUILTIN_CONNECTOR_CATALOG[1]!;
 
-const mcpConnector: Connector = {
+const connectedGithub: Connector = {
   id: "connector-github",
-  name: "GitHub MCP",
-  method: "mcp",
+  name: "GitHub",
+  method: "direct-api",
   status: "connected",
-  scopes: "repos, issues, pull requests",
-  config: {
-    transport: "stdio",
-    command: "github-mcp",
-    tools: [{ name: "search_repositories" }],
-  },
+  scopes: "repo, pull_requests, issues",
+  config: { providerId: "github", fields: { token: "ghp_example" } },
+  origin: "manual",
+  signature: null,
+  sources: [],
   lastSyncAt: connectorDate,
   createdAt: connectorDate,
   updatedAt: connectorDate,
@@ -32,51 +34,20 @@ const meta = {
     ),
   ],
   args: {
-    connector: mcpConnector,
-    isConnecting: false,
-    onConnect: () => undefined,
-    onManage: () => undefined,
+    definition: githubDefinition,
+    connector: connectedGithub,
+    onConfigure: () => undefined,
   },
 } satisfies Meta<typeof ConnectorCard>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ConnectedMcp: Story = {};
+export const Connected: Story = {};
 
-export const ConnectingMcp: Story = {
-  args: { isConnecting: true },
-};
-
-export const ErrorMcp: Story = {
+export const Unconnected: Story = {
   args: {
-    connector: {
-      ...mcpConnector,
-      id: "connector-postgres",
-      name: "Postgres MCP",
-      status: "error",
-      scopes: "schema, query",
-      config: {
-        transport: "stdio",
-        command: "postgres-mcp",
-        lastError: "Connection refused",
-      },
-      lastSyncAt: null,
-    },
-  },
-};
-
-export const DirectApiNeedsSetup: Story = {
-  args: {
-    connector: {
-      ...mcpConnector,
-      id: "connector-slack",
-      name: "Slack",
-      method: "direct-api",
-      status: "needs_setup",
-      scopes: "channels, messages",
-      config: {},
-      lastSyncAt: null,
-    },
+    definition: feishuDefinition,
+    connector: null,
   },
 };

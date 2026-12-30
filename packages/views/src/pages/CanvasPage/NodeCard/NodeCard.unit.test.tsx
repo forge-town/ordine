@@ -172,26 +172,56 @@ describe("NodeCard", () => {
     );
     expect(container.querySelector('[data-slot="card-description"]')).toHaveClass(
       "truncate",
-      "text-[10px]",
+      "text-[10.5px]",
       "text-muted-foreground",
     );
     expect(container.querySelector('[data-slot="card-action"]')).toHaveClass("shrink-0");
   });
 
-  it("applies the neutral Alan selection ring for every theme", () => {
+  it("applies the crisp selection ring for every theme", () => {
     const { container, rerender } = render(
       <NodeCard selected icon={Box} label="Node" theme="emerald" />,
     );
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/65");
 
     rerender(<NodeCard selected icon={Box} label="Node" theme="violet" />);
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/65");
 
     rerender(<NodeCard selected icon={Box} label="Node" theme="amber" />);
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/65");
 
     rerender(<NodeCard selected icon={Box} label="Node" theme="sky" />);
-    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/45");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("ring-foreground/65");
+  });
+
+  it("renders distinct silhouettes for trigger, terminal, and operation variants with compact summary", () => {
+    const { container, rerender } = render(
+      <NodeCard
+        compact
+        icon={Box}
+        label="Start"
+        summary={<span>POST /api/triggers/demo</span>}
+        theme="emerald"
+        variant="trigger"
+      />,
+    );
+    expect(container.firstElementChild).toHaveClass("w-[224px]");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass(
+      "rounded-l-[26px]",
+      "rounded-r-xl",
+    );
+    expect(screen.getByText("POST /api/triggers/demo")).toBeInTheDocument();
+
+    rerender(<NodeCard compact icon={Box} label="End" theme="indigo" variant="terminal" />);
+    expect(container.firstElementChild).toHaveClass("w-[224px]");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass(
+      "rounded-l-xl",
+      "rounded-r-[26px]",
+    );
+
+    rerender(<NodeCard compact icon={Box} label="Op" theme="violet" variant="operation" />);
+    expect(container.firstElementChild).toHaveClass("w-[248px]");
+    expect(container.querySelector('[data-slot="card"]')).toHaveClass("rounded-2xl");
   });
 
   it("renders a zero-gap hover bridge for node actions and keeps them visible when selected", () => {
@@ -219,7 +249,7 @@ describe("NodeCard", () => {
       "hidden",
       "group-hover/node-card:flex",
     );
-    expect(screen.getByTestId("canvas-node-actions")).toHaveClass("rounded-lg");
+    expect(screen.getByTestId("canvas-node-actions")).toHaveClass("rounded-full");
 
     rerender(
       <NodeCard
@@ -260,11 +290,11 @@ describe("NodeCard", () => {
       "before:left-1/2",
       "after:h-5",
       "after:w-5",
-      "before:h-3",
-      "before:w-3",
+      "before:h-2.5",
+      "before:w-2.5",
       "before:border-border-strong",
       "before:bg-surface",
-      "hover:before:scale-150",
+      "hover:before:scale-140",
     );
     expect(screen.getByTestId("source-handle")).toHaveClass(
       "!right-0",
@@ -276,11 +306,11 @@ describe("NodeCard", () => {
       "before:left-1/2",
       "after:h-5",
       "after:w-5",
-      "before:h-3",
-      "before:w-3",
+      "before:h-2.5",
+      "before:w-2.5",
       "before:border-border-strong",
       "before:bg-surface",
-      "hover:before:scale-150",
+      "hover:before:scale-140",
     );
     expect(screen.getByTestId("target-handle")).toHaveAttribute("data-handleid", "left-port-0");
     expect(screen.getByTestId("target-handle")).toHaveAttribute("data-port-state", "idle");
@@ -320,7 +350,7 @@ describe("NodeCard", () => {
     expect(targetHandles[1]).toHaveAttribute("data-port-state", "connected");
     expect(targetHandles[1]).toHaveAttribute("data-connected", "true");
     expect(sourceHandle).toHaveAttribute("data-port-state", "connected");
-    expect(sourceHandle).toHaveClass("data-[connected=true]:before:border-foreground/60");
+    expect(sourceHandle).toHaveClass("data-[connected=true]:before:border-foreground/65");
     expect(targetHandles[0]).toHaveClass(
       "data-[active=true]:before:scale-125",
       "data-[active=true]:before:border-foreground",

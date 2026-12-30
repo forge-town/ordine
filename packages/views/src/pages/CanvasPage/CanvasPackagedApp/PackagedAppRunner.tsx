@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useDataProvider } from "@refinedev/core";
 import {
   CheckCircle2,
   Circle,
@@ -13,15 +14,20 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useStore } from "zustand";
-import type { PipelineAppConfig, PipelineAppEntry, PipelineAppField } from "@repo/schemas";
+import type {
+  ExecutionJob,
+  PipelineAppConfig,
+  PipelineAppEntry,
+  PipelineAppField,
+} from "@repo/schemas";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/tabs";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/select";
 import { Textarea } from "@repo/ui/textarea";
 import { cn } from "@repo/ui/lib/utils";
-import { useAgentExecutionChoice } from "../../../components/AgentExecutionPicker";
 import { ExecutionRequestCard } from "../../../components/ExecutionRequest/ExecutionRequestCard";
 import { useCanvasPageStore } from "../_store";
 import { extractAppWorkflowSteps } from "../utils/pipelineAppConfig";
@@ -44,24 +50,20 @@ export const PackagedAppRunner = ({
   onOpenConfigure: handleOpenConfigure,
 }: PackagedAppRunnerProps) => {
   const store = useCanvasPageStore();
-  const pipelineId = useStore(store, (s) => s.pipelineId);
+  const getDataProvider = useDataProvider();
   const nodes = useStore(store, (s) => s.nodes);
   const edges = useStore(store, (s) => s.edges);
   const isRunning = useStore(store, (s) => s.isRunning);
   const isTestRunning = useStore(store, (s) => s.isTestRunning);
   const nodeRunStatuses = useStore(store, (s) => s.nodeRunStatuses);
   const executionSubmission = useStore(store, (s) => s.executionSubmission);
+  const activeJobId = useStore(store, (s) => s.activeJobId);
   const executionError = useStore(store, (s) => s.executionError);
   const updateNodeData = useStore(store, (s) => s.updateNodeData);
   const handleRunTest = useStore(store, (s) => s.handleRunTest);
   const handleReceiveExecutionReceipt = useStore(store, (s) => s.receiveExecutionReceipt);
   const handleReceiveExecutionJob = useStore(store, (s) => s.receiveExecutionJob);
   const setNodeRunStatuses = useStore(store, (s) => s.setNodeRunStatuses);
-
-  const { choice: executionChoice, explicitOverrides } = useAgentExecutionChoice({
-    scope: "run",
-    runScopeId: pipelineId,
-  });
 
   const entries: PipelineAppEntry[] =
     config.entries.length > 0
@@ -120,22 +122,37 @@ export const PackagedAppRunner = ({
     setValidationError(null);
     setConfirmedGateIds([]);
 
+    const unboundEntries: string[] = [];
     for (const field of activeEntry.fields) {
-      if (!field.targetNodeId) continue;
-      const targetNode = nodes.find((node) => node.id === field.targetNodeId);
-      if (!targetNode) continue;
       const rawValue = (values[field.id] ?? "").trim();
-      if (targetNode.data.nodeType === "file") {
+      const targetNode = field.targetNodeId
+        ? nodes.find((node) => node.id === field.targetNodeId)
+        : undefined;
+      if (targetNode?.data.nodeType === "file") {
         updateNodeData(targetNode.id, { filePath: rawValue });
-      } else if (targetNode.data.nodeType === "folder") {
+      } else if (targetNode?.data.nodeType === "folder") {
         updateNodeData(targetNode.id, { folderPath: rawValue });
-      } else if (targetNode.data.nodeType === "prompt") {
+      } else if (targetNode?.data.nodeType === "prompt") {
         updateNodeData(targetNode.id, { prompt: rawValue });
+      } else if (rawValue) {
+        unboundEntries.push(`${field.label}: ${rawValue}`);
+      }
+    }
+    if (unboundEntries.length > 0) {
+      const marker = "[应用表单输入]";
+      const promptNode = nodes.find((node) => node.data.nodeType === "prompt");
+      if (promptNode && promptNode.data.nodeType === "prompt") {
+        const basePrompt = (promptNode.data.prompt ?? "").split(marker)[0]?.trim() ?? "";
+        updateNodeData(promptNode.id, {
+          prompt: [basePrompt, `${marker}\n${unboundEntries.join("\n")}`]
+            .filter(Boolean)
+            .join("\n\n"),
+        });
       }
     }
 
     if (nodes.length > 0) {
-      await handleRunTest(explicitOverrides ?? executionChoice);
+      await handleRunTest();
     }
   };
 
@@ -148,7 +165,7 @@ export const PackagedAppRunner = ({
     setRevisionFeedback((prev) => ({ ...prev, [nodeId]: value }));
   };
 
-  const handleReviseGate = (nodeId: string) => {
+  const handleReviseGate = async (nodeId: string) => {
     const feedback = (revisionFeedback[nodeId] ?? "").trim();
     if (feedback) {
       const targetNode = nodes.find((node) => node.id === nodeId);
@@ -156,7 +173,31 @@ export const PackagedAppRunner = ({
         updateNodeData(nodeId, { notes: feedback });
       }
     }
+    const targetJobId =
+      activeJobId ??
+      (executionSubmission.receipt?.state === "accepted"
+        ? executionSubmission.receipt.jobId
+        : null);
+    const executionProvider = getDataProvider("execution");
+    if (targetJobId && executionProvider?.custom) {
+      const response = await executionProvider
+        .custom<ExecutionJob>({
+          url: "job-retry-step",
+          method: "post",
+          payload: { jobId: targetJobId, nodeId },
+        })
+        .catch(() => null);
+      if (response?.data) {
+        handleReceiveExecutionJob(response.data);
+
+        return;
+      }
+    }
     setNodeRunStatuses({ ...nodeRunStatuses, [nodeId]: "queued" });
+  };
+
+  const handleEntryTabChange = (next: string | null) => {
+    if (next) handleSelectEntry(String(next));
   };
 
   return (
@@ -196,31 +237,20 @@ export const PackagedAppRunner = ({
         {/* Input form */}
         <section className="rounded-xl border border-border bg-surface p-5 lg:col-span-7">
           {entries.length > 1 ? (
-            <div className="mb-4 flex flex-wrap gap-1.5 border-b border-border pb-3" role="tablist">
-              {entries.map((entry) => {
-                const isActive = entry.id === activeEntry.id;
-
-                return (
-                  <Button
-                    key={entry.id}
-                    aria-selected={isActive}
-                    className={cn(
-                      "h-7 rounded-lg px-3 text-xs",
-                      isActive
-                        ? "bg-foreground text-background hover:bg-foreground/90 hover:text-background"
-                        : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
-                    )}
-                    data-testid={`packaged-app-entry-${entry.id}`}
-                    role="tab"
-                    size="sm"
-                    type="button"
-                    variant="ghost"
-                    onClick={() => handleSelectEntry(entry.id)}
-                  >
-                    {entry.label}
-                  </Button>
-                );
-              })}
+            <div className="mb-4 border-b border-border pb-3">
+              <Tabs value={activeEntry.id} onValueChange={handleEntryTabChange}>
+                <TabsList className="flex-wrap">
+                  {entries.map((entry) => (
+                    <TabsTrigger
+                      key={entry.id}
+                      data-testid={`packaged-app-entry-${entry.id}`}
+                      value={entry.id}
+                    >
+                      {entry.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </div>
           ) : null}
 

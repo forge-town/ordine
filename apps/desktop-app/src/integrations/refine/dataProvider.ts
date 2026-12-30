@@ -121,15 +121,22 @@ const throwHttpError = async (response: Response, fallback: string): Promise<nev
 
 export const createDesktopAuthoringDataProvider = (options: {
   baseUrl: string;
+  localBaseUrl?: string;
   request: PlatformCapabilities["request"];
 }): DataProvider => {
   const DESKTOP_API_BASE = `${options.baseUrl.replace(/\/+$/, "")}/api`;
+  const LOCAL_API_BASE = `${(options.localBaseUrl ?? options.baseUrl).replace(/\/+$/, "")}/api`;
+  const apiBaseFor = (resource: string) =>
+    resource === "workspaces" ? LOCAL_API_BASE : DESKTOP_API_BASE;
   const desktopRequest = options.request;
   const usageRequest = (path: string, payload: unknown): CustomRequest => {
     const values = payloadRecord(payload);
     const url = new URL(`${DESKTOP_API_BASE}/usage/${path}`);
     if (values.from !== undefined) url.searchParams.set("from", String(values.from));
     if (values.to !== undefined) url.searchParams.set("to", String(values.to));
+    if (typeof values.workspaceId === "string" && values.workspaceId.trim().length > 0) {
+      url.searchParams.set("workspaceId", values.workspaceId.trim());
+    }
 
     return { url: url.toString(), method: "GET" };
   };
@@ -223,6 +230,9 @@ export const createDesktopAuthoringDataProvider = (options: {
 
         return { url: url.toString(), method: "GET" };
       }
+      case "usage/analytics": {
+        return usageRequest("analytics", payload);
+      }
       case "usage/summary": {
         return usageRequest("summary", payload);
       }
@@ -257,6 +267,12 @@ export const createDesktopAuthoringDataProvider = (options: {
           url: `${DESKTOP_API_BASE}/jobs/${jobId}/agent-runs/${rawExportId}/spans`,
           method: "GET",
           transform: (spans) => ({ spans }),
+        };
+      }
+      case "distillations/run": {
+        return {
+          url: `${DESKTOP_API_BASE}/distillations/${requiredPayloadString(payload, "id")}/run`,
+          method: "POST",
         };
       }
       case "agentRuntimes/getCatalog": {
@@ -294,7 +310,7 @@ export const createDesktopAuthoringDataProvider = (options: {
 
   const getListUrl = (params: GetListParams) => {
     const path = params.resource === "filesystem" ? "filesystem/browse" : getPath(params.resource);
-    const url = new URL(`${DESKTOP_API_BASE}/${path}`);
+    const url = new URL(`${apiBaseFor(params.resource)}/${path}`);
     const allowedFields = LIST_FILTERS[params.resource] ?? [];
     for (const filter of params.filters ?? []) {
       if (!("field" in filter) || !("value" in filter) || !allowedFields.includes(filter.field)) {
@@ -367,9 +383,14 @@ export const createDesktopAuthoringDataProvider = (options: {
       params: GetOneParams,
     ): Promise<GetOneResponse<TData>> => {
       const { resource, id } = params;
-      const path = getPath(resource);
+      const url =
+        resource === "skillDraftOperations"
+          ? `${DESKTOP_API_BASE}/skills/${id}/draft-operation`
+          : resource === "skillAnalyses"
+            ? `${DESKTOP_API_BASE}/skills/${id}/analyze`
+            : `${apiBaseFor(resource)}/${getPath(resource)}/${id}`;
 
-      const response = await desktopRequest(`${DESKTOP_API_BASE}/${path}/${id}`);
+      const response = await desktopRequest(url);
       if (!response.ok) {
         throw Object.assign(new Error(`Failed to fetch ${resource}/${id}: ${response.status}`), {
           statusCode: response.status,
@@ -386,7 +407,7 @@ export const createDesktopAuthoringDataProvider = (options: {
       const { resource, variables } = params;
       const path = getPath(resource);
 
-      const response = await desktopRequest(`${DESKTOP_API_BASE}/${path}`, {
+      const response = await desktopRequest(`${apiBaseFor(resource)}/${path}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(variables),
@@ -405,7 +426,7 @@ export const createDesktopAuthoringDataProvider = (options: {
       const { resource, id, variables } = params;
       const path = getPath(resource);
 
-      const response = await desktopRequest(`${DESKTOP_API_BASE}/${path}/${id}`, {
+      const response = await desktopRequest(`${apiBaseFor(resource)}/${path}/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(variables),
@@ -424,7 +445,7 @@ export const createDesktopAuthoringDataProvider = (options: {
       const { resource, id } = params;
       const path = getPath(resource);
 
-      const response = await desktopRequest(`${DESKTOP_API_BASE}/${path}/${id}`, {
+      const response = await desktopRequest(`${apiBaseFor(resource)}/${path}/${id}`, {
         method: "DELETE",
       });
       if (!response.ok) {

@@ -21,6 +21,7 @@ import {
 } from "@ordine/cli/mcp-manager";
 import { agentRunsService, agentRuntimesService } from "../services.js";
 import { getEnv } from "../integrations/env/index.js";
+import { invalidateModelQuotasCache } from "../lib/modelQuotas";
 
 const connectionTestBodySchema = z.object({
   model: z.string().min(1).optional(),
@@ -46,21 +47,49 @@ const runtimeCatalogCache = createRuntimeCatalogCache({
 runtimeCatalogCache.warm();
 
 const getCatalog = async () => {
-  const runtimes = await agentRuntimesService.getAll();
-  const catalog = await runtimeCatalogCache.get(projectRuntimeCatalogFromConfigs(runtimes));
+  const existingRuntimes = await agentRuntimesService.getAll();
+  const catalog = await runtimeCatalogCache.get(projectRuntimeCatalogFromConfigs(existingRuntimes));
+  const zcodeEntry = catalog.find(
+    (entry) => entry.runtime === "zcode" && entry.path && entry.availability !== "unavailable",
+  );
+  const hasZcodeSaved = existingRuntimes.some((runtime) => runtime.type === "zcode");
+  const runtimes =
+    zcodeEntry && !hasZcodeSaved
+      ? await agentRuntimesService
+          .create({
+            id: getLocalAgentRuntimeId("zcode"),
+            name: zcodeEntry.displayName,
+            type: "zcode",
+            connection: {
+              mode: "local",
+              binaryName: zcodeEntry.binaryName,
+              path: zcodeEntry.path!,
+              models: zcodeEntry.models,
+              modelsSource: zcodeEntry.modelsSource,
+              detectedAt: new Date().toISOString(),
+            },
+          })
+          .then((created) => [...existingRuntimes, created])
+          .catch(() => existingRuntimes)
+      : existingRuntimes;
 
   return resolveRuntimeCatalogFromConfigs(catalog, runtimes);
 };
 
 const rescanCatalog = async () => {
+  const existingRuntimes = await agentRuntimesService.getAll();
+  const existingById = new Map(existingRuntimes.map((item) => [item.id, item]));
   const catalog = await runtimeCatalogCache.refresh();
   const configs = catalog.flatMap((entry): AgentRuntimeConfig[] => {
     if (!entry.path || entry.availability === "unavailable") return [];
+    const id = getLocalAgentRuntimeId(entry.runtime);
+    const existing = existingById.get(id);
+    const existingLocal = existing?.connection.mode === "local" ? existing.connection : null;
 
     return [
       {
-        id: getLocalAgentRuntimeId(entry.runtime),
-        name: entry.displayName,
+        id,
+        name: existing?.name || entry.displayName,
         type: entry.runtime,
         connection: {
           mode: "local",
@@ -70,6 +99,8 @@ const rescanCatalog = async () => {
           models: entry.models,
           modelsSource: entry.modelsSource,
           detectedAt: new Date().toISOString(),
+          ...(existingLocal?.capabilities ? { capabilities: existingLocal.capabilities } : {}),
+          ...(existingLocal?.env ? { env: existingLocal.env } : {}),
         },
         compatibility: entry.compatibility,
       },
@@ -77,6 +108,7 @@ const rescanCatalog = async () => {
   });
   if (configs.length === 0) return getCatalog();
   const runtimes = await agentRuntimesService.syncAll(configs);
+  invalidateModelQuotasCache();
 
   return resolveRuntimeCatalogFromConfigs(catalog, runtimes);
 };

@@ -8,12 +8,14 @@ import type {
   Settings,
 } from "@repo/schemas";
 import { ResourceName } from "../../constants";
+import { useOptionalPlatform } from "../../platform";
 import {
   changeExecutionRuntime,
   resolveAgentExecutionChoice,
   runtimeCatalogEntryIsSelectable,
 } from "./agentExecutionChoice";
 import {
+  getRuntimeCatalogScopeKey,
   readAgentRuntimeCatalogCache,
   writeAgentRuntimeCatalogCache,
 } from "./agentRuntimeCatalogCache";
@@ -22,16 +24,14 @@ import { getAgentRuntimeCatalogData } from "./agentRuntimeCatalogData";
 interface UseAgentExecutionChoiceOptions {
   allowedRuntimeIds?: readonly string[];
   requestedRuntimeConfigId?: string | null;
-  scope?: "session" | "run";
-  runScopeId?: string | null;
 }
 
 export const useAgentExecutionChoice = ({
   allowedRuntimeIds,
   requestedRuntimeConfigId,
-  scope = "session",
-  runScopeId = null,
 }: UseAgentExecutionChoiceOptions = {}) => {
+  const platform = useOptionalPlatform();
+  const catalogScopeKey = getRuntimeCatalogScopeKey(platform?.activeRemoteWorkspace?.id);
   const { result: catalogResult, query: catalogQuery } = useCustom<AgentRuntimeCatalogEntry[]>({
     method: "get",
     url: "agentRuntimes/getCatalog",
@@ -42,13 +42,14 @@ export const useAgentExecutionChoice = ({
   });
   const { mutate: updateSettings, mutation: updateMutation } = useUpdate();
   const [localChoice, setLocalChoice] = useState<AgentExecutionChoice | null>(null);
-  const [localRunScopeId, setLocalRunScopeId] = useState<string | null>(null);
-  const [runSelection, setRunSelection] = useState<{
-    scopeId: string | null;
-    overrides: Partial<AgentExecutionChoice>;
-  } | null>(null);
-  const [cachedCatalog] = useState(readAgentRuntimeCatalogCache);
+  const cachedCatalog = useMemo(
+    () => readAgentRuntimeCatalogCache(undefined, undefined, catalogScopeKey),
+    [catalogScopeKey],
+  );
   const preferencesRef = useRef<AgentRuntimePreferences>({});
+  useEffect(() => {
+    setLocalChoice(null);
+  }, [catalogScopeKey]);
   const liveCatalog = useMemo(
     () => getAgentRuntimeCatalogData(catalogResult?.data),
     [catalogResult?.data],
@@ -66,8 +67,10 @@ export const useAgentExecutionChoice = ({
     [availableCatalog, allowedRuntimeIds],
   );
   useEffect(() => {
-    if (hasLiveCatalog) writeAgentRuntimeCatalogCache(liveCatalog);
-  }, [hasLiveCatalog, liveCatalog]);
+    if (hasLiveCatalog) {
+      writeAgentRuntimeCatalogCache(liveCatalog, undefined, undefined, catalogScopeKey);
+    }
+  }, [catalogScopeKey, hasLiveCatalog, liveCatalog]);
   useEffect(() => {
     if (!updateMutation.isPending) {
       preferencesRef.current = settings?.agentRuntimePreferences ?? {};
@@ -81,43 +84,16 @@ export const useAgentExecutionChoice = ({
     (entry) => entry.runtimeConfigId === localChoice?.runtimeConfigId,
   );
   const explicitChoice =
-    localChoice &&
-    localEntry &&
-    runtimeCatalogEntryIsSelectable(localEntry) &&
-    (scope !== "run" || localRunScopeId === runScopeId)
-      ? localChoice
-      : null;
-  const explicitOverrides =
-    scope === "run" && runSelection?.scopeId === runScopeId ? runSelection.overrides : null;
-  const displayedChoice = explicitChoice ?? persistedChoice;
-  const choice =
-    displayedChoice && explicitOverrides
-      ? { ...displayedChoice, ...explicitOverrides }
-      : displayedChoice;
+    localChoice && localEntry && runtimeCatalogEntryIsSelectable(localEntry) ? localChoice : null;
+  const choice = explicitChoice ?? persistedChoice;
 
   const persistChoice = useCallback(
-    (nextChoice: AgentExecutionChoice, changedFields?: Array<keyof AgentExecutionChoice>) => {
+    (nextChoice: AgentExecutionChoice) => {
       const entry = catalog.find(
         (candidate) => candidate.runtimeConfigId === nextChoice.runtimeConfigId,
       );
       if (!entry || !runtimeCatalogEntryIsSelectable(entry)) return;
       setLocalChoice(nextChoice);
-      setLocalRunScopeId(runScopeId);
-      if (scope === "run") {
-        const fields =
-          changedFields ?? (Object.keys(nextChoice) as Array<keyof AgentExecutionChoice>);
-        const patch = Object.fromEntries(
-          fields
-            .filter((field) => nextChoice[field] !== undefined)
-            .map((field) => [field, nextChoice[field]]),
-        );
-        setRunSelection((current) => ({
-          scopeId: runScopeId,
-          overrides: { ...(current?.scopeId === runScopeId ? current.overrides : {}), ...patch },
-        }));
-
-        return;
-      }
       const preference: AgentRuntimePreference = {
         ...(nextChoice.model ? { model: nextChoice.model } : {}),
         ...(nextChoice.reasoningEffort ? { reasoningEffort: nextChoice.reasoningEffort } : {}),
@@ -152,13 +128,13 @@ export const useAgentExecutionChoice = ({
         },
       );
     },
-    [catalog, runScopeId, scope, settings, updateSettings],
+    [catalog, settings, updateSettings],
   );
 
   const selectRuntime = useCallback(
     (runtimeConfigId: string) => {
       const nextChoice = changeExecutionRuntime(catalog, settings, runtimeConfigId);
-      if (nextChoice) persistChoice(nextChoice, ["runtimeConfigId"]);
+      if (nextChoice) persistChoice(nextChoice);
     },
     [catalog, persistChoice, settings],
   );
@@ -168,9 +144,8 @@ export const useAgentExecutionChoice = ({
     catalogQuery,
     choice,
     explicitChoice,
-    explicitOverrides,
     isLoading: (catalog.length === 0 && catalogQuery.isLoading) || settingsQuery.isLoading,
-    isSaving: scope === "session" && updateMutation.isPending,
+    isSaving: updateMutation.isPending,
     persistChoice,
     selectRuntime,
     settings,

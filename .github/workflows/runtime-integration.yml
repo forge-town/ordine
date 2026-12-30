@@ -7,27 +7,6 @@ permissions:
   contents: read
 
 jobs:
-  kimi:
-    name: Kimi real-model integration
-    runs-on: ubuntu-latest
-    if: ${{ secrets.KIMI_API_KEY != '' }}
-    env:
-      KIMI_API_KEY: ${{ secrets.KIMI_API_KEY }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-      - run: bun install --frozen-lockfile
-      - run: bunx vitest run packages/agent/src/mastra/runMastra.test.ts
-
-  kimi-not-configured:
-    name: Kimi integration configuration
-    runs-on: ubuntu-latest
-    if: ${{ secrets.KIMI_API_KEY == '' }}
-    steps:
-      - run: echo "KIMI_API_KEY is not configured; Kimi real-model integration was not run."
-
   openclaw:
     name: OpenClaw integration
     runs-on: ubuntu-latest

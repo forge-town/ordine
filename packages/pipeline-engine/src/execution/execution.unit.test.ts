@@ -917,4 +917,39 @@ describe("bounded prepared execution", () => {
       ),
     ).toBe(true);
   });
+  it("skips nodes present in initialOutputsByNode and feeds reused outputs to downstream nodes", async () => {
+    const run = prepared(
+      [
+        operation("a", [], [port("out")]),
+        operation("b", [port("in")], [port("out")]),
+        operation("c", [port("in")], [port("out")]),
+      ],
+      [edge("ab", "a", "b"), edge("bc", "b", "c")],
+    );
+    const executed: string[] = [];
+    const reused: string[] = [];
+    const result = await executePreparedRun(
+      options(run, {
+        initialOutputsByNode: new Map([
+          ["a", { out: [textValue("cached-a")] }],
+          ["b", { out: [textValue("cached-b")] }],
+        ]),
+        onNodeReused: async (node) => {
+          reused.push(node.id);
+
+          return ok(undefined);
+        },
+        executeOperation: async ({ node, inputs }) => {
+          executed.push(node.id);
+          const previous = inputs.in?.[0]?.kind === "text" ? inputs.in[0].value : "";
+
+          return ok({ out: [textValue(`${previous}->${node.id}`)] });
+        },
+      }),
+    );
+    expect(codeOf(result)).toBe("OK");
+    expect(reused).toEqual(["a", "b"]);
+    expect(executed).toEqual(["c"]);
+    expect(result.isOk() && result.value.outputs.result).toEqual([textValue("cached-b->c")]);
+  });
 });

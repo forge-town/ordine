@@ -359,7 +359,7 @@ describe("deletion-safe JSON registration", () => {
       commandRunner,
       protocolProbe: vi.fn(async () => ({
         ...completeEvidence,
-        requiredTools: { "ordine.v2.jobs.list": true },
+        requiredTools: { "ordine.jobs.list": true },
       })),
     });
     const healthy = await doctorMcpTarget({

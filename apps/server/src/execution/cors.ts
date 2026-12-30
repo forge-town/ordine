@@ -7,7 +7,7 @@ import {
 import { executionError } from "./errors";
 
 const methods = ["GET", "POST", "PUT", "OPTIONS"];
-const headers = ["authorization", "x-desktop-token", "x-ordine-api-version", "content-type"];
+const headers = ["authorization", "x-desktop-token", "x-ordine-api-key", "content-type"];
 
 /** Browser preflight has no credential; all actual requests still pass authentication. */
 export const createExecutionCorsMiddleware = (

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Label } from "@repo/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/select";
 export const ChoiceField = ({
@@ -15,6 +15,7 @@ export const ChoiceField = ({
   options: ReadonlyArray<{
     value: string;
     label: string;
+    icon?: ReactNode;
     disabled?: boolean;
   }>;
   onChange: (value: string) => void;
@@ -24,6 +25,7 @@ export const ChoiceField = ({
   const { t } = useTranslation();
 
   const id = useId();
+  const selectedOption = options.find((option) => option.value === value);
   const handleValueChange: NonNullable<React.ComponentProps<typeof Select>["onValueChange"]> = (
     next,
   ) => {
@@ -36,14 +38,23 @@ export const ChoiceField = ({
       <Select value={value} onValueChange={handleValueChange}>
         <SelectTrigger className="w-full" disabled={disabled} id={id}>
           <SelectValue>
-            {options.find((option) => option.value === value)?.label ??
-              (value || t("executionUi.chooseAnOption"))}
+            {selectedOption ? (
+              <span className="flex min-w-0 items-center gap-1.5">
+                {selectedOption.icon}
+                <span className="truncate">{selectedOption.label}</span>
+              </span>
+            ) : (
+              value || t("executionUi.chooseAnOption")
+            )}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
             <SelectItem key={option.value} disabled={option.disabled} value={option.value}>
-              {option.label}
+              <span className="flex min-w-0 items-center gap-1.5">
+                {option.icon}
+                <span className="truncate">{option.label}</span>
+              </span>
             </SelectItem>
           ))}
         </SelectContent>

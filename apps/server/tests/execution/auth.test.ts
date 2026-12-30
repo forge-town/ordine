@@ -22,11 +22,12 @@ const createApp = (
   const app = new Hono<ExecutionAuthEnv>();
   const merged = { ...options, ...overrides };
   app.use(
-    "/api/v2/*",
+    "/api/execution/*",
     createExecutionAuthMiddleware({
       mode: merged.mode,
       allowedOrigins: merged.allowedOrigins,
       dependencyTimeoutMs: overrides.dependencyTimeoutMs,
+      apiKeyAuth: overrides.apiKeyAuth,
       credentials: overrides.credentials ?? [
         {
           subjectId: merged.subjectId,
@@ -40,11 +41,11 @@ const createApp = (
       ],
     }),
   );
-  app.all("/api/v2/principal", (context) => context.json(context.get("principal")));
+  app.all("/api/execution/principal", (context) => context.json(context.get("principal")));
 
   return app;
 };
-const headers = { Authorization: `Bearer ${token}`, "X-Ordine-Api-Version": "2" };
+const headers = { Authorization: `Bearer ${token}` };
 
 afterEach(() => vi.useRealTimers());
 
@@ -61,7 +62,7 @@ describe("execution authentication boundary", () => {
       () => lateCredential,
     ]) {
       const pending = createApp({ token: undefined, readToken, dependencyTimeoutMs: 10 }).request(
-        "/api/v2/principal",
+        "/api/execution/principal",
         { headers },
       );
       await vi.runAllTimersAsync();
@@ -75,20 +76,15 @@ describe("execution authentication boundary", () => {
   it.each(["service", "desktop"] as const)(
     "authenticates %s without requiring the other identity",
     async (mode) => {
-      const response = await createApp({ mode }).request("/api/v2/principal", {
-        headers: {
-          "X-Ordine-Api-Version": "2",
-          ...(mode === "service"
-            ? { Authorization: `Bearer ${token}` }
-            : { "X-Desktop-Token": token }),
-        },
+      const response = await createApp({ mode }).request("/api/execution/principal", {
+        headers:
+          mode === "service" ? { Authorization: `Bearer ${token}` } : { "X-Desktop-Token": token },
       });
       expect(response.status).toBe(200);
       expect(ExecutionPrincipalSchema.parse(await response.json())).toEqual(principal);
       expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
-      const withOtherIdentity = await createApp({ mode }).request("/api/v2/principal", {
+      const withOtherIdentity = await createApp({ mode }).request("/api/execution/principal", {
         headers: {
-          "X-Ordine-Api-Version": "2",
           Authorization: mode === "service" ? `Bearer ${token}` : "Bearer invalid",
           "X-Desktop-Token": mode === "desktop" ? token : "invalid",
         },
@@ -100,13 +96,9 @@ describe("execution authentication boundary", () => {
   it.each(["service", "desktop"] as const)(
     "does not fall back to the other header in %s mode",
     async (mode) => {
-      const response = await createApp({ mode }).request("/api/v2/principal", {
-        headers: {
-          "X-Ordine-Api-Version": "2",
-          ...(mode === "service"
-            ? { "X-Desktop-Token": token }
-            : { Authorization: `Bearer ${token}` }),
-        },
+      const response = await createApp({ mode }).request("/api/execution/principal", {
+        headers:
+          mode === "service" ? { "X-Desktop-Token": token } : { Authorization: `Bearer ${token}` },
       });
       expect(response.status).toBe(401);
       expect(ExecutionErrorSchema.parse((await response.json()).error).code).toBe(
@@ -122,34 +114,18 @@ describe("execution authentication boundary", () => {
     `Bearer ${"b".repeat(32)}`,
     `Bearer ${token}extra`,
   ])("rejects a missing or invalid token", async (authorization) => {
-    const response = await createApp().request("/api/v2/principal", {
+    const response = await createApp().request("/api/execution/principal", {
       headers: { ...headers, Authorization: authorization },
     });
     expect(response.status).toBe(401);
     expect(await response.text()).not.toContain(token);
   });
 
-  it.each([undefined, "1", "02", "2, 1", "invalid"])(
-    "rejects missing or invalid API version %s",
-    async (version) => {
-      const response = await createApp().request("/api/v2/principal", {
-        headers: {
-          Authorization: headers.Authorization,
-          ...(version === undefined ? {} : { "X-Ordine-Api-Version": version }),
-        },
-      });
-      expect(response.status).toBe(426);
-      expect(ExecutionErrorSchema.parse((await response.json()).error).code).toBe(
-        "EXECUTION_API_VERSION_UNSUPPORTED",
-      );
-    },
-  );
-
   it("allows trusted origins and rejects arbitrary or null origins before reading credentials", async () => {
     const readToken = vi.fn(async () => token);
     const app = createApp({ token: undefined, readToken });
     for (const origin of ["https://evil.example", "null", "https://app.example.evil.example"]) {
-      const denied = await app.request("/api/v2/principal", {
+      const denied = await app.request("/api/execution/principal", {
         headers: { ...headers, Origin: origin },
       });
       expect(denied.status).toBe(403);
@@ -158,14 +134,14 @@ describe("execution authentication boundary", () => {
       );
     }
     expect(readToken).not.toHaveBeenCalled();
-    const allowed = await app.request("/api/v2/principal", {
+    const allowed = await app.request("/api/execution/principal", {
       headers: { ...headers, Origin: "https://app.example" },
     });
     expect(allowed.status).toBe(200);
   });
 
   it("constructs principal exclusively from trusted configuration", async () => {
-    const response = await createApp().request("/api/v2/principal", {
+    const response = await createApp().request("/api/execution/principal", {
       method: "POST",
       headers: {
         ...headers,
@@ -204,16 +180,16 @@ describe("execution authentication boundary", () => {
       .mockResolvedValueOnce("b".repeat(32))
       .mockRejectedValueOnce(new Error(token));
     const app = createApp({ token: undefined, readToken });
-    expect((await app.request("/api/v2/principal", { headers })).status).toBe(200);
-    expect((await app.request("/api/v2/principal", { headers })).status).toBe(401);
-    const failed = await app.request("/api/v2/principal", { headers });
+    expect((await app.request("/api/execution/principal", { headers })).status).toBe(200);
+    expect((await app.request("/api/execution/principal", { headers })).status).toBe(401);
+    const failed = await app.request("/api/execution/principal", { headers });
     expect(failed.status).toBe(503);
     expect(await failed.text()).not.toContain(token);
     const timedOut = await createApp({
       token: undefined,
       readToken: () => new Promise(() => {}),
       dependencyTimeoutMs: 10,
-    }).request("/api/v2/principal", { headers });
+    }).request("/api/execution/principal", { headers });
     expect(timedOut.status).toBe(503);
     expect(ExecutionErrorSchema.parse((await timedOut.json()).error).code).toBe(
       "EXECUTION_AUTH_UNAVAILABLE",
@@ -250,9 +226,8 @@ describe("execution authentication boundary", () => {
       [token, ["execution:read"]],
       [appToken, ["execution:read", "execution:approve"]],
     ] as const) {
-      const response = await app.request("/api/v2/principal", {
+      const response = await app.request("/api/execution/principal", {
         headers: {
-          "X-Ordine-Api-Version": "2",
           "X-Desktop-Token": credential,
           Origin: "https://app.example",
           "X-Scopes": "execution:approve",
@@ -276,8 +251,8 @@ describe("execution authentication boundary", () => {
         },
       ],
     });
-    expect((await app.request("/api/v2/principal", { headers })).status).toBe(200);
-    const response = await app.request("/api/v2/principal", { headers });
+    expect((await app.request("/api/execution/principal", { headers })).status).toBe(200);
+    const response = await app.request("/api/execution/principal", { headers });
     expect(response.status).toBe(503);
     expect((await response.json()).error.code).toBe("EXECUTION_AUTH_CONFIG_INVALID");
   });
@@ -287,11 +262,11 @@ describe("native desktop origin", () => {
   const origin = "tauri://localhost";
   it("accepts the exact native origin only with a desktop credential", async () => {
     const app = createApp({ mode: "desktop", audience: "app", allowedOrigins: [origin] });
-    const version = { "X-Ordine-Api-Version": "2", Origin: origin };
-    const desktopHeaders = { ...version, "X-Desktop-Token": token };
-    const endpoint = "/api/v2/principal";
+    const originHeaders = { Origin: origin };
+    const desktopHeaders = { ...originHeaders, "X-Desktop-Token": token };
+    const endpoint = "/api/execution/principal";
     expect((await app.request(endpoint, { headers: desktopHeaders })).status).toBe(200);
-    expect((await app.request(endpoint, { headers: version })).status).toBe(401);
+    expect((await app.request(endpoint, { headers: originHeaders })).status).toBe(401);
     expect(
       (await app.request(endpoint, { headers: { ...desktopHeaders, Origin: "tauri://other" } }))
         .status,
@@ -300,5 +275,30 @@ describe("native desktop origin", () => {
   it("keeps native origins out of service mode and rejects other custom origins", () => {
     expect(() => createApp({ allowedOrigins: [origin] })).toThrow();
     expect(() => createApp({ mode: "desktop", allowedOrigins: ["tauri://other"] })).toThrow();
+  });
+});
+
+describe("execution apiKeyAuth", () => {
+  it("authenticates valid settings API keys with full app scopes and rejects invalid keys", async () => {
+    const app = createApp({
+      apiKeyAuth: {
+        principal: { ...principal, scopes: ["execution:read", "execution:approve"] },
+        audience: "app",
+        verify: (key) => key === "ord_sk_valid_remote_workspace_key",
+      },
+    });
+    const okResponse = await app.request("/api/execution/principal", {
+      headers: { Authorization: "Bearer ord_sk_valid_remote_workspace_key" },
+    });
+    expect(okResponse.status).toBe(200);
+    expect(await okResponse.json()).toEqual({
+      ...principal,
+      scopes: ["execution:read", "execution:approve"],
+    });
+
+    const badResponse = await app.request("/api/execution/principal", {
+      headers: { Authorization: "Bearer ord_sk_invalid_key" },
+    });
+    expect(badResponse.status).toBe(401);
   });
 });

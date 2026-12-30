@@ -8,7 +8,7 @@ vi.mock("@refinedev/core", () => ({
   useDataProvider: () => (name: string) => {
     if (name !== "execution") throw new Error("unexpected provider");
 
-    return { getApiUrl: () => "http://execution.test/api/v2", getOne };
+    return { getApiUrl: () => "http://execution.test/api/execution", getOne };
   },
   useCreate: () => ({ mutateAsync }),
 }));

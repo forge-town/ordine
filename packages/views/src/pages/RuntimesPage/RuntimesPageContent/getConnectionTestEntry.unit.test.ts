@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getConnectionTestEntry } from "./getConnectionTestEntry";
 
 const catalog = [
-  { runtime: "mastra", runtimeConfigId: null },
+  { runtime: "pi-agent", runtimeConfigId: null },
   { runtime: "codex", runtimeConfigId: "local-codex" },
 ] as AgentRuntimeCatalogEntry[];
 

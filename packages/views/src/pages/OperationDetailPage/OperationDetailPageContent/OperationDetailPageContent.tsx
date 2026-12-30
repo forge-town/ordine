@@ -55,7 +55,7 @@ export const OperationDetailPageContent = () => {
   if (operationQuery?.isLoading) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader title={t("operations.title")} />
+        <PageHeader backTo="/pipelines/operations" title={t("operations.title")} />
         <PageLoadingState variant="detail" />
       </div>
     );

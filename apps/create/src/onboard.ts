@@ -178,6 +178,16 @@ export const resolveMigrationsDir = (baseDir = getModuleDir()): Result<string, E
   return err(new Error("Migrations directory not found. Ensure the app is built."));
 };
 
+export const resolveExecutionMigrationsDir = (baseDir = getModuleDir()): string | null => {
+  const devPath = join(baseDir, "..", "migrations-execution");
+  if (existsSync(devPath)) return devPath;
+
+  const distPath = join(baseDir, "migrations-execution");
+  if (existsSync(distPath)) return distPath;
+
+  return null;
+};
+
 export const startAppServer = (
   serverEntry: string,
   envConfig: EnvConfig,
@@ -262,6 +272,18 @@ const runOnboard = async (options: OnboardOptions): Promise<NeverthrowResult<voi
     return err(migrateResult.error);
   }
   console.log(`Applied ${migrateResult.value} migration file(s).`);
+
+  const executionMigrationsDir = resolveExecutionMigrationsDir();
+  if (executionMigrationsDir) {
+    const executionMigrateResult = await runMigrations(
+      envConfig.DATABASE_URL,
+      executionMigrationsDir,
+    );
+    if (executionMigrateResult.isErr()) {
+      return err(executionMigrateResult.error);
+    }
+    console.log(`Applied ${executionMigrateResult.value} execution migration file(s).`);
+  }
 
   const serverEntryResult = resolveAppServerEntry();
   if (serverEntryResult.isErr()) {

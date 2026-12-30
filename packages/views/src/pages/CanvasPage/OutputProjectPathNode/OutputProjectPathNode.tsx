@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { useCanvasPageStore, selectNodeRunState, selectNodePortCounts } from "../_store";
 import type { ProjectPathOutputNodeData } from "@repo/schemas";
-import { NodeCard, useNodeCardActions } from "../NodeCard";
+import { formatShortPath, NodeCard, useNodeCardActions } from "../NodeCard";
 import { Input } from "@repo/ui/input";
 import { Textarea } from "@repo/ui/textarea";
 
@@ -39,6 +39,23 @@ export const OutputProjectPathNode = ({ id, data, selected }: OutputProjectPathN
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) =>
     updateNodeData(id, { description: e.target.value });
 
+  const shortOutputPath = formatShortPath(data.path);
+  const summary = (
+    <div
+      className="flex items-center justify-between gap-1.5 rounded-lg bg-surface-2/75 px-2 py-1"
+      title={data.path || undefined}
+    >
+      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground">
+        {shortOutputPath || t("canvas.nodeTypes.output-project-path.label")}
+      </span>
+      {data.projectId ? (
+        <span className="shrink-0 rounded bg-background/90 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-muted-foreground ring-1 ring-border/70">
+          {data.projectId}
+        </span>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="group relative w-fit overflow-visible">
       <NodeCard
@@ -58,7 +75,9 @@ export const OutputProjectPathNode = ({ id, data, selected }: OutputProjectPathN
         leftHandleCount={leftPortCount}
         runStatus={runStatus}
         selected={selected}
+        summary={summary}
         theme="teal"
+        variant="resource"
         onLabelChange={handleLabelChange}
       >
         <div className="space-y-1.5">

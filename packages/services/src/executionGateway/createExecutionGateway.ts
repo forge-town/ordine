@@ -50,7 +50,7 @@ export const createExecutionGateway = (options: {
     responseSchema: z.ZodType<T>,
     body?: unknown,
   ): Promise<T> => {
-    if (!options.target) throw new Error("执行服务尚未连接，不能使用旧执行器替代。");
+    if (!options.target) throw new Error("执行服务尚未连接。");
     const target = new URL(options.target);
     if (
       target.username ||
@@ -66,11 +66,10 @@ export const createExecutionGateway = (options: {
     const token = rawToken.trim();
     if (token.length < 32) throw new Error("执行服务的 Agent 凭据未配置。");
     const sent = await ResultAsync.fromPromise(
-      (options.fetcher ?? fetch)(new URL(`/api/v2${path}`, target), {
+      (options.fetcher ?? fetch)(new URL(`/api/execution${path}`, target), {
         method,
         headers: {
           Authorization: `Bearer ${token}`,
-          "X-Ordine-Api-Version": "2",
           "Content-Type": "application/json",
         },
         body: body === undefined ? undefined : JSON.stringify(body),

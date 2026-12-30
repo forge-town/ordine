@@ -116,17 +116,17 @@ export const gatewayFixture = () => {
     calls.push(call);
     const intercepted = hooks.before?.(call);
     if (intercepted) return intercepted;
-    if (call.method === "GET" && call.path.startsWith("/api/v2/run-requests/"))
+    if (call.method === "GET" && call.path.startsWith("/api/execution/run-requests/"))
       return receipts.has(call.path.split("/").at(-1)!)
         ? json(receipts.get(call.path.split("/").at(-1)!))
         : failure(404);
-    if (call.method === "GET" && call.path === "/api/v2/operations")
+    if (call.method === "GET" && call.path === "/api/execution/operations")
       return json([...operations.values()]);
-    if (call.method === "GET" && call.path.startsWith("/api/v2/pipelines/"))
+    if (call.method === "GET" && call.path.startsWith("/api/execution/pipelines/"))
       return pipelines.has(call.path.split("/").at(-1)!)
         ? json(pipelines.get(call.path.split("/").at(-1)!))
         : failure(404);
-    if (call.method === "PUT" && call.path.startsWith("/api/v2/operations/")) {
+    if (call.method === "PUT" && call.path.startsWith("/api/execution/operations/")) {
       const body = SaveOperationRevisionSchema.parse(call.body);
       const operation = OperationRevisionSchema.parse(body.operation);
       if (body.expectedRevision !== (operations.get(operation.id)?.revision ?? 0))
@@ -135,7 +135,7 @@ export const gatewayFixture = () => {
 
       return json(operation);
     }
-    if (call.method === "PUT" && call.path.startsWith("/api/v2/pipelines/")) {
+    if (call.method === "PUT" && call.path.startsWith("/api/execution/pipelines/")) {
       const body = SavePipelineDefinitionSchema.parse(call.body);
       if (body.expectedRevision !== (pipelines.get(body.pipelineId)?.revision ?? 0))
         return failure(409);
@@ -149,7 +149,7 @@ export const gatewayFixture = () => {
 
       return json(pipeline);
     }
-    if (call.method === "POST" && call.path === "/api/v2/run-requests") {
+    if (call.method === "POST" && call.path === "/api/execution/run-requests") {
       const body = RunRequestInputSchema.parse(call.body);
       const result = receipt(body.requestId);
       receipts.set(body.requestId, result);

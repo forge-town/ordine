@@ -1,7 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@repo/ui/lib/utils";
-import { buttonVariants } from "@repo/ui/button";
+import { Button, buttonVariants } from "@repo/ui/button";
+import { usePageHeaderVariant } from "./PageHeaderVariantContext";
 
 export type PageHeaderProps = {
   actions?: ReactNode;
@@ -11,6 +12,7 @@ export type PageHeaderProps = {
   className?: string;
   eyebrow?: ReactNode;
   icon?: ReactNode;
+  onBack?: () => void;
   sub?: ReactNode;
   title: string;
 };
@@ -23,10 +25,26 @@ export const PageHeader = ({
   className,
   eyebrow,
   icon,
+  onBack: handleBack,
   sub,
   title,
 }: PageHeaderProps) => {
-  const leading = backTo ? (
+  const variant = usePageHeaderVariant();
+  const isSettings = variant === "settings";
+
+  const leading = handleBack ? (
+    <Button
+      aria-label="返回"
+      className="-ml-1.5 size-7 rounded-md"
+      data-testid="page-header-back"
+      size="icon-sm"
+      type="button"
+      variant="ghost"
+      onClick={handleBack}
+    >
+      <ArrowLeft className="size-3.5 text-muted-foreground" />
+    </Button>
+  ) : backTo ? (
     <a
       className={buttonVariants({
         className: "-ml-1.5 size-7 rounded-md",
@@ -38,7 +56,12 @@ export const PageHeader = ({
       <ArrowLeft className="size-3.5 text-muted-foreground" />
     </a>
   ) : icon ? (
-    <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4 [&_svg]:text-muted-foreground">
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center text-muted-foreground [&_svg]:text-muted-foreground",
+        isSettings ? "size-5 [&_svg]:size-5" : "size-4 [&_svg]:size-4",
+      )}
+    >
       {icon}
     </span>
   ) : null;
@@ -47,7 +70,9 @@ export const PageHeader = ({
     return (
       <div
         className={cn(
-          "flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-4 sm:px-7",
+          isSettings
+            ? "flex shrink-0 items-center gap-3 bg-background px-4 pb-3 pt-8 sm:px-7 sm:pb-4 sm:pt-10"
+            : "flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-4 sm:px-7",
           className,
         )}
         data-slot="page-top-bar"
@@ -55,6 +80,44 @@ export const PageHeader = ({
       >
         {leading}
         {children}
+      </div>
+    );
+  }
+
+  if (isSettings) {
+    return (
+      <div
+        className={cn(
+          "flex shrink-0 flex-col items-stretch gap-3 bg-background px-4 pb-3 pt-8 sm:flex-row sm:items-start sm:justify-between sm:px-7 sm:pb-4 sm:pt-10",
+          className,
+        )}
+        data-slot="page-top-bar"
+        data-tauri-drag-region=""
+      >
+        <div className="flex min-w-0 items-start gap-2.5">
+          {leading ? <span className="mt-0.5 flex shrink-0">{leading}</span> : null}
+          <div className="min-w-0">
+            {eyebrow ? (
+              <div className="mb-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                {eyebrow}
+              </div>
+            ) : null}
+            <div className="flex min-w-0 items-baseline gap-2.5">
+              <h1 className="truncate text-[22px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+                {title}
+              </h1>
+              {badge}
+            </div>
+            {sub ? (
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">{sub}</p>
+            ) : null}
+          </div>
+        </div>
+        {actions ? (
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pt-0.5">
+            {actions}
+          </div>
+        ) : null}
       </div>
     );
   }

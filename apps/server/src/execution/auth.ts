@@ -2,11 +2,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { MiddlewareHandler } from "hono";
 import { Result, ResultAsync } from "neverthrow";
 import { z } from "zod/v4";
-import {
-  ExecutionPrincipalSchema,
-  ORDINE_EXECUTION_API_VERSION,
-  type ExecutionPrincipal,
-} from "@repo/schemas";
+import { ExecutionPrincipalSchema, type ExecutionPrincipal } from "@repo/schemas";
+import { extractApiKeyHeader } from "../lib/apiKeysStore";
 import { executionError } from "./errors";
 
 export type ExecutionAuthEnv = {
@@ -58,6 +55,15 @@ export const ExecutionAuthOptionsSchema = z
       .default([]),
     dependencyTimeoutMs: z.number().int().min(1).max(10_000).default(1500),
     credentials: z.array(ExecutionCredentialSchema).min(1).max(16),
+    apiKeyAuth: z
+      .strictObject({
+        principal: ExecutionPrincipalSchema,
+        audience: z.enum(["app", "agent"]).default("app"),
+        verify: z.custom<(key: string) => Promise<boolean> | boolean>(
+          (value) => typeof value === "function",
+        ),
+      })
+      .optional(),
   })
   .refine(
     ({ mode, allowedOrigins }) =>
@@ -107,17 +113,6 @@ export const createExecutionAuthMiddleware = (
 
   return async (context, next) => {
     context.header("Cache-Control", "no-store");
-    if (context.req.header("X-Ordine-Api-Version") !== String(ORDINE_EXECUTION_API_VERSION))
-      return context.json(
-        {
-          error: executionError(
-            "EXECUTION_API_VERSION_UNSUPPORTED",
-            "This endpoint requires execution API version 2.",
-            "authentication",
-          ),
-        },
-        426,
-      );
     const origin = context.req.header("Origin");
     if (origin !== undefined && !config.allowedOrigins.includes(origin))
       return context.json(
@@ -187,27 +182,51 @@ export const createExecutionAuthMiddleware = (
 
       return equal && submitted[slot.transport].success;
     });
-    if (matches.length !== 1)
-      return context.json(
-        {
-          error: executionError(
-            "EXECUTION_UNAUTHORIZED",
-            "Unauthorized or ambiguous execution credentials.",
-            "authentication",
-          ),
-        },
-        401,
+    if (matches.length === 1) {
+      const selected = matches[0]!;
+      context.set(
+        "principal",
+        ExecutionPrincipalSchema.parse({
+          subjectId: selected.subjectId,
+          workspaceId: selected.workspaceId,
+          scopes: selected.scopes,
+        }),
       );
-    const selected = matches[0]!;
-    context.set(
-      "principal",
-      ExecutionPrincipalSchema.parse({
-        subjectId: selected.subjectId,
-        workspaceId: selected.workspaceId,
-        scopes: selected.scopes,
-      }),
+      context.set("credentialAudience", selected.audience);
+      await next();
+
+      return;
+    }
+
+    if (matches.length === 0 && config.apiKeyAuth) {
+      const apiKey = extractApiKeyHeader(
+        context.req.header("X-Ordine-Api-Key"),
+        context.req.header("Authorization"),
+      );
+      if (apiKey) {
+        const verified = await ResultAsync.fromPromise(
+          Promise.resolve().then(() => config.apiKeyAuth!.verify(apiKey)),
+          () => false,
+        );
+        if (verified.isOk() && verified.value) {
+          context.set("principal", ExecutionPrincipalSchema.parse(config.apiKeyAuth.principal));
+          context.set("credentialAudience", config.apiKeyAuth.audience);
+          await next();
+
+          return;
+        }
+      }
+    }
+
+    return context.json(
+      {
+        error: executionError(
+          "EXECUTION_UNAUTHORIZED",
+          "Unauthorized or ambiguous execution credentials.",
+          "authentication",
+        ),
+      },
+      401,
     );
-    context.set("credentialAudience", selected.audience);
-    await next();
   };
 };

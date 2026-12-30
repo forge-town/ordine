@@ -1,4 +1,8 @@
+import type { CSSProperties, ReactNode } from "react";
+import { useRouter, useRouterState } from "@tanstack/react-router";
+import { ResultAsync } from "neverthrow";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@repo/ui/sidebar";
+import { AppErrorBoundary } from "./AppErrorBoundary";
 import { AppSidebar } from "./AppSidebar";
 import { ToastContainer } from "./ToastContainer";
 import { toastStore, ToastStoreProvider } from "../store/toastStore";
@@ -8,8 +12,23 @@ import { NotificationStoreProvider, ToastNotificationBridge } from "../store/not
 import { ThemeApplier, ThemeStoreProvider } from "../store/themeStore";
 import { SearchPipelineDialog } from "./SearchPipelineDialog";
 import { GlobalAgentSurface } from "./GlobalAgentControl";
+import { AppStatusBar } from "./AppStatusBar";
 
-export const AppLayout = ({ children }: { children: React.ReactNode }) => {
+const APP_SHELL_STYLE = {
+  "--app-status-bar-height": "1.75rem",
+} as CSSProperties;
+
+export const AppLayout = ({ children }: { children: ReactNode }) => {
+  const router = useRouter();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const handleGoHome = () => {
+    void ResultAsync.fromPromise(router.navigate({ to: "/" }), () => null).then((result) => {
+      if (result.isErr() && globalThis.location !== undefined) {
+        globalThis.location.assign("/");
+      }
+    });
+  };
+
   return (
     <ThemeStoreProvider>
       <NotificationStoreProvider>
@@ -18,18 +37,32 @@ export const AppLayout = ({ children }: { children: React.ReactNode }) => {
             <SidebarStoreProvider>
               <ThemeApplier />
               <ToastNotificationBridge toastStore={toastStore} />
-              <SidebarProvider widthStorageKey="ordine.sidebar.width">
-                <AppSidebar />
-                <SidebarInset className="h-svh min-w-0 overflow-hidden">
-                  <div className="flex h-12 shrink-0 items-center border-b px-3 md:hidden">
-                    <SidebarTrigger />
-                  </div>
-                  <div className="relative min-h-0 flex-1 overflow-auto">{children}</div>
-                  <GlobalAgentSurface />
-                </SidebarInset>
-                <ToastContainer />
-                <SearchPipelineDialog />
-              </SidebarProvider>
+              <div
+                className="flex h-svh w-full flex-col overflow-hidden"
+                data-slot="app-shell"
+                style={APP_SHELL_STYLE}
+              >
+                <SidebarProvider
+                  className="min-h-0 flex-1 overflow-hidden"
+                  widthStorageKey="ordine.sidebar.width"
+                >
+                  <AppSidebar />
+                  <SidebarInset className="h-full min-h-0 min-w-0 overflow-hidden">
+                    <div className="flex h-12 shrink-0 items-center border-b px-3 md:hidden">
+                      <SidebarTrigger />
+                    </div>
+                    <div className="relative min-h-0 flex-1 overflow-auto">
+                      <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
+                        {children}
+                      </AppErrorBoundary>
+                    </div>
+                    <GlobalAgentSurface />
+                  </SidebarInset>
+                  <ToastContainer />
+                  <SearchPipelineDialog />
+                </SidebarProvider>
+                <AppStatusBar />
+              </div>
             </SidebarStoreProvider>
           </ToastStoreProvider>
         </AutonomyStoreProvider>

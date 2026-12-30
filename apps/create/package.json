@@ -15,7 +15,7 @@
     "dist",
     "app",
     "migrations",
-    "migrations-v2"
+    "migrations-execution"
   ],
   "type": "module",
   "exports": {

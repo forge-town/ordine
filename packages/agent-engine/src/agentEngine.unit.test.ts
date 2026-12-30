@@ -4,8 +4,8 @@ import {
   runCodex,
   runHermes,
   runKimiCode,
-  runMastra,
   runOpencode,
+  runPiAgent,
   type ClaudeStreamEvent,
 } from "@repo/agent";
 
@@ -46,11 +46,6 @@ vi.mock("@repo/agent", () => ({
       value: "fake hermes output",
     };
   }),
-  runMastra: vi.fn(async (opts: { onProgress?: (s: string) => Promise<void> }) => {
-    await opts.onProgress?.("progress");
-
-    return { text: "fake mastra output", events: [] };
-  }),
   runKimiCode: vi.fn(async (opts: { onProgress?: (s: string) => Promise<void> }) => {
     await opts.onProgress?.("progress");
 
@@ -63,6 +58,14 @@ vi.mock("@repo/agent", () => ({
     isErr: () => false,
     value: "fake opencode output",
   })),
+  runPiAgent: vi.fn(async (opts: { onProgress?: (s: string) => Promise<void> }) => {
+    await opts.onProgress?.("progress");
+
+    return {
+      isErr: () => false,
+      value: "fake pi output",
+    };
+  }),
   runOpenclaw: vi.fn(async (opts: { onProgress?: (s: string) => Promise<void> }) => {
     await opts.onProgress?.("progress");
 
@@ -283,7 +286,7 @@ describe("agentEngine", () => {
     const events: Array<{ type: string; sequence?: number; status?: string }> = [];
 
     await agentEngine.run({
-      agent: "mastra",
+      agent: "openclaw",
       mode: "direct",
       systemPrompt: "Analyze this",
       userPrompt: "Hello",
@@ -380,7 +383,7 @@ describe("agentEngine", () => {
     const onProgress = vi.fn();
 
     await agentEngine.run({
-      agent: "mastra",
+      agent: "openclaw",
       mode: "direct",
       systemPrompt: "Analyze this",
       userPrompt: "Hello",
@@ -391,7 +394,7 @@ describe("agentEngine", () => {
     });
 
     expect(getMcpConnectorInjection).not.toHaveBeenCalled();
-    expect(onProgress).toHaveBeenCalledWith(expect.stringContaining("mastra skipped"));
+    expect(onProgress).toHaveBeenCalledWith(expect.stringContaining("openclaw skipped"));
   });
 
   it("dispatches to runHermes without overriding its locally configured model", async () => {
@@ -422,7 +425,7 @@ describe("agentEngine", () => {
 
   it("forwards image attachments to the selected runtime", async () => {
     await agentEngine.run({
-      agent: "mastra",
+      agent: "pi-agent",
       mode: "direct",
       systemPrompt: "system",
       userPrompt: "describe the screenshot",
@@ -437,7 +440,7 @@ describe("agentEngine", () => {
       ],
     });
 
-    expect(runMastra).toHaveBeenCalledWith(
+    expect(runPiAgent).toHaveBeenCalledWith(
       expect.objectContaining({
         attachments: [
           expect.objectContaining({

@@ -136,6 +136,7 @@ export const createJobRunnerRunMethod = (
             claimed.preparedRunId,
           );
           if (!prepared) executionFailure("NOT_FOUND", "PreparedRun is unavailable");
+          const initialOutputsByNode = await serviceBindings.deps.jobs.getResumeOutputs(lease);
           const validateOperation = async (context: OperationAttemptContext) => {
             const current = await serviceBindings.deps.requests.getOperationRevision(
               lease.workspaceId,
@@ -154,6 +155,12 @@ export const createJobRunnerRunMethod = (
             jobId: claimed.id,
             signal: controller.signal,
             maxConcurrency: serviceBindings.deps.maxNodeConcurrency ?? 2,
+            initialOutputsByNode,
+            onNodeReused: async (node, outputs) =>
+              executionServiceResult(async () => {
+                await awaitRunnable();
+                await serviceBindings.deps.jobs.recordReusedNode(lease, node.id, outputs);
+              }),
             getArtifact: async (id) =>
               serviceBindings.deps.artifactStore
                 .metadataForJob({ lease, signal: controller.signal }, id)

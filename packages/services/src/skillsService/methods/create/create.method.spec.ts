@@ -22,7 +22,7 @@ const mockDao = {
 
 const mockSettingsDao = {
   get: vi.fn().mockResolvedValue({
-    defaultAgentRuntime: "mastra",
+    defaultAgentRuntime: "codex",
     defaultApiKey: "test-key",
     defaultModel: "test-model",
   }),

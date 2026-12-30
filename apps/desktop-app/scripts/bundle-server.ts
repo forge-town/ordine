@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readdirSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,7 @@ const ROOT = resolve(__dirname, "..");
 const RESOURCES_DIR = resolve(ROOT, "src-tauri/resources/server");
 const BINARIES_DIR = resolve(ROOT, "src-tauri/binaries");
 
+rmSync(RESOURCES_DIR, { recursive: true, force: true });
 mkdirSync(RESOURCES_DIR, { recursive: true });
 mkdirSync(BINARIES_DIR, { recursive: true });
 
@@ -28,10 +29,10 @@ execFileSync(
 );
 
 // 2. Copy PostgreSQL migrations next to the bundled server.
-const migrationsTarget = resolve(RESOURCES_DIR, "migrations-v2");
+const migrationsTarget = resolve(RESOURCES_DIR, "migrations-execution");
 mkdirSync(migrationsTarget, { recursive: true });
 cpSync(
-  resolve(ROOT, "../create/migrations-v2/0001_execution.sql"),
+  resolve(ROOT, "../create/migrations-execution/0001_execution.sql"),
   resolve(migrationsTarget, "0001_execution.sql"),
 );
 // Product metadata uses a separate private schema and its own unchanged migration chain.

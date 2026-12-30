@@ -4,16 +4,17 @@ import { cn } from "@repo/ui/lib/utils";
 import {
   ClaudeIcon,
   CodexIcon,
+  CopilotIcon,
   DeepSeekIcon,
   HermesAgentIcon,
   KimiIcon,
   KiroIcon,
-  MastraIcon,
   MistralIcon,
   OpenClawIcon,
   OpenCodeIcon,
   PiAgentIcon,
   TraeIcon,
+  ZCodeIcon,
 } from "../../../components/icons";
 
 type RuntimeBrandIcon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -22,7 +23,6 @@ const ICON_MAP: Record<string, { icon: RuntimeBrandIcon; color?: string }> = {
   "claude-code": { icon: ClaudeIcon },
   codex: { icon: CodexIcon },
   hermes: { icon: HermesAgentIcon, color: "text-foreground" },
-  mastra: { icon: MastraIcon, color: "text-foreground" },
   openclaw: { icon: OpenClawIcon },
   "pi-agent": { icon: PiAgentIcon, color: "text-foreground" },
   opencode: { icon: OpenCodeIcon, color: "text-foreground" },
@@ -32,6 +32,9 @@ const ICON_MAP: Record<string, { icon: RuntimeBrandIcon; color?: string }> = {
   "deepseek-reasonix": { icon: DeepSeekIcon },
   kiro: { icon: KiroIcon },
   trae: { icon: TraeIcon },
+  zcode: { icon: ZCodeIcon, color: "text-foreground" },
+  copilot: { icon: CopilotIcon, color: "text-foreground" },
+  "github-copilot": { icon: CopilotIcon, color: "text-foreground" },
 };
 
 export const RuntimeIcon = ({

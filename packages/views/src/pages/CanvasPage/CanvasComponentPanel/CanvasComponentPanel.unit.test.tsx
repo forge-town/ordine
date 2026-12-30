@@ -49,9 +49,12 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-const renderPanel = () => {
+const renderPanel = (open = true) => {
   const store = createCanvasPageStore();
-  store.setState({ screenToFlowPosition: (pos) => ({ x: pos.x, y: pos.y }) });
+  store.setState({
+    isSidebarOpen: open,
+    screenToFlowPosition: (pos) => ({ x: pos.x, y: pos.y }),
+  });
 
   render(
     <CanvasPageStoreContext.Provider value={store}>
@@ -63,11 +66,19 @@ const renderPanel = () => {
 };
 
 describe("CanvasComponentPanel", () => {
-  it("hides cleanly when sidebar is closed and renders docked when open", () => {
-    const store = renderPanel();
+  it("hides cleanly when sidebar is closed by default and renders as a left overlay when open", () => {
+    const closedStore = createCanvasPageStore();
+    expect(closedStore.getState().isSidebarOpen).toBe(false);
+
+    const store = renderPanel(true);
 
     expect(screen.getByTestId("canvas-component-panel")).toBeInTheDocument();
     expect(screen.getByTestId("canvas-component-panel-root")).toHaveClass(
+      "absolute",
+      "inset-y-0",
+      "left-0",
+      "z-30",
+      "w-[232px]",
       "border-r",
       "border-border",
       "bg-surface",
@@ -199,7 +210,7 @@ describe("CanvasComponentPanel", () => {
   it("supports pointer-based drag and drop onto the canvas viewport", () => {
     const store = createCanvasPageStore();
     const handleCreateOperationNode = vi.fn();
-    store.setState({ handleCreateOperationNode });
+    store.setState({ isSidebarOpen: true, handleCreateOperationNode });
 
     render(
       <CanvasPageStoreContext.Provider value={store}>
@@ -212,18 +223,37 @@ describe("CanvasComponentPanel", () => {
 
     const viewport = screen.getByTestId("canvas-flow-viewport");
     vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue({
-      left: 240,
+      left: 0,
       top: 48,
       right: 1200,
       bottom: 800,
-      width: 960,
+      width: 1200,
       height: 752,
-      x: 240,
+      x: 0,
+      y: 48,
+      toJSON: () => ({}),
+    });
+
+    const panel = screen.getByTestId("canvas-component-panel-root");
+    vi.spyOn(panel, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      top: 48,
+      right: 232,
+      bottom: 800,
+      width: 232,
+      height: 752,
+      x: 0,
       y: 48,
       toJSON: () => ({}),
     });
 
     const entryButton = screen.getByRole("button", { name: /Review Code/i });
+    fireEvent.pointerDown(entryButton, { button: 0, clientX: 80, clientY: 160 });
+    fireEvent.pointerMove(globalThis.window, { clientX: 160, clientY: 220 });
+    fireEvent.pointerUp(globalThis.window, { clientX: 160, clientY: 220 });
+
+    expect(handleCreateOperationNode).not.toHaveBeenCalled();
+
     fireEvent.pointerDown(entryButton, { button: 0, clientX: 80, clientY: 160 });
     fireEvent.pointerMove(globalThis.window, { clientX: 520, clientY: 320 });
 

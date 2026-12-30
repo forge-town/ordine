@@ -16,7 +16,7 @@ export const CanvasPublishedPipeline = ({ id }: { id: string }) => {
     id,
     queryOptions: { retry: false, refetchOnWindowFocus: false },
   });
-  if (query.isLoading || query.isPending) return <PageLoadingState variant="detail" />;
+  if (query.isLoading || query.isPending) return <PageLoadingState variant="canvas" />;
   const parsed = PipelineDefinitionSchema.safeParse(result);
   const handleRetry = () => void query.refetch();
 

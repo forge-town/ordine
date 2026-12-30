@@ -49,4 +49,12 @@ describe("getAgentRuntimeCatalogData", () => {
   it("rejects malformed catalog payloads", () => {
     expect(getAgentRuntimeCatalogData({ data: { runtime: "codex" } })).toEqual([]);
   });
+
+  it("retains valid entries while skipping deprecated or unknown runtime entries", () => {
+    expect(
+      getAgentRuntimeCatalogData({
+        data: [entry, { ...entry, runtime: "legacy-removed-runtime" }],
+      }),
+    ).toEqual([entry]);
+  });
 });

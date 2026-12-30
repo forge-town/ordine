@@ -237,7 +237,7 @@
   "idleTimeoutMs": "Idle timeout (ms)",
   "jobActivityBudgetMs": "Job activity budget (ms)",
   "waitBudgetMs": "Wait budget (ms)",
-  "runtimeEnvironment": "Runtime environment",
+  "runtimeEnvironment": "Runtime",
   "inheritDefaults": "Inherit defaults",
   "modelCapabilitiesUnknownOnlyDiscoveredModelsAre": "Model capabilities unknown. Only discovered models are available.",
   "model": "Model",

@@ -110,7 +110,7 @@ export const CanvasComponentPanel = (props: CanvasComponentPanelProps) => {
   return (
     <>
       <aside
-        className="flex h-full w-[232px] shrink-0 flex-col border-r border-border bg-surface"
+        className="absolute inset-y-0 left-0 z-30 flex h-full w-[232px] max-w-full flex-col border-r border-border bg-surface"
         data-testid="canvas-component-panel-root"
       >
         <div

@@ -13,11 +13,17 @@ export const GuestPage = ({ children }: { children: ReactNode }) => {
     return (
       <AuthShell>
         <div
-          className="flex items-center justify-center gap-2 rounded-lg bg-surface px-4 py-5 text-sm text-muted-foreground shadow-soft ring-1 ring-border"
+          className="space-y-4 rounded-xl border border-border bg-surface p-6"
+          data-slot="page-loading-state"
           role="status"
         >
           <span className="sr-only">{t("common.loading")}</span>
-          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-5 w-32" />
+          <div className="space-y-2.5 pt-1">
+            <Skeleton className="h-9 w-full rounded-md" />
+            <Skeleton className="h-9 w-full rounded-md" />
+          </div>
+          <Skeleton className="h-9 w-full rounded-md" />
         </div>
       </AuthShell>
     );

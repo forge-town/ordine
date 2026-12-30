@@ -237,7 +237,7 @@
   "idleTimeoutMs": "无活动超时（ms）",
   "jobActivityBudgetMs": "Job 活动预算（ms）",
   "waitBudgetMs": "等待预算（ms）",
-  "runtimeEnvironment": "运行环境",
+  "runtimeEnvironment": "运行时",
   "inheritDefaults": "继承默认配置",
   "modelCapabilitiesUnknownOnlyDiscoveredModelsAre": "模型能力未知，不能选用未经发现的模型",
   "model": "模型",

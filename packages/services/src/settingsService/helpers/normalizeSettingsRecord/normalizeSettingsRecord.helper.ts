@@ -1,6 +1,6 @@
 import { DefaultAgentRuntimeSchema } from "@repo/schemas";
 
-const DEFAULT_AGENT_RUNTIME = "mastra";
+const DEFAULT_AGENT_RUNTIME = "codex";
 
 export const normalizeSettingsRecord = <T extends { defaultAgentRuntime: unknown }>(
   record: T,

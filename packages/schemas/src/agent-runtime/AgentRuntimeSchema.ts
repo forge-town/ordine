@@ -5,7 +5,6 @@ export const AGENT_RUNTIME_ENUM = {
   CODEX: "codex",
   HERMES: "hermes",
   DEEPSEEK_HARNESS: "deepseek-harness",
-  MASTRA: "mastra",
   MISTRAL_VIBE: "mistral-vibe",
   OPENCLAW: "openclaw",
   PI_AGENT: "pi-agent",
@@ -14,6 +13,7 @@ export const AGENT_RUNTIME_ENUM = {
   DEEPSEEK_REASONIX: "deepseek-reasonix",
   KIRO: "kiro",
   TRAE: "trae",
+  ZCODE: "zcode",
 } as const;
 export const AgentRuntimeSchema = z.enum(AGENT_RUNTIME_ENUM);
 export type AgentRuntime = z.infer<typeof AgentRuntimeSchema>;
@@ -39,7 +39,6 @@ export const DEFAULT_AGENT_RUNTIME_ENUM = {
   CLAUDE_CODE: AGENT_RUNTIME_ENUM.CLAUDE_CODE,
   CODEX: AGENT_RUNTIME_ENUM.CODEX,
   DEEPSEEK_HARNESS: AGENT_RUNTIME_ENUM.DEEPSEEK_HARNESS,
-  MASTRA: AGENT_RUNTIME_ENUM.MASTRA,
   MISTRAL_VIBE: AGENT_RUNTIME_ENUM.MISTRAL_VIBE,
   OPENCLAW: AGENT_RUNTIME_ENUM.OPENCLAW,
   PI_AGENT: AGENT_RUNTIME_ENUM.PI_AGENT,
@@ -48,6 +47,7 @@ export const DEFAULT_AGENT_RUNTIME_ENUM = {
   DEEPSEEK_REASONIX: AGENT_RUNTIME_ENUM.DEEPSEEK_REASONIX,
   KIRO: AGENT_RUNTIME_ENUM.KIRO,
   TRAE: AGENT_RUNTIME_ENUM.TRAE,
+  ZCODE: AGENT_RUNTIME_ENUM.ZCODE,
 } as const;
 export const DefaultAgentRuntimeSchema = z.enum(DEFAULT_AGENT_RUNTIME_ENUM);
 export type DefaultAgentRuntime = z.infer<typeof DefaultAgentRuntimeSchema>;

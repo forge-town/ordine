@@ -96,7 +96,6 @@ export interface UISlice {
   isSidebarOpen: boolean;
   isPropertiesPanelOpen: boolean;
   isCanvasSettingsOpen: boolean;
-  isConsoleOpen: boolean;
   activeJobId: string | null;
   runSyncJobId: string | null;
   contextMenu: ContextMenuState | null;
@@ -106,7 +105,6 @@ export interface UISlice {
   shouldIgnorePaneClick: boolean;
   isQuickAddOpen: boolean;
   quickAddQuery: string;
-  isConsoleCollapsed: boolean;
   isCanvasInteractive: boolean;
   canvasTool: CanvasTool;
   canvasViewMode: CanvasViewMode;
@@ -144,7 +142,6 @@ export interface UISlice {
   openCanvasSettings: () => void;
   closeCanvasSettings: () => void;
   updateCanvasSettings: (settings: Partial<CanvasSettingsState>) => void;
-  toggleConsole: () => void;
   openContextMenu: (state: ContextMenuState) => void;
   closeContextMenu: () => void;
   openConnectionMenu: (state: ContextMenuState) => void;
@@ -155,7 +152,6 @@ export interface UISlice {
   handleCloseQuickAdd: () => void;
   handleToggleQuickAdd: () => void;
   handleQuickAddInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  handleToggleConsoleCollapse: () => void;
   handleToggleCanvasInteractive: () => void;
   setCanvasTool: (tool: CanvasTool) => void;
   setCanvasViewMode: (mode: CanvasViewMode) => void;
@@ -177,7 +173,6 @@ export interface UISlice {
   setNodeRunStatuses: (statuses: Record<string, NodeRunStatus>) => void;
 
   // Semantic actions
-  handleCloseConsole: () => void;
   handleDismissInspection: () => void;
   dismissAllMenus: () => void;
   showPaneContextMenu: (state: ContextMenuState) => void;
@@ -222,10 +217,9 @@ export const createUISlice = (
   isWorkspaceSidebarOpen: false,
   workspacePanelWidth: DEFAULT_WORKSPACE_PANEL_WIDTH,
   nodeCardMode: "compact",
-  isSidebarOpen: !globalThis.matchMedia?.("(max-width: 640px)").matches,
+  isSidebarOpen: false,
   isPropertiesPanelOpen: false,
   isCanvasSettingsOpen: false,
-  isConsoleOpen: false,
   activeJobId: null,
   runSyncJobId: null,
   contextMenu: null,
@@ -235,7 +229,6 @@ export const createUISlice = (
   shouldIgnorePaneClick: false,
   isQuickAddOpen: false,
   quickAddQuery: "",
-  isConsoleCollapsed: false,
   isCanvasInteractive: true,
   canvasTool: "hand",
   canvasViewMode: initialViewMode,
@@ -249,7 +242,7 @@ export const createUISlice = (
   nodeAgentRunIds: {},
   inspectingNodeId: null,
   agentPanel: {
-    isOpen: true,
+    isOpen: false,
     pendingProposal: null,
     diagnostics: null,
     isLoading: false,
@@ -343,10 +336,6 @@ export const createUISlice = (
     set((state) => ({ canvasSettings: { ...state.canvasSettings, ...settings } }));
   },
 
-  toggleConsole: () => {
-    set((state) => ({ isConsoleOpen: !state.isConsoleOpen }));
-  },
-
   openContextMenu: (state) => {
     set({ contextMenu: state });
   },
@@ -399,10 +388,6 @@ export const createUISlice = (
 
   handleQuickAddInputChange: (event) => {
     set({ quickAddQuery: event.target.value });
-  },
-
-  handleToggleConsoleCollapse: () => {
-    set((state) => ({ isConsoleCollapsed: !state.isConsoleCollapsed }));
   },
 
   handleToggleCanvasInteractive: () => {
@@ -528,7 +513,6 @@ export const createUISlice = (
     set({
       activeJobId: live ? job.id : null,
       runSyncJobId: job.id,
-      isConsoleOpen: live,
       isTestRunning: live,
       nodeRunStatuses,
       runningNodeId,
@@ -545,10 +529,6 @@ export const createUISlice = (
   },
 
   // Semantic actions
-  handleCloseConsole: () => {
-    set({ isConsoleOpen: false });
-  },
-
   handleDismissInspection: () => {
     set({ inspectingNodeId: null });
   },

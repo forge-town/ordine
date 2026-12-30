@@ -13,14 +13,30 @@ import {
   executionServiceResult,
 } from "@repo/services/execution";
 import {
+  EXECUTION_INLINE_VALUE_MAX_BYTES,
   ExecutionJsonObjectSchema,
   ExecutionPrincipalSchema,
   ExecutionScopeSchema,
 } from "@repo/schemas";
+import { checkPipelineGrant, type PipelineGrant } from "./execution/pipelineGrant";
 import { createExecutionApi } from "./execution/createExecutionApi";
 import type { ExecutionAuthOptions } from "./execution/auth";
 import { readExecutionJson } from "./execution/body";
-import { executionNotFound } from "./execution/versionBoundary";
+import { executionError } from "./execution/errors";
+
+const MAX_EVENT_PREVIEW_CHARS = 256 * 1024;
+
+const toBoundedEventPayload = (event: unknown) => {
+  const plain = JSON.parse(JSON.stringify(event)) as Record<string, unknown>;
+  if (typeof plain.text === "string" && plain.text.length > MAX_EVENT_PREVIEW_CHARS) {
+    plain.text = `${plain.text.slice(0, MAX_EVENT_PREVIEW_CHARS)}\n\n[truncated preview]`;
+  }
+  if (typeof plain.message === "string" && plain.message.length > MAX_EVENT_PREVIEW_CHARS) {
+    plain.message = `${plain.message.slice(0, MAX_EVENT_PREVIEW_CHARS)}\n\n[truncated preview]`;
+  }
+
+  return ExecutionJsonObjectSchema.parse(plain);
+};
 
 export const createExecutionApplication = (options: {
   database: ExecutionDatabase;
@@ -30,7 +46,9 @@ export const createExecutionApplication = (options: {
   instanceId: string;
   buildRevision: string;
   auth: ExecutionAuthOptions;
+  grant?: PipelineGrant;
   scriptExecutables: Partial<Record<"javascript" | "python" | "bash", string>>;
+  resolveRuntimeEnv?: (runtimeConfigId: string) => Promise<Record<string, string> | undefined>;
   onShutdown?: () => void;
 }) =>
   executionServiceResult(async () => {
@@ -57,13 +75,14 @@ export const createExecutionApplication = (options: {
     });
     const prompt = createExecutionPromptActor({
       artifactStore: artifacts,
+      resolveRuntimeEnv: options.resolveRuntimeEnv,
       onRuntimeEvent: async (context, event) =>
         executionServiceResult(async () => {
           await jobs.appendEvent(context.artifactContext.lease, {
             type: "runtime_event",
             nodeId: context.node.id,
             attemptId: context.attemptId,
-            payload: ExecutionJsonObjectSchema.parse(JSON.parse(JSON.stringify(event))),
+            payload: toBoundedEventPayload(event),
           });
         }),
     });
@@ -84,6 +103,7 @@ export const createExecutionApplication = (options: {
       repository: requests,
       artifactStore: artifacts,
       scriptExecutables: options.scriptExecutables,
+      checkGrant: (run) => (options.grant ? checkPipelineGrant(options.grant, run) : undefined),
       isAccepting: dispatcher.isAccepting,
     });
     const service = createExecutionApiService({
@@ -104,7 +124,7 @@ export const createExecutionApplication = (options: {
           maxNodes: 200,
           maxEdges: 500,
           maxRequestBytes: 2 * 1024 * 1024,
-          maxInlineValueBytes: 256 * 1024,
+          maxInlineValueBytes: EXECUTION_INLINE_VALUE_MAX_BYTES,
         },
         probeDatabase: async () => options.database.probe(),
         listLocalRuntimeIds: async () => {
@@ -113,9 +133,7 @@ export const createExecutionApplication = (options: {
           return runtimes
             .filter(
               (row) =>
-                (row.config.type === "codex" || row.config.type === "claude-code") &&
-                row.config.connection.mode === "local" &&
-                row.config.connection.path,
+                row.config.connection.mode === "local" && Boolean(row.config.connection.path),
             )
             .map((row) => row.id);
         },
@@ -127,7 +145,7 @@ export const createExecutionApplication = (options: {
       dispatcher.closeAdmission();
     };
     if (options.onShutdown)
-      api.post("/api/v2/shutdown", async (context) => {
+      api.post("/api/execution/shutdown", async (context) => {
         if (
           context.get("credentialAudience") !== "app" ||
           !context.get("principal").scopes.includes("execution:control")
@@ -166,7 +184,7 @@ export const createExecutionApplication = (options: {
       if (
         lifecycle.draining &&
         ["POST", "PUT"].includes(context.req.method) &&
-        context.req.path !== "/api/v2/shutdown"
+        context.req.path !== "/api/execution/shutdown"
       )
         return context.json(
           {
@@ -198,7 +216,12 @@ export const createExecutionApplication = (options: {
       ),
     );
     app.route("/", api);
-    app.notFound(executionNotFound);
+    app.notFound((context) =>
+      context.json(
+        { error: executionError("EXECUTION_NOT_FOUND", "Execution endpoint was not found.") },
+        404,
+      ),
+    );
 
     const drainRequests = async () => {
       const deadline = Date.now() + 25_000;

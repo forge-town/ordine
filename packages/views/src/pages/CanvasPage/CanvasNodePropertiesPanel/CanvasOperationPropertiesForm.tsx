@@ -3,6 +3,7 @@ import { cn } from "@repo/ui/lib/utils";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
+import { Skeleton } from "@repo/ui/skeleton";
 import { OperationPortsEditor } from "../../../components/OperationPortsEditor";
 import { type CanvasOperationPropertiesFormProps } from "./canvasExecutorConfig";
 import { useCanvasOperationForm } from "./useCanvasOperationForm";
@@ -46,10 +47,23 @@ export const CanvasOperationPropertiesForm = (props: CanvasOperationPropertiesFo
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
-        <div className="h-8 animate-pulse rounded bg-muted" />
-        <div className="h-8 animate-pulse rounded bg-muted" />
-        <div className="h-8 animate-pulse rounded bg-muted" />
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-8 w-full rounded-md" />
+        </div>
+        <div className="space-y-1.5">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-8 w-full rounded-md" />
+        </div>
+        <div className="space-y-1.5">
+          <Skeleton className="h-3 w-24" />
+          <div className="flex flex-wrap gap-1.5">
+            <Skeleton className="h-7 w-16 rounded-md" />
+            <Skeleton className="h-7 w-18 rounded-md" />
+            <Skeleton className="h-7 w-16 rounded-md" />
+          </div>
+        </div>
       </div>
     );
   }

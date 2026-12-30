@@ -157,6 +157,6 @@ describe("JobDetailPageContent", () => {
     expect(screen.getByTestId("job-artifacts-panel")).toBeInTheDocument();
     expect(screen.getByText("report.md")).toBeInTheDocument();
     expect(screen.getByTestId("job-final-outputs")).toBeInTheDocument();
-    expect(screen.getByTestId("job-event-log-panel")).toBeInTheDocument();
+    expect(screen.queryByTestId("job-event-log-panel")).not.toBeInTheDocument();
   });
 });

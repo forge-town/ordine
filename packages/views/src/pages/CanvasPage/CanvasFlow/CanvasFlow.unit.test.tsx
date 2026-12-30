@@ -32,6 +32,7 @@ vi.mock("@xyflow/react", async (importOriginal) => {
       edgeTypes,
       edges,
       fitView,
+      fitViewOptions,
       onMove,
       elementsSelectable,
       nodesConnectable,
@@ -63,6 +64,7 @@ vi.mock("@xyflow/react", async (importOriginal) => {
       edgeTypes?: Record<string, unknown>;
       edges?: unknown[];
       fitView?: boolean;
+      fitViewOptions?: { padding?: number; maxZoom?: number };
       onMove?: XyFlowReact.OnMove;
       elementsSelectable?: boolean;
       nodesConnectable?: boolean;
@@ -103,6 +105,7 @@ vi.mock("@xyflow/react", async (importOriginal) => {
           )}
           data-edge-types={Object.keys(edgeTypes ?? {}).join(",")}
           data-elements-selectable={String(elementsSelectable ?? true)}
+          data-fit-view-options={JSON.stringify(fitViewOptions ?? null)}
           data-has-on-connect={String(typeof onConnect === "function")}
           data-has-on-connect-end={String(typeof onConnectEnd === "function")}
           data-has-on-connect-start={String(typeof onConnectStart === "function")}
@@ -159,13 +162,8 @@ const wrapper = ({ children }: React.PropsWithChildren) => (
   </CanvasPageStoreProvider>
 );
 
-const renderWithStore = (
-  nodes: PipelineNode[],
-  isConsoleOpen = false,
-  edges: PipelineEdge[] = [],
-) => {
+const renderWithStore = (nodes: PipelineNode[], edges: PipelineEdge[] = []) => {
   const store = createCanvasPageStore(nodes, edges);
-  store.setState({ isConsoleOpen });
 
   render(
     <CanvasPageStoreContext.Provider value={store}>
@@ -203,6 +201,7 @@ describe("CanvasFlow", () => {
   it("renders without crashing", () => {
     const { container } = render(<CanvasFlow />, { wrapper });
     expect(container.firstChild).toBeTruthy();
+    expect(screen.getByTestId("react-flow")).toHaveAttribute("data-auto-fit", "false");
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-zoom", "1.25");
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-min-zoom", "0.1");
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-has-on-node-drag-start", "true");
@@ -210,15 +209,18 @@ describe("CanvasFlow", () => {
   });
 
   it("routes every current edge through the semantic renderer without global animation", () => {
-    renderWithStore([makeNode("source"), makeNode("target")], false, [
-      {
-        id: "edge-1",
-        source: "source",
-        target: "target",
-        type: "default",
-        data: { label: "document" },
-      },
-    ]);
+    renderWithStore(
+      [makeNode("source"), makeNode("target")],
+      [
+        {
+          id: "edge-1",
+          source: "source",
+          target: "target",
+          type: "default",
+          data: { label: "document" },
+        },
+      ],
+    );
 
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-edge-types", "semantic");
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-default-edge-type", "semantic");
@@ -282,14 +284,18 @@ describe("CanvasFlow", () => {
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-delete-key-code", "null");
   });
 
-  it("shows MiniMap when multiple nodes exist and the console is closed", () => {
+  it("shows MiniMap when multiple nodes exist", () => {
     renderWithStore([makeNode("a"), makeNode("b")]);
 
     expect(screen.getByTestId("mini-map")).toBeInTheDocument();
     expect(screen.getByTestId("canvas-grid-lines")).toBeInTheDocument();
     expect(screen.getByTestId("canvas-grid-dots")).toBeInTheDocument();
     expect(screen.queryByTestId("flow-controls")).not.toBeInTheDocument();
-    expect(screen.getByTestId("react-flow")).toHaveAttribute("data-auto-fit", "false");
+    expect(screen.getByTestId("react-flow")).toHaveAttribute("data-auto-fit", "true");
+    expect(screen.getByTestId("react-flow")).toHaveAttribute(
+      "data-fit-view-options",
+      JSON.stringify({ padding: 0.16, maxZoom: 1 }),
+    );
   });
 
   it("hides MiniMap for a single node", () => {
@@ -322,12 +328,6 @@ describe("CanvasFlow", () => {
     expect(screen.queryByTestId("canvas-grid-dots")).not.toBeInTheDocument();
     expect(screen.queryByTestId("flow-controls")).not.toBeInTheDocument();
     expect(screen.getByTestId("react-flow")).toHaveAttribute("data-snap-to-grid", "true");
-  });
-
-  it("hides MiniMap while the console is open", () => {
-    renderWithStore([makeNode("a"), makeNode("b")], true);
-
-    expect(screen.queryByTestId("mini-map")).not.toBeInTheDocument();
   });
 
   it("records viewport zoom changes", () => {
@@ -387,6 +387,7 @@ describe("CanvasFlow", () => {
     fireEvent(viewport, makeDragEvent("drop", dataTransfer, { clientX: 240, clientY: 180 }));
 
     expect(dataTransfer.dropEffect).toBe("copy");
+    expect(screen.getByTestId("react-flow")).toHaveAttribute("data-auto-fit", "false");
     expect(store.getState().nodes).toEqual([
       expect.objectContaining({
         type: "file",

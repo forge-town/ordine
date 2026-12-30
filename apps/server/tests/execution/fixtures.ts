@@ -247,6 +247,7 @@ export const mockService = () =>
     ),
     importInput: vi.fn<ExecutionApiService["importInput"]>().mockReturnValue(okAsync(asset)),
     controlJob: vi.fn<ExecutionApiService["controlJob"]>().mockReturnValue(okAsync(job)),
+    retryJobStep: vi.fn<ExecutionApiService["retryJobStep"]>().mockReturnValue(okAsync(job)),
     ackCheckpoint: vi.fn<ExecutionApiService["ackCheckpoint"]>().mockReturnValue(okAsync(job)),
     approve: vi.fn<ExecutionApiService["approve"]>().mockReturnValue(okAsync(accepted)),
     reject: vi.fn<ExecutionApiService["reject"]>().mockReturnValue(okAsync(rejected)),

@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
+import type { RemoteWorkspaceBinding } from "@repo/schemas";
 
 /**
  * 平台能力注入点。
@@ -14,8 +15,12 @@ export interface PlatformCapabilities {
   copyText: (text: string) => Promise<void>;
   /** 使用客户端默认程序打开路径；Web 端对不支持的本地路径可拒绝。 */
   openPath?: (path: string) => Promise<void>;
-  /** 当前客户端的 Ordine REST API 根地址（不含末尾斜杠）。 */
+  /** 当前客户端的 Ordine REST API 根地址（不含末尾斜杠）；切换到远程工作区时指向远程代理。 */
   apiBaseUrl: string;
+  /** 本机 Ordine REST API 根地址（不受远程工作区切换影响，用于管理本地 API 密钥与远程工作区绑定）。 */
+  localApiBaseUrl?: string;
+  /** 当前激活的远程工作区绑定；为 null 或 undefined 表示当前处于本地工作区。 */
+  activeRemoteWorkspace?: RemoteWorkspaceBinding | null;
   localUsername?: () => Promise<string | null>;
   /** 发起平台感知的请求。Desktop 实现会为 sidecar 请求附加认证头。 */
   request: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;

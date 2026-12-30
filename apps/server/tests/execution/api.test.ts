@@ -10,7 +10,6 @@ const setup = () => {
   return { service, app: createExecutionApi({ service, auth: f.auth, readiness: f.readiness }) };
 };
 const headers = {
-  "X-Ordine-Api-Version": "2",
   "X-Desktop-Token": f.agentToken,
   "Content-Type": "application/json",
 };
@@ -18,19 +17,15 @@ it.each([
   ["GET", "/health"],
   ["GET", "/api/jobs"],
   ["GET", "/api/pipelines"],
-  ["POST", "/api/pipelines/old-pipeline/run"],
-])(
-  "rejects legacy %s %s with an explicit version error without invoking services",
-  async (method, path) => {
-    const { app, service } = setup();
-    const response = await app.request(path, { method });
-    expect(response.status).toBe(426);
-    expect(await response.json()).toMatchObject({
-      error: { code: "EXECUTION_API_VERSION_UNSUPPORTED" },
-    });
-    for (const handler of Object.values(service)) expect(handler).not.toHaveBeenCalled();
-  },
-);
+])("returns 404 for unknown routes %s %s without invoking services", async (method, path) => {
+  const { app, service } = setup();
+  const response = await app.request(path, { method });
+  expect(response.status).toBe(404);
+  expect(await response.json()).toMatchObject({
+    error: { code: "EXECUTION_NOT_FOUND" },
+  });
+  for (const handler of Object.values(service)) expect(handler).not.toHaveBeenCalled();
+});
 const routes = [
   ["GET", "/operations", "listOperations", [f.operation], undefined, []],
   [
@@ -124,7 +119,7 @@ describe("execution v2 HTTP contracts", () => {
     "routes %s %s directly to the scoped service and shared DTO",
     async (method, path, action, expected, body, args) => {
       const { app, service } = setup();
-      const response = await app.request(`/api/v2${path}`, {
+      const response = await app.request(`/api/execution${path}`, {
         method,
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -139,7 +134,7 @@ describe("execution v2 HTTP contracts", () => {
   );
   it("serves versioned authenticated readiness and checks read scope", async () => {
     const { app } = setup();
-    const response = await app.request("/api/v2/readiness", { headers });
+    const response = await app.request("/api/execution/readiness", { headers });
     expect(response.status).toBe(200);
     expect(ExecutionReadinessSchema.parse(await response.json()).status).toBe("ready");
     const noRead = createExecutionApi({
@@ -150,13 +145,16 @@ describe("execution v2 HTTP contracts", () => {
         credentials: [{ ...f.auth.credentials[0]!, scopes: ["execution:submit"] }],
       },
     });
-    expect((await noRead.request("/api/v2/readiness", { headers })).status).toBe(403);
+    expect((await noRead.request("/api/execution/readiness", { headers })).status).toBe(403);
   });
   it("returns byte-for-byte artifact ranges with provenance headers", async () => {
     const { app, service } = setup();
-    const response = await app.request("/api/v2/artifacts/artifact-1/content?offset=0&length=3", {
-      headers,
-    });
+    const response = await app.request(
+      "/api/execution/artifacts/artifact-1/content?offset=0&length=3",
+      {
+        headers,
+      },
+    );
     expect(response.status).toBe(206);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(Uint8Array.of(0, 255, 128));
     expect(response.headers.get("Content-Range")).toBe("bytes 0-2/3");
@@ -171,7 +169,7 @@ describe("execution v2 HTTP contracts", () => {
     const { app, service } = setup();
     for (const action of ["approve", "reject"] as const) {
       for (const origin of [undefined, "https://app.example"]) {
-        const denied = await app.request(`/api/v2/approvals/approval-1/${action}`, {
+        const denied = await app.request(`/api/execution/approvals/approval-1/${action}`, {
           method: "POST",
           headers: {
             ...headers,
@@ -184,7 +182,7 @@ describe("execution v2 HTTP contracts", () => {
         expect(denied.status).toBe(403);
         expect(service[action]).not.toHaveBeenCalled();
       }
-      const accepted = await app.request(`/api/v2/approvals/approval-1/${action}`, {
+      const accepted = await app.request(`/api/execution/approvals/approval-1/${action}`, {
         method: "POST",
         headers: { ...headers, "X-Desktop-Token": f.appToken },
         body: "{}",
@@ -204,20 +202,20 @@ describe("execution v2 HTTP contracts", () => {
         credentials: [{ ...f.auth.credentials[0]!, token: undefined, readToken: reader }],
       },
     });
-    const response = await app.request("/api/v2/run-requests", {
+    const response = await app.request("/api/execution/run-requests", {
       method: "OPTIONS",
       headers: {
         Origin: "https://app.example",
         "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "Content-Type, X-Desktop-Token, X-Ordine-Api-Version",
+        "Access-Control-Request-Headers": "Content-Type, X-Desktop-Token",
       },
     });
     expect(response.status).toBe(204);
     expect(reader).not.toHaveBeenCalled();
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://app.example");
-    expect(response.headers.get("Access-Control-Allow-Headers")).toContain("x-ordine-api-version");
-    const denied = await app.request("/api/v2/jobs", {
-      headers: { Origin: "https://app.example", "X-Ordine-Api-Version": "2" },
+    expect(response.headers.get("Access-Control-Allow-Headers")).toContain("x-desktop-token");
+    const denied = await app.request("/api/execution/jobs", {
+      headers: { Origin: "https://app.example" },
     });
     expect(denied.status).toBe(401);
   });
@@ -232,7 +230,7 @@ describe("execution v2 HTTP contracts", () => {
     },
   ])("rejects untrusted or unsupported preflight %j", async (preflightHeaders) => {
     const { app } = setup();
-    const response = await app.request("/api/v2/jobs", {
+    const response = await app.request("/api/execution/jobs", {
       method: "OPTIONS",
       headers: Object.fromEntries(
         Object.entries(preflightHeaders).filter(
@@ -249,15 +247,9 @@ describe("execution v2 HTTP contracts", () => {
     "/operations",
     "/approvals/approval-1",
     "/artifacts/artifact-1/content",
-  ])("requires authentication and API version for %s", async (path) => {
+  ])("requires authentication for %s", async (path) => {
     const { app, service } = setup();
-    expect(
-      (await app.request(`/api/v2${path}`, { headers: { "X-Ordine-Api-Version": "2" } })).status,
-    ).toBe(401);
-    expect(
-      (await app.request(`/api/v2${path}`, { headers: { "X-Desktop-Token": f.agentToken } }))
-        .status,
-    ).toBe(426);
+    expect((await app.request(`/api/execution${path}`)).status).toBe(401);
     for (const method of Object.values(service)) expect(method).not.toHaveBeenCalled();
   });
   it.each([
@@ -283,7 +275,7 @@ describe("execution v2 HTTP contracts", () => {
     ],
   ])("rejects invalid %s %s before service invocation", async (method, path, body) => {
     const { app, service } = setup();
-    const response = await app.request(`/api/v2${path}`, {
+    const response = await app.request(`/api/execution${path}`, {
       method,
       headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -294,7 +286,7 @@ describe("execution v2 HTTP contracts", () => {
   });
   it("rejects oversized streamed ordinary JSON and applies the separate input import limit", async () => {
     const { app, service } = setup();
-    const normal = await app.request("/api/v2/run-requests", {
+    const normal = await app.request("/api/execution/run-requests", {
       method: "POST",
       headers,
       body: JSON.stringify({ content: "x".repeat(2 * 1024 * 1024) }),
@@ -309,7 +301,7 @@ describe("execution v2 HTTP contracts", () => {
     };
     expect(
       (
-        await app.request("/api/v2/input-assets", {
+        await app.request("/api/execution/input-assets", {
           method: "POST",
           headers,
           body: JSON.stringify(body),
@@ -320,7 +312,7 @@ describe("execution v2 HTTP contracts", () => {
     service.importInput.mockClear();
     expect(
       (
-        await app.request("/api/v2/input-assets", {
+        await app.request("/api/execution/input-assets", {
           method: "POST",
           headers,
           body: JSON.stringify({ ...body, contentBase64: "x".repeat(12 * 1024 * 1024) }),
@@ -339,7 +331,7 @@ describe("execution v2 HTTP contracts", () => {
     ] as const) {
       expect(
         (
-          await app.request("/api/v2/run-requests", {
+          await app.request("/api/execution/run-requests", {
             method: "POST",
             headers: { ...headers, ...extraHeaders },
             body,
@@ -363,7 +355,7 @@ describe("execution v2 HTTP contracts", () => {
       retryable: false,
     });
     service.getJob.mockReturnValue(errAsync(error));
-    const response = await app.request("/api/v2/jobs/job-1", { headers });
+    const response = await app.request("/api/execution/jobs/job-1", { headers });
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ error });
   });
@@ -372,7 +364,7 @@ describe("execution v2 HTTP contracts", () => {
     service.getJob.mockImplementationOnce(() => {
       throw new Error("C:/private/database.key secret-token");
     });
-    const unexpected = await app.request("/api/v2/jobs/job-1", { headers });
+    const unexpected = await app.request("/api/execution/jobs/job-1", { headers });
     expect(unexpected.status).toBe(500);
     expect(await unexpected.text()).not.toMatch(/private|database.key|secret-token/);
     service.getJob.mockReturnValueOnce(
@@ -383,11 +375,11 @@ describe("execution v2 HTTP contracts", () => {
         retryable: true,
       }),
     );
-    const privateError = await app.request("/api/v2/jobs/job-1", { headers });
+    const privateError = await app.request("/api/execution/jobs/job-1", { headers });
     expect(privateError.status).toBe(503);
     expect(await privateError.text()).not.toContain("C:/private");
     service.getJob.mockReturnValueOnce(okAsync({ data: f.job } as never));
-    const legacy = await app.request("/api/v2/jobs/job-1", { headers });
+    const legacy = await app.request("/api/execution/jobs/job-1", { headers });
     expect(legacy.status).toBe(500);
     expect((await legacy.json()).error.code).toBe("EXECUTION_RESPONSE_INVALID");
   });
@@ -396,19 +388,21 @@ describe("execution v2 HTTP contracts", () => {
     expect(
       (await app.request("/api/pipelines/pipeline-1/run", { method: "POST", headers, body: "{}" }))
         .status,
-    ).toBe(426);
+    ).toBe(404);
     expect(service.submit).not.toHaveBeenCalled();
   });
   it("rejects service ranges that exceed the requested bytes or report inconsistent metadata", async () => {
     const { app, service } = setup();
-    const tooLong = await app.request("/api/v2/artifacts/artifact-1/content?length=2", { headers });
+    const tooLong = await app.request("/api/execution/artifacts/artifact-1/content?length=2", {
+      headers,
+    });
     expect(tooLong.status).toBe(500);
     service.readArtifact.mockReturnValueOnce(
       okAsync({ metadata: f.artifact, bytes: Uint8Array.of(0), offset: 0, totalSizeBytes: 4 }),
     );
-    expect((await app.request("/api/v2/artifacts/artifact-1/content", { headers })).status).toBe(
-      500,
-    );
+    expect(
+      (await app.request("/api/execution/artifacts/artifact-1/content", { headers })).status,
+    ).toBe(500);
   });
   it("retains the original requestId on an uncertain service outcome without retrying", async () => {
     const { app, service } = setup();
@@ -421,7 +415,7 @@ describe("execution v2 HTTP contracts", () => {
         requestId: f.requestId,
       }),
     );
-    const response = await app.request("/api/v2/run-requests", {
+    const response = await app.request("/api/execution/run-requests", {
       method: "POST",
       headers,
       body: JSON.stringify(f.submission),

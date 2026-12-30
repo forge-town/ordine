@@ -84,28 +84,34 @@ export const NotificationCenter = ({ className, variant = "sidebar" }: Notificat
             "relative flex items-center text-foreground/70 outline-none transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring",
             variant === "rail"
               ? "size-9 justify-center rounded-md"
-              : "h-8 w-full gap-2 overflow-hidden rounded-md px-2 text-left text-sm group-data-[collapsible=icon]/sidebar:size-8! group-data-[collapsible=icon]/sidebar:p-2!",
+              : "h-8 w-full gap-2 overflow-hidden rounded-md pl-2 pr-0 text-left text-sm group-data-[collapsible=icon]/sidebar:size-8! group-data-[collapsible=icon]/sidebar:p-2!",
           )}
           data-testid="notification-bell"
         >
-          <Bell className="size-4" />
+          <Bell className="size-4 shrink-0" />
           {variant === "sidebar" ? (
-            <span className="truncate group-data-[collapsible=icon]/sidebar:hidden">
+            <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]/sidebar:hidden">
               {t("notifications.title")}
             </span>
           ) : null}
           {unreadCount > 0 ? (
-            <span
-              className={cn(
-                "absolute flex min-h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[9px] font-bold text-background",
-                variant === "rail"
-                  ? "-right-1 -top-1"
-                  : "right-2 group-data-[collapsible=icon]/sidebar:-right-1 group-data-[collapsible=icon]/sidebar:-top-1",
-              )}
-              data-testid="notification-unread"
-            >
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
+            variant === "rail" ? (
+              <span
+                className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[9px] font-bold text-background"
+                data-testid="notification-unread"
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            ) : (
+              <span className="flex w-7 shrink-0 items-center justify-center group-data-[collapsible=icon]/sidebar:absolute group-data-[collapsible=icon]/sidebar:-right-1 group-data-[collapsible=icon]/sidebar:-top-1 group-data-[collapsible=icon]/sidebar:w-auto">
+                <span
+                  className="flex min-h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[9px] font-bold tabular-nums text-background"
+                  data-testid="notification-unread"
+                >
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              </span>
+            )
           ) : null}
         </PopoverTrigger>
 

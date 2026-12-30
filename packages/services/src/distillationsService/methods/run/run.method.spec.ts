@@ -54,7 +54,7 @@ const mockAgentRawExportsDao = {
   findByJobId: vi.fn().mockResolvedValue([
     {
       id: 1,
-      agentRuntime: "mastra",
+      agentRuntime: "codex",
       agentId: "prompt-executor",
       modelId: "kimi-k2",
       tokenInput: 20,
@@ -87,7 +87,7 @@ const mockPipelinesDao = {
 
 const mockSettingsDao = {
   get: vi.fn().mockResolvedValue({
-    defaultAgentRuntime: "mastra",
+    defaultAgentRuntime: "codex",
     defaultApiKey: "secret",
     defaultModel: "kimi-k2",
   }),

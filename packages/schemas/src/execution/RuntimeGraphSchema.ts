@@ -88,6 +88,7 @@ export const RuntimeNodeSchema = z.strictObject({
   }),
   executionOverrides: NodeExecutionOverridesSchema.default({}),
   failurePolicy: z.enum(["required", "best_effort"]).default("required"),
+  gateCriteria: z.string().max(4000).optional(),
   retry: z
     .strictObject({
       maxAttempts: z.number().int().min(1).max(3).default(1),

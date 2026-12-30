@@ -207,9 +207,20 @@ export const probeMcpProtocol = async (
     state.allowIrreversible = policy.allowIrreversible;
     state.writePolicy = policy.mode === "yolo" || policy.allowWrite ? "enabled" : "disabled";
 
-    const readiness = await requestJson(env, "/api/v2/readiness", timeoutMs);
+    const readiness = await requestJson(env, "/api/execution/readiness", timeoutMs);
     state.apiReachable = readiness.ok || (readiness.status ?? 0) > 0;
-    if (!readiness.ok) {
+    const parsedNotReady =
+      !readiness.ok && readiness.status === 503
+        ? parseJson(readiness.message).match(
+            (value) => {
+              const candidate = ExecutionReadinessSchema.safeParse(value);
+
+              return candidate.success && candidate.data.status !== "ready" ? candidate : null;
+            },
+            () => null,
+          )
+        : null;
+    if (!readiness.ok && !parsedNotReady?.success) {
       await client.close();
 
       return {
@@ -223,7 +234,9 @@ export const probeMcpProtocol = async (
         message: readiness.message,
       };
     }
-    const parsed = ExecutionReadinessSchema.safeParse(readiness.data);
+    const parsed = parsedNotReady?.success
+      ? parsedNotReady
+      : ExecutionReadinessSchema.safeParse(readiness.ok ? readiness.data : undefined);
     if (!parsed.success) {
       await client.close();
 
@@ -250,7 +263,7 @@ export const probeMcpProtocol = async (
   const called = await ResultAsync.fromPromise(
     client.callTool(
       {
-        name: "ordine.v2.jobs.list",
+        name: "ordine.jobs.list",
         arguments: {},
       },
       undefined,
@@ -277,7 +290,7 @@ export const probeMcpProtocol = async (
   }
   if (!state.safeToolCall) {
     state.failureLayer = toolFailureLayer(called.value, "safe_tool_call_failed");
-    state.message = "ordine.v2.jobs.list returned an MCP tool error";
+    state.message = "ordine.jobs.list returned an MCP tool error";
     await client.close();
 
     return state;

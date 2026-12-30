@@ -31,6 +31,7 @@ import { ResultAsync } from "neverthrow";
 import { ResourceName } from "../../../constants";
 import { RuntimeIcon } from "../../../pages/RuntimesPage/RuntimeIcon";
 import { RuntimeCapabilitiesCard } from "../../RuntimeDetailPage/RuntimeCapabilitiesCard";
+import { RuntimeEnvCard } from "../../RuntimeDetailPage/RuntimeEnvCard";
 
 const AGENT_TYPE_OPTIONS = AgentRuntimeSchema.options;
 const CONNECTION_MODES = ["local", "ssh"] as const;
@@ -41,7 +42,17 @@ const editFormSchema = AgentRuntimeConfigSchema;
 type EditFormInput = z.input<typeof editFormSchema>;
 type EditFormValues = z.output<typeof editFormSchema>;
 
-export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) => {
+export interface RuntimeEditFormProps {
+  runtime: AgentRuntimeConfig;
+  onBack?: () => void;
+  onSaved?: () => void;
+}
+
+export const RuntimeEditForm = ({
+  runtime,
+  onBack: handleBack,
+  onSaved: handleSaved,
+}: RuntimeEditFormProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const runtimeId = runtime.id;
@@ -57,6 +68,7 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
   const localCapabilities = form.watch("connection.capabilities") as
     | LocalExecutionCapabilities
     | undefined;
+  const localEnv = form.watch("connection.env") as Record<string, string> | undefined;
   const handleCapabilitiesChange = useCallback(
     (next: LocalExecutionCapabilities) => {
       const currentConnection = form.getValues("connection");
@@ -66,6 +78,14 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
         { ...currentConnection, capabilities: next },
         { shouldDirty: true },
       );
+    },
+    [form],
+  );
+  const handleEnvChange = useCallback(
+    (next: Record<string, string>) => {
+      const currentConnection = form.getValues("connection");
+      if (currentConnection.mode !== "local") return;
+      form.setValue("connection", { ...currentConnection, env: next }, { shouldDirty: true });
     },
     [form],
   );
@@ -85,6 +105,11 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
       return;
     }
 
+    if (handleSaved) {
+      handleSaved();
+
+      return;
+    }
     await navigate({ to: "/runtimes/$runtimeId", params: { runtimeId } });
   });
 
@@ -99,6 +124,8 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
     },
     [form],
   );
+
+  const detailBackTo = handleBack ? undefined : `/runtimes/${runtimeId}`;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -115,9 +142,10 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
             </Button>
           </div>
         }
-        backTo={`/runtimes/${runtimeId}`}
+        backTo={detailBackTo}
         icon={<RuntimeIcon className="h-4 w-4" type={runtime.type} />}
         title={`${t(`${s}.edit`)} — ${runtime.name || t(`${s}.unnamed`)}`}
+        onBack={handleBack}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
@@ -207,6 +235,13 @@ export const RuntimeEditForm = ({ runtime }: { runtime: AgentRuntimeConfig }) =>
 
               {connectionMode === "local" && (
                 <>
+                  <Separator />
+                  <RuntimeEnvCard
+                    runtimeType={runtimeType}
+                    showSaveButton={false}
+                    value={localEnv}
+                    onChange={handleEnvChange}
+                  />
                   <Separator />
                   <RuntimeCapabilitiesCard
                     runtimeType={runtimeType}

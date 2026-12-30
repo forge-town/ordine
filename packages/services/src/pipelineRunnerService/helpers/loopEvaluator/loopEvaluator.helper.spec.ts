@@ -41,7 +41,7 @@ describe("loopEvaluator", () => {
         allowedTools: [],
       }),
     );
-    expect(mockRun).not.toHaveBeenCalledWith(expect.objectContaining({ agent: "mastra" }));
+    expect(mockRun).not.toHaveBeenCalledWith(expect.objectContaining({ agent: "claude-code" }));
   });
 
   it("returns false when agent responds with FAIL", async () => {

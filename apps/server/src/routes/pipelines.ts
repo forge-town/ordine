@@ -1,4 +1,3 @@
-import { legacyExecutionDisabled } from "./legacyExecutionDisabled.js";
 import { Hono, type Context } from "hono";
 import { ResultAsync } from "neverthrow";
 import { z } from "zod/v4";
@@ -206,8 +205,6 @@ pipelinesRoutes.post("/:id/propose-actions", async (c) => {
 
   return c.json(result);
 });
-
-pipelinesRoutes.post("/:id/run", legacyExecutionDisabled);
 
 pipelinesRoutes.post("/generate-structure", async (c) => {
   const bodyResult = await ResultAsync.fromPromise(

@@ -49,8 +49,8 @@ describe("execution v2 Refine provider", () => {
     const getOneResult = await provider.getOne({ resource: "job-summaries", id: "job" });
     expect(getOneResult.data).toEqual(summary);
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
-      "http://127.0.0.1:19433/api/v2/job-summaries",
-      "http://127.0.0.1:19433/api/v2/job-summaries/job",
+      "http://127.0.0.1:19433/api/execution/job-summaries",
+      "http://127.0.0.1:19433/api/execution/job-summaries/job",
     ]);
     fetcher.mockResolvedValueOnce(json([{ id: "legacy", title: "Old Job", status: "done" }]));
     await expect(provider.getList({ resource: "job-summaries" })).rejects.toThrow();
@@ -68,13 +68,12 @@ describe("execution v2 Refine provider", () => {
     fetcher.mockResolvedValueOnce(json([]));
     await provider.getList({ resource: "pipelines" });
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
-      "http://127.0.0.1:9433/api/v2/pipelines",
-      "http://127.0.0.1:9433/api/v2/pipelines",
+      "http://127.0.0.1:9433/api/execution/pipelines",
+      "http://127.0.0.1:9433/api/execution/pipelines",
     ]);
     expect(
       fetcher.mock.calls.map(([, init]) => new Headers(init?.headers).get("X-Desktop-Token")),
     ).toEqual(["first", "second"]);
-    expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get("X-Ordine-Api-Version")).toBe("2");
     fetcher.mockResolvedValueOnce(json({ data: [] }));
     await expect(provider.getList({ resource: "pipelines" })).rejects.toThrow();
   });
@@ -185,7 +184,7 @@ describe("execution v2 Refine provider", () => {
     ).rejects.toMatchObject({ statusCode: 404 });
     expect(fetcher).toHaveBeenCalledOnce();
     expect(fetcher.mock.calls[0]?.[0]).toBe(
-      "http://localhost:9433/api/v2/operations/op-1/revisions/2",
+      "http://localhost:9433/api/execution/operations/op-1/revisions/2",
     );
   });
   it("downloads complete binary content in ranges and verifies SHA-256 before exposing a file", async () => {
@@ -221,9 +220,9 @@ describe("execution v2 Refine provider", () => {
     });
     expect(response.data).toMatchObject({ name: "report.bin", sha256, sizeBytes: bytes.length });
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
-      "http://localhost:9433/api/v2/artifacts/asset-1",
-      "http://localhost:9433/api/v2/artifacts/asset-1/content?offset=0&length=1048576",
-      "http://localhost:9433/api/v2/artifacts/asset-1/content?offset=1048576&length=4",
+      "http://localhost:9433/api/execution/artifacts/asset-1",
+      "http://localhost:9433/api/execution/artifacts/asset-1/content?offset=0&length=1048576",
+      "http://localhost:9433/api/execution/artifacts/asset-1/content?offset=1048576&length=4",
     ]);
     fetcher
       .mockResolvedValueOnce(json({ ...metadata, sizeBytes: 3, sha256: "0".repeat(64) }))

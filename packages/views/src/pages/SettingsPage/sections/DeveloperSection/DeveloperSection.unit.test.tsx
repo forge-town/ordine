@@ -38,7 +38,7 @@ vi.mock("@refinedev/core", () => ({
   useOne: () => ({
     query: { isLoading: false },
     result: {
-      defaultAgentRuntime: "mastra",
+      defaultAgentRuntime: "codex",
       defaultOutputPath: "/tmp/ordine-output",
     },
   }),

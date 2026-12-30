@@ -6,7 +6,6 @@ const EXPECTED_LABELS: ReadonlyArray<readonly [string, string]> = [
   ["claude-code", "Claude"],
   ["codex", "Codex"],
   ["hermes", "Hermes Agent"],
-  ["mastra", "Mastra"],
   ["openclaw", "OpenClaw"],
   ["pi-agent", "Pi Agent"],
   ["opencode", "OpenCode"],

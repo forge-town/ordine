@@ -15,6 +15,7 @@ import {
   ExecutionIdentifierSchema,
   ExecutionInputAssetSchema,
   ExecutionJobControlSchema,
+  ExecutionJobRetryStepSchema,
   ExecutionJobResultSchema,
   ExecutionJobSchema,
   ExecutionJobSummarySchema,
@@ -38,7 +39,6 @@ import { createExecutionCorsMiddleware } from "./cors";
 import { createExecutionReadinessHandler } from "./readiness";
 import { executionError, executionErrorStatus, publicExecutionError } from "./errors";
 import { INPUT_ASSET_JSON_MAX_BYTES, readExecutionJson } from "./body";
-import { executionNotFound } from "./versionBoundary";
 
 const empty = z.strictObject({});
 const id = z.strictObject({ id: ExecutionIdentifierSchema });
@@ -74,13 +74,13 @@ export type ExecutionApiOptions = {
   readiness: Parameters<typeof createExecutionReadinessHandler>[0];
 };
 
-/** Complete versioned HTTP boundary. The composition root owns mounting and dependencies. */
+/** Complete execution HTTP boundary. The composition root owns mounting and dependencies. */
 export const createExecutionApi = ({ service, auth, readiness }: ExecutionApiOptions) => {
   const app = new Hono<ExecutionAuthEnv>();
   // Build auth first so invalid credential slots fail startup even before preflight is served.
   const authentication = createExecutionAuthMiddleware(auth);
-  app.use("/api/v2/*", createExecutionCorsMiddleware(auth));
-  app.use("/api/v2/*", authentication);
+  app.use("/api/execution/*", createExecutionCorsMiddleware(auth));
+  app.use("/api/execution/*", authentication);
   app.onError((_error, context) =>
     context.json(
       {
@@ -112,7 +112,7 @@ export const createExecutionApi = ({ service, auth, readiness }: ExecutionApiOpt
       respond?: (value: z.output<O>, context: Context<ExecutionAuthEnv>) => Response;
     } = {},
   ) =>
-    app.on(method, `/api/v2${path}`, async (context) => {
+    app.on(method, `/api/execution${path}`, async (context) => {
       const principal = context.get("principal");
       if (
         !principal.scopes.includes(scope) ||
@@ -155,7 +155,7 @@ export const createExecutionApi = ({ service, auth, readiness }: ExecutionApiOpt
           {
             error: executionError(
               "EXECUTION_INPUT_INVALID",
-              "Request parameters or JSON do not match the execution v2 contract.",
+              "Request parameters or JSON do not match the execution contract.",
             ),
           },
           400,
@@ -184,7 +184,7 @@ export const createExecutionApi = ({ service, auth, readiness }: ExecutionApiOpt
     });
 
   app.get(
-    "/api/v2/readiness",
+    "/api/execution/readiness",
     async (context, next) => {
       if (!context.get("principal").scopes.includes("execution:read"))
         return context.json(
@@ -363,6 +363,15 @@ export const createExecutionApi = ({ service, auth, readiness }: ExecutionApiOpt
   );
   register(
     "POST",
+    "/jobs/:id/retry-step",
+    "execution:control",
+    identified(ExecutionJobRetryStepSchema),
+    ExecutionJobSchema,
+    (principal, input) => service.retryJobStep(principal, input.params.id, input.body),
+    { status: 202 },
+  );
+  register(
+    "POST",
     "/jobs/:id/checkpoints/:nodeId/ack",
     "execution:control",
     z.strictObject({
@@ -502,7 +511,12 @@ export const createExecutionApi = ({ service, auth, readiness }: ExecutionApiOpt
     ExecutionWorkspaceSettingsRecordSchema,
     (principal, input) => service.saveWorkspaceSettings(principal, input.body),
   );
-  app.notFound(executionNotFound);
+  app.notFound((context) =>
+    context.json(
+      { error: executionError("EXECUTION_NOT_FOUND", "Execution endpoint was not found.") },
+      404,
+    ),
+  );
 
   return app;
 };

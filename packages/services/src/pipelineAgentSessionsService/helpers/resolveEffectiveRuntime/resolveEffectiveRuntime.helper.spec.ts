@@ -328,7 +328,7 @@ describe("createPipelineAgentSessionsService", () => {
   });
   it("uses the configured default runtime instead of preferring Codex implicitly", async () => {
     mockSettingsDao.get.mockResolvedValueOnce({
-      defaultAgentRuntime: "mastra",
+      defaultAgentRuntime: "pi-agent",
       defaultApiKey: "test-key",
       defaultModel: "test-model",
     });
@@ -340,9 +340,9 @@ describe("createPipelineAgentSessionsService", () => {
         connection: { mode: "local" },
       },
       {
-        id: "runtime-mastra",
-        name: "Mastra",
-        type: "mastra",
+        id: "runtime-pi",
+        name: "Pi Agent",
+        type: "pi-agent",
         connection: { mode: "local" },
       },
     ]);
@@ -352,6 +352,6 @@ describe("createPipelineAgentSessionsService", () => {
 
     await createPipelineAgentSessionsService({} as never).planSession("session-1");
 
-    expect(mockRunAgent).toHaveBeenCalledWith(expect.objectContaining({ agent: "mastra" }));
+    expect(mockRunAgent).toHaveBeenCalledWith(expect.objectContaining({ agent: "pi-agent" }));
   });
 });

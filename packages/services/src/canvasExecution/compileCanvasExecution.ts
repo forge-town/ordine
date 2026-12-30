@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 import { CanvasExecutionNodeSchema, CanvasExecutionEdgeSchema } from "./canvasAuthoringSchema";
 import { Result } from "neverthrow";
 import {
+  EndNodeDataSchema,
   ExecutionArtifactNameSchema,
   ExecutionPortDefinitionSchema,
   ExecutionPortValuesSchema,
@@ -10,6 +11,7 @@ import {
   OperationRevisionSchema,
   PipelineDefinitionContentSchema,
   PipelineSchema,
+  StartNodeDataSchema,
   type Operation,
   type PipelineData,
   type RuntimeEdge,
@@ -24,20 +26,55 @@ import {
 
 const isManagedOutput = (node: PipelineData["nodes"][number]) =>
   node.data.nodeType === "output-local-path" && node.data.storage === "artifact";
+const isStartNode = (node: PipelineData["nodes"][number]) => node.data.nodeType === "start";
+const isEndNode = (node: PipelineData["nodes"][number]) => node.data.nodeType === "end";
 const outputOperationId = (nodeId: string) => `output:${nodeId}`;
+const endOperationId = (nodeId: string) => `end:${nodeId}`;
 const promptPortId = (nodeId: string) => `input-${nodeId}`;
+
+const TEXT_OUTPUT_EXTENSION_MIME_TYPES: Record<string, string> = {
+  ".html": "text/html",
+  ".htm": "text/html",
+  ".md": "text/markdown",
+  ".markdown": "text/markdown",
+  ".csv": "text/csv",
+  ".css": "text/css",
+  ".xml": "application/xml",
+  ".yaml": "application/yaml",
+  ".yml": "application/yaml",
+};
+
+const inferTextOutputMimeType = (fileName: string): string | undefined => {
+  const dotIndex = fileName.lastIndexOf(".");
+  if (dotIndex < 0) return undefined;
+
+  return TEXT_OUTPUT_EXTENSION_MIME_TYPES[fileName.slice(dotIndex).toLowerCase()];
+};
 
 export const getCanvasExecutionInputs = (pipeline: PipelineData) =>
   ExecutionPortValuesSchema.parse(
     Object.fromEntries(
       pipeline.nodes.flatMap((node) => {
-        if (node.data.nodeType !== "prompt") return [];
-        const value =
-          node.data.valueType === "json"
-            ? { kind: "json", value: JSON.parse(node.data.prompt) as unknown }
-            : { kind: "text", value: node.data.prompt };
+        if (node.data.nodeType === "prompt") {
+          const value =
+            node.data.valueType === "json"
+              ? { kind: "json", value: JSON.parse(node.data.prompt) as unknown }
+              : { kind: "text", value: node.data.prompt };
 
-        return [[promptPortId(node.id), [value]]];
+          return [[promptPortId(node.id), [value]]];
+        }
+        if (node.data.nodeType === "start") {
+          const format = node.data.payloadFormat ?? "text";
+          const raw = node.data.defaultPayload ?? "";
+          const value =
+            format === "json"
+              ? { kind: "json", value: JSON.parse(raw.trim() ? raw : "{}") as unknown }
+              : { kind: "text", value: raw };
+
+          return [[promptPortId(node.id), [value]]];
+        }
+
+        return [];
       }),
     ),
   );
@@ -49,10 +86,23 @@ export const getCanvasExecutionOperationIds = (pipeline: PipelineData) => [
         ? [node.data.operationId]
         : isManagedOutput(node)
           ? [outputOperationId(node.id)]
-          : [],
+          : isEndNode(node)
+            ? [endOperationId(node.id)]
+            : [],
     ),
   ),
 ];
+
+const StartInputSchema = CanvasExecutionNodeSchema.extend({
+  type: z.literal("start"),
+  parentId: z.never().optional(),
+  data: StartNodeDataSchema.strict(),
+});
+const EndDeliverySchema = CanvasExecutionNodeSchema.extend({
+  type: z.literal("end"),
+  parentId: z.never().optional(),
+  data: EndNodeDataSchema.strict(),
+});
 
 const ManagedOutputSchema = CanvasExecutionNodeSchema.extend({
   type: z.literal("output-local-path"),
@@ -110,7 +160,10 @@ export const compileCanvasExecution = (input: {
     };
   const managed = pipeline.nodes.filter(isManagedOutput);
   const prompts = pipeline.nodes.filter((node) => node.data.nodeType === "prompt");
-  if (managed.length === 0 && prompts.length === 0) return convertCanvasDraftToExecution(input);
+  const starts = pipeline.nodes.filter(isStartNode);
+  const ends = pipeline.nodes.filter(isEndNode);
+  if (managed.length === 0 && prompts.length === 0 && starts.length === 0 && ends.length === 0)
+    return convertCanvasDraftToExecution(input);
   const diagnostics: CanvasExecutionDiagnostic[] = [];
   if (new Set(pipeline.nodes.map((node) => node.id)).size !== pipeline.nodes.length)
     return {
@@ -125,8 +178,59 @@ export const compileCanvasExecution = (input: {
     };
   const outputIds = new Set(managed.map((node) => node.id));
   const promptIds = new Set(prompts.map((node) => node.id));
+  const startIds = new Set(starts.map((node) => node.id));
+  const endIds = new Set(ends.map((node) => node.id));
   const externalPorts: ExecutionPortDefinition[] = [];
   const externalEdges: RuntimeEdge[] = [];
+  for (const node of starts) {
+    const parsed = StartInputSchema.safeParse(node);
+    if (!parsed.success) {
+      diagnostics.push({
+        code: "invalid_definition",
+        nodeId: node.id,
+        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node)],
+        message: "开始节点配置无效。",
+      });
+      continue;
+    }
+    const port = ExecutionPortDefinitionSchema.safeParse({
+      id: promptPortId(node.id),
+      valueType: parsed.data.data.payloadFormat ?? "text",
+      cardinality: "one",
+      required: false,
+      allowEmpty: true,
+    });
+    if (!port.success) {
+      diagnostics.push({
+        code: "invalid_definition",
+        nodeId: node.id,
+        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node), "id"],
+        message: "开始节点 ID 不能形成稳定的执行端口。",
+      });
+      continue;
+    }
+    externalPorts.push(port.data);
+    for (const edge of pipeline.edges.filter(
+      (edge) => edge.source === node.id && !outputIds.has(edge.target) && !endIds.has(edge.target),
+    )) {
+      const binding = PromptEdgeSchema.safeParse(edge);
+      if (!binding.success) {
+        diagnostics.push({
+          code: "invalid_binding",
+          nodeId: node.id,
+          path: ["pipeline", "edges", pipeline.edges.indexOf(edge)],
+          message: "开始节点必须明确连接 output 到目标端口。",
+        });
+        continue;
+      }
+      externalEdges.push({
+        id: edge.id,
+        source: { kind: "input", portId: port.data.id },
+        target: { nodeId: edge.target, portId: binding.data.data.handoff.targetPortId },
+        order: 0,
+      });
+    }
+  }
   for (const node of prompts) {
     const parsed = PromptInputSchema.safeParse(node);
     if (!parsed.success) {
@@ -155,7 +259,7 @@ export const compileCanvasExecution = (input: {
     }
     externalPorts.push(port.data);
     for (const edge of pipeline.edges.filter(
-      (edge) => edge.source === node.id && !outputIds.has(edge.target),
+      (edge) => edge.source === node.id && !outputIds.has(edge.target) && !endIds.has(edge.target),
     )) {
       const binding = PromptEdgeSchema.safeParse(edge);
       if (!binding.success) {
@@ -187,16 +291,26 @@ export const compileCanvasExecution = (input: {
     });
   if (diagnostics.length > 0) return { success: false, diagnostics };
   const baseNodes = pipeline.nodes.filter(
-    (node) => !isManagedOutput(node) && !promptIds.has(node.id),
+    (node) =>
+      !isManagedOutput(node) &&
+      !promptIds.has(node.id) &&
+      !startIds.has(node.id) &&
+      !endIds.has(node.id),
   );
   const baseEdges = pipeline.edges.filter(
-    (edge) => !outputIds.has(edge.target) && !promptIds.has(edge.source),
+    (edge) =>
+      !outputIds.has(edge.target) &&
+      !outputIds.has(edge.source) &&
+      !promptIds.has(edge.source) &&
+      !startIds.has(edge.source) &&
+      !endIds.has(edge.target) &&
+      !endIds.has(edge.source),
   );
   const base: CanvasExecutionConversion =
     baseNodes.length === 0 &&
     baseEdges.length === 0 &&
     externalEdges.length === 0 &&
-    managed.length > 0
+    (managed.length > 0 || ends.length > 0)
       ? {
           success: true,
           operations: [],
@@ -250,7 +364,8 @@ export const compileCanvasExecution = (input: {
       sourceNode?.data.nodeType === "operation" ? sourceNode.data.operationId : undefined;
     const sourceOperation = base.operations.find((operation) => operation.id === sourceOperationId);
     const sourcePort =
-      sourceNode?.data.nodeType === "prompt" && edge.data.data.handoff.sourcePortId === "output"
+      (sourceNode?.data.nodeType === "prompt" || sourceNode?.data.nodeType === "start") &&
+      edge.data.data.handoff.sourcePortId === "output"
         ? externalPorts.find((port) => port.id === promptPortId(sourceNode.id))
         : sourceOperation?.outputPorts.find(
             (port) => port.id === edge.data.data.handoff.sourcePortId,
@@ -261,7 +376,9 @@ export const compileCanvasExecution = (input: {
       !sourcePort ||
       sourcePort.cardinality !== "one" ||
       sourcePort.valueType === "artifact" ||
-      (!sourceOutput && sourceNode?.data.nodeType !== "prompt") ||
+      (!sourceOutput &&
+        sourceNode?.data.nodeType !== "prompt" &&
+        sourceNode?.data.nodeType !== "start") ||
       compiledOperations.some((operation) => operation.id === outputOperationId(node.id))
     ) {
       diagnostics.push({
@@ -272,11 +389,15 @@ export const compileCanvasExecution = (input: {
       });
       continue;
     }
-    const mimeType = sourceOutput
+    const declaredMimeType = sourceOutput
       ? (sourceOutput.produces?.[0] ?? canvasOutputMimeTypes[sourceOutput.contentType][0]!)
       : sourcePort.valueType === "json"
         ? "application/json"
         : "text/plain";
+    const mimeType =
+      sourceOutput && declaredMimeType === "text/plain"
+        ? (inferTextOutputMimeType(parsed.data.data.outputFileName) ?? declaredMimeType)
+        : declaredMimeType;
     const writer = OperationRevisionSchema.safeParse({
       apiVersion: 2,
       id: outputOperationId(node.id),
@@ -321,7 +442,7 @@ export const compileCanvasExecution = (input: {
     definition.graph.edges.push({
       id: edge.data.id,
       source:
-        sourceNode?.data.nodeType === "prompt"
+        sourceNode?.data.nodeType === "prompt" || sourceNode?.data.nodeType === "start"
           ? { kind: "input", portId: sourcePort.id }
           : { kind: "node", nodeId: edge.data.source, portId: sourcePort.id },
       target: { nodeId: node.id, portId: "input" },
@@ -330,6 +451,136 @@ export const compileCanvasExecution = (input: {
     definition.graph.outputs.push({
       port: { ...writer.data.outputPorts[0]!, id: `file_${index + 1}` },
       source: { nodeId: node.id, portId: "file" },
+    });
+    definition.editor.nodePositions[node.id] = node.position;
+  }
+  for (const [index, node] of ends.entries()) {
+    const parsed = EndDeliverySchema.safeParse(node);
+    const incoming = pipeline.edges.filter((edge) => edge.target === node.id);
+    const edge = OutputEdgeSchema.safeParse(incoming[0]);
+    const revision = Object.hasOwn(operationRevisions, endOperationId(node.id))
+      ? operationRevisions[endOperationId(node.id)]
+      : undefined;
+    if (
+      !parsed.success ||
+      incoming.length !== 1 ||
+      !edge.success ||
+      !Number.isSafeInteger(revision) ||
+      revision! < 1
+    ) {
+      diagnostics.push({
+        code: "invalid_binding",
+        nodeId: node.id,
+        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node)],
+        message: "结束节点需要一个明确连接到 input 的上游输出，以及固定修订。",
+      });
+      continue;
+    }
+    if (parsed.data.data.deliveryMode !== "return" && !parsed.data.data.httpUrl.trim()) {
+      diagnostics.push({
+        code: "invalid_definition",
+        nodeId: node.id,
+        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node), "data", "httpUrl"],
+        message: "结束节点开启 HTTP 交付时必须填写目标 URL。",
+      });
+      continue;
+    }
+    const sourceNode = pipeline.nodes.find((candidate) => candidate.id === edge.data.source);
+    const sourceOperationId =
+      sourceNode?.data.nodeType === "operation"
+        ? sourceNode.data.operationId
+        : sourceNode && isManagedOutput(sourceNode)
+          ? outputOperationId(sourceNode.id)
+          : undefined;
+    const sourceOperation = compiledOperations.find(
+      (operation) => operation.id === sourceOperationId,
+    );
+    const sourcePort =
+      (sourceNode?.data.nodeType === "prompt" || sourceNode?.data.nodeType === "start") &&
+      edge.data.data.handoff.sourcePortId === "output"
+        ? externalPorts.find((port) => port.id === promptPortId(sourceNode.id))
+        : sourceOperation?.outputPorts.find(
+            (port) => port.id === edge.data.data.handoff.sourcePortId,
+          );
+    if (
+      !sourcePort ||
+      sourcePort.cardinality !== "one" ||
+      compiledOperations.some((operation) => operation.id === endOperationId(node.id))
+    ) {
+      diagnostics.push({
+        code: "invalid_binding",
+        nodeId: node.id,
+        path: ["pipeline", "edges", pipeline.edges.indexOf(incoming[0]!)],
+        message: "结束节点必须连接一个有效的上游输出端口（操作输出或文件产物）。",
+      });
+      continue;
+    }
+    const delivery = OperationRevisionSchema.safeParse({
+      apiVersion: 2,
+      id: endOperationId(node.id),
+      revision,
+      name: node.data.label,
+      inputPorts: [
+        {
+          id: "input",
+          valueType: sourcePort.valueType,
+          cardinality: "one",
+          required: true,
+          allowEmpty: sourcePort.allowEmpty,
+          ...(sourcePort.mimeTypes ? { mimeTypes: sourcePort.mimeTypes } : {}),
+        },
+      ],
+      outputPorts: [
+        {
+          id: "result",
+          valueType: "json",
+          cardinality: "one",
+          required: true,
+        },
+      ],
+      executor: {
+        kind: "builtin",
+        name: "http_delivery",
+        config: {
+          deliveryMode: parsed.data.data.deliveryMode,
+          httpUrl: parsed.data.data.httpUrl,
+          httpMethod: parsed.data.data.httpMethod,
+          httpHeaders: parsed.data.data.httpHeaders,
+          httpBodyMode: parsed.data.data.httpBodyMode,
+          httpTimeoutMs: parsed.data.data.httpTimeoutMs,
+        },
+      },
+    });
+    if (!delivery.success) {
+      diagnostics.push({
+        code: "invalid_definition",
+        nodeId: node.id,
+        path: ["pipeline", "nodes", pipeline.nodes.indexOf(node)],
+        message: delivery.error.message,
+      });
+      continue;
+    }
+    compiledOperations.push(delivery.data);
+    definition.graph.nodes.push({
+      id: node.id,
+      operation: { operationId: delivery.data.id, revision: delivery.data.revision },
+      executionOverrides: {},
+      failurePolicy: parsed.data.data.failurePolicy,
+      retry: { maxAttempts: 1, retryableCodes: [] },
+      checkpoint: false,
+    });
+    definition.graph.edges.push({
+      id: edge.data.id,
+      source:
+        sourceNode?.data.nodeType === "prompt" || sourceNode?.data.nodeType === "start"
+          ? { kind: "input", portId: sourcePort.id }
+          : { kind: "node", nodeId: edge.data.source, portId: sourcePort.id },
+      target: { nodeId: node.id, portId: "input" },
+      order: 0,
+    });
+    definition.graph.outputs.push({
+      port: { ...delivery.data.outputPorts[0]!, id: `end_${index + 1}` },
+      source: { nodeId: node.id, portId: "result" },
     });
     definition.editor.nodePositions[node.id] = node.position;
   }

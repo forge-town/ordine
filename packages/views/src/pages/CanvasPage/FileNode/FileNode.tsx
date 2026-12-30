@@ -8,7 +8,7 @@ import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { useCanvasPageStore, selectNodeRunState, selectNodePortCounts } from "../_store";
 import type { FileObjectNodeData } from "@repo/schemas";
-import { NodeCard, useNodeCardActions } from "../NodeCard";
+import { formatShortPath, NodeCard, useNodeCardActions } from "../NodeCard";
 import { FolderBrowserDialog } from "../../../components/FolderBrowserDialog/FolderBrowserDialog";
 
 export interface FileNodeProps {
@@ -73,6 +73,24 @@ export const FileNode = ({ id, data, selected }: FileNodeProps) => {
     setBrowserOpen(open);
   };
 
+  const shortFilePath = formatShortPath(data.filePath);
+
+  const summary = (
+    <div
+      className="flex items-center justify-between gap-1.5 rounded-lg bg-surface-2/75 px-2 py-1"
+      title={data.filePath || undefined}
+    >
+      <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-muted-foreground">
+        {shortFilePath || t("canvas.nodeTypes.file.label")}
+      </span>
+      {data.language ? (
+        <span className="shrink-0 rounded bg-background/90 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-muted-foreground ring-1 ring-border/70">
+          {data.language}
+        </span>
+      ) : null}
+    </div>
+  );
+
   return (
     <div className="group relative w-fit overflow-visible">
       <NodeCard
@@ -88,7 +106,9 @@ export const FileNode = ({ id, data, selected }: FileNodeProps) => {
         rightHandleCount={rightPortCount}
         runStatus={runStatus}
         selected={selected}
+        summary={summary}
         theme="orange"
+        variant="resource"
         onLabelChange={handleLabelChange}
       >
         <div className="flex items-center gap-1 rounded-md bg-surface-2 px-1.5 py-1 ring-1 ring-border">

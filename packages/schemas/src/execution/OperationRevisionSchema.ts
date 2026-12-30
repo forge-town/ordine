@@ -60,7 +60,14 @@ export const OperationExecutorSchema = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("builtin"),
-    name: z.enum(["identity", "merge_text", "write_artifact", "read_artifact", "materialize_file"]),
+    name: z.enum([
+      "identity",
+      "merge_text",
+      "write_artifact",
+      "read_artifact",
+      "materialize_file",
+      "http_delivery",
+    ]),
     config: ExecutionJsonObjectSchema.default({}),
   }),
 ]);

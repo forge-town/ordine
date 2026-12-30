@@ -107,8 +107,24 @@ export const OperationsPageContent = () => {
   if (operationsQuery?.isLoading) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader icon={<Zap className="h-4 w-4 text-primary" />} title={t("operations.title")} />
-        <PageLoadingState variant="list" />
+        <PageHeader
+          actions={
+            <>
+              <Button disabled size="sm" variant="outline">
+                <Upload className="h-4 w-4" />
+                {t("common.import")}
+              </Button>
+              <Button size="sm" onClick={handleNavigateToNew}>
+                <Plus className="h-4 w-4" />
+                {t("operations.createNew")}
+              </Button>
+            </>
+          }
+          icon={<Zap className="h-4 w-4 text-primary" />}
+          sub="管理和维护可在流水线中复用的原子操作节点。"
+          title={t("operations.title")}
+        />
+        <PageLoadingState variant={viewMode === "grid" ? "operations-grid" : "operations-list"} />
       </div>
     );
   }
@@ -137,6 +153,7 @@ export const OperationsPageContent = () => {
           </>
         }
         icon={<Zap className="h-4 w-4 text-primary" />}
+        sub="管理和维护可在流水线中复用的原子操作节点。"
         title={t("operations.title")}
       />
 
