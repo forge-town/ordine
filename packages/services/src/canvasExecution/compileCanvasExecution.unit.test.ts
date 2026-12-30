@@ -363,7 +363,7 @@ describe("compileCanvasExecution", () => {
     });
   });
 
-  it("compiles Start (HTTP) → Operation → Managed Artifact → End (HTTP delivery)", () => {
+  it("compiles Start (HTTP) → Operation → Output (HTTP delivery) → End (pure lifecycle terminator)", () => {
     const input = fixture();
     input.pipeline.nodes = [
       {
@@ -382,21 +382,30 @@ describe("compileCanvasExecution", () => {
         },
       },
       input.pipeline.nodes[1]!,
-      input.pipeline.nodes[2]!,
       {
-        id: "finish",
-        type: "end",
-        position: { x: 720, y: 20 },
+        id: "report",
+        type: "output-local-path",
+        position: { x: 480, y: 20 },
         data: {
-          nodeType: "end",
+          nodeType: "output-local-path",
           label: "Webhook Delivery",
-          deliveryMode: "both",
+          localPath: "",
+          storage: "http",
           httpUrl: "https://hooks.example.com/deliver",
           httpMethod: "POST",
           httpHeaders: { "X-Source": "ordine" },
           httpBodyMode: "json_envelope",
           httpTimeoutMs: 10_000,
           failurePolicy: "required",
+        },
+      },
+      {
+        id: "finish",
+        type: "end",
+        position: { x: 720, y: 20 },
+        data: {
+          nodeType: "end",
+          label: "结束",
         },
       },
     ];
@@ -425,36 +434,34 @@ describe("compileCanvasExecution", () => {
         target: "finish",
         data: {
           label: "",
-          handoff: { kind: "handoff", sourcePortId: "file", targetPortId: "input" },
+          handoff: { kind: "handoff", sourcePortId: "result", targetPortId: "input" },
         },
       },
     ];
-    input.operationRevisions = { render: 4, "output:report": 2, "end:finish": 1 };
+    input.operationRevisions = { render: 4, "output:report": 2 };
 
     const result = compileCanvasExecution(input);
     expect(result.success).toBe(true);
     if (!result.success) return;
     expect(compileDefinitionGraph(result.definition.graph, result.operations).isOk()).toBe(true);
-    expect(getCanvasExecutionOperationIds(input.pipeline)).toEqual([
-      "render",
-      "output:report",
-      "end:finish",
-    ]);
+    expect(getCanvasExecutionOperationIds(input.pipeline)).toEqual(["render", "output:report"]);
     expect(getCanvasExecutionInputs(input.pipeline)).toEqual({
       "input-start": [{ kind: "text", value: "fallback body" }],
     });
-    const endOp = result.operations.find((op) => op.id === "end:finish");
-    expect(endOp?.inputPorts[0]?.valueType).toBe("artifact");
-    expect(endOp?.executor).toMatchObject({
+    const outputOp = result.operations.find((op) => op.id === "output:report");
+    expect(outputOp?.inputPorts[0]?.valueType).toBe("text");
+    expect(outputOp?.executor).toMatchObject({
       kind: "builtin",
       name: "http_delivery",
       config: {
-        deliveryMode: "both",
+        deliveryMode: "http",
         httpUrl: "https://hooks.example.com/deliver",
         httpMethod: "POST",
         httpHeaders: { "X-Source": "ordine" },
         httpBodyMode: "json_envelope",
       },
     });
+    // End node does not compile into any execution step
+    expect(result.definition.graph.nodes.some((n) => n.id === "finish")).toBe(false);
   });
 });

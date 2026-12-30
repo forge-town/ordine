@@ -12,12 +12,14 @@ import {
   SavePipelineDefinitionSchema,
   type ExecutionOverrides,
   type ExecutionPortValues,
+  type ExecutionTriggerMetadata,
   ExecutionJobResultSchema,
   ExecutionPortValuesSchema,
   ExecutionOverridesSchema,
   ExecutionRequestIdSchema,
   ExecutionIdentifierSchema,
   ExecutionRuntimeConfigRecordSchema,
+  ExecutionTriggerMetadataSchema,
   ExecutionWorkspaceSettingsRecordSchema,
   SaveExecutionRuntimeConfigSchema,
   SaveExecutionWorkspaceSettingsSchema,
@@ -39,6 +41,22 @@ const result = <T>(action: () => Promise<T>) =>
     cause instanceof Error ? cause : new Error("执行服务请求失败。"),
   );
 
+const triggerHeaders = (
+  triggeredBy?: ExecutionTriggerMetadata,
+): Record<string, string> | undefined => {
+  if (!triggeredBy) return undefined;
+
+  return {
+    "X-Ordine-Trigger-Kind": triggeredBy.kind,
+    "X-Ordine-Trigger-Label": encodeURIComponent(triggeredBy.label),
+    ...(triggeredBy.actorId
+      ? { "X-Ordine-Trigger-Actor": encodeURIComponent(triggeredBy.actorId) }
+      : {}),
+    "X-Ordine-Trigger-Remote": triggeredBy.remote ? "1" : "0",
+    "X-Ordine-Trigger-Via-Relay": triggeredBy.viaRelay ? "1" : "0",
+  };
+};
+
 export const createExecutionGateway = (options: {
   target?: string;
   readToken: () => Promise<string>;
@@ -49,6 +67,7 @@ export const createExecutionGateway = (options: {
     path: string,
     responseSchema: z.ZodType<T>,
     body?: unknown,
+    extraHeaders?: Record<string, string>,
   ): Promise<T> => {
     if (!options.target) throw new Error("执行服务尚未连接。");
     const target = new URL(options.target);
@@ -71,6 +90,7 @@ export const createExecutionGateway = (options: {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
+          ...extraHeaders,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         redirect: "error",
@@ -115,10 +135,18 @@ export const createExecutionGateway = (options: {
 
     return receipt;
   };
+  const pendingTriggers = new Map<string, ExecutionTriggerMetadata>();
   const recover = createSubmissionRecovery({
     lookup: getRequest,
     isNotFound: (error) => error instanceof ExecutionGatewayError && error.statusCode === 404,
-    submit: (input) => call("POST", "/run-requests", RunRequestReceiptSchema, input),
+    submit: (input) =>
+      call(
+        "POST",
+        "/run-requests",
+        RunRequestReceiptSchema,
+        input,
+        triggerHeaders(pendingTriggers.get(input.requestId)),
+      ),
   });
   const pipelineInputSchema = z.strictObject({
     requestId: ExecutionRequestIdSchema,
@@ -126,6 +154,7 @@ export const createExecutionGateway = (options: {
     expectedRevision: z.number().int().positive().optional(),
     inputs: ExecutionPortValuesSchema.optional(),
     executionOverrides: ExecutionOverridesSchema.optional(),
+    triggeredBy: ExecutionTriggerMetadataSchema.optional(),
   });
   const operationInputSchema = z.strictObject({
     requestId: ExecutionRequestIdSchema,
@@ -186,20 +215,31 @@ export const createExecutionGateway = (options: {
       expectedRevision?: number;
       inputs?: ExecutionPortValues;
       executionOverrides?: ExecutionOverrides;
+      triggeredBy?: ExecutionTriggerMetadata;
     }) =>
       result(async () => {
         const parsed = pipelineInputSchema.parse(input);
+        const { triggeredBy, ...requestFields } = parsed;
 
-        return recover(parsed.requestId, { kind: "pipeline", ...parsed }, async () => {
-          const revision =
-            parsed.expectedRevision ?? (await getPipelineRevision(parsed.pipelineId));
+        if (triggeredBy) pendingTriggers.set(parsed.requestId, triggeredBy);
+        const receipt = await recover(
+          parsed.requestId,
+          { kind: "pipeline", ...requestFields },
+          async () => {
+            const revision =
+              requestFields.expectedRevision ??
+              (await getPipelineRevision(requestFields.pipelineId));
 
-          return RunRequestInputSchema.parse({
-            apiVersion: 2,
-            ...parsed,
-            expectedRevision: revision,
-          });
-        });
+            return RunRequestInputSchema.parse({
+              apiVersion: 2,
+              ...requestFields,
+              expectedRevision: revision,
+            });
+          },
+        );
+        pendingTriggers.delete(parsed.requestId);
+
+        return receipt;
       }),
     submitOperation: (input: {
       requestId: string;

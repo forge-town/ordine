@@ -49,6 +49,7 @@ import { toastStore } from "../../../store/toastStore";
 import { terminalStates, jobLabels } from "../../ExecutionWorkspacePage/useJobData";
 import { useSelectableLocalRuntimes } from "../../CanvasPage/utils/useSelectableLocalRuntimes";
 import { JobStateBadge } from "../../JobsPage/JobStateBadge";
+import { JobTriggerBadge } from "../../JobsPage/JobTriggerBadge";
 import { JobStepTimeline } from "../JobStepTimeline";
 import { JobArtifactsPanel } from "../JobArtifactsPanel";
 import { buildJobStepTimeline, formatJobDuration, formatTimestamp } from "../jobDetailUtils";
@@ -513,6 +514,9 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
               r{summary.pipelineRevision}
             </span>
           ) : null}
+          {summary ? (
+            <JobTriggerBadge className="hidden shrink-0 sm:inline-flex" job={summary} />
+          ) : null}
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -732,6 +736,12 @@ export const JobDetailPageContent = ({ jobId }: JobDetailPageContentProps) => {
 
               {/* Metadata Footer */}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-border/60 pt-3 font-mono text-[11px] text-muted-foreground">
+                {summary ? (
+                  <span className="inline-flex items-center gap-1.5 font-sans">
+                    <span className="text-muted-foreground">触发来源</span>
+                    <JobTriggerBadge job={summary} />
+                  </span>
+                ) : null}
                 <span>创建 {formatTimestamp(createdAt)}</span>
                 <span>开始 {formatTimestamp(startedAt)}</span>
                 <span>结束 {formatTimestamp(finishedAt)}</span>

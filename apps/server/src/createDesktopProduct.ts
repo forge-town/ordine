@@ -35,22 +35,29 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
   // Import only after selecting the private metadata schema; execution never uses this global DB.
   const { closeAuthoringConnection } = await import("@repo/db");
   const modules = await ResultAsync.fromPromise(
-    Promise.all([import("./app"), import("./services"), import("./routes/agentRuntimes")]).then(
-      async ([application, services, runtimes]) => {
-        await runtimes.initializeLocalRuntimes();
+    Promise.all([
+      import("./app"),
+      import("./services"),
+      import("./routes/agentRuntimes"),
+      import("./lib/relayTunnelClient"),
+    ]).then(async ([application, services, runtimes, relay]) => {
+      await runtimes.initializeLocalRuntimes();
 
-        return [application, services] as const;
-      },
-    ),
+      return [application, services, relay] as const;
+    }),
     (error) => error,
   );
   if (modules.isErr()) {
     await closeAuthoringConnection();
     throw modules.error;
   }
-  const [{ app }, { agentRunsService, agentRuntimesService, routineSchedulerService }] =
-    modules.value;
+  const [
+    { app },
+    { agentRunsService, agentRuntimesService, routineSchedulerService },
+    { relayTunnelClient },
+  ] = modules.value;
   routineSchedulerService.start();
+  void relayTunnelClient.start();
   const lifecycle = { closing: false, requests: 0 };
 
   return {
@@ -76,11 +83,13 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
     closeAdmission: () => {
       lifecycle.closing = true;
       routineSchedulerService.stop();
+      relayTunnelClient.stop();
       agentRunsService.closeAdmission();
     },
     close: async () => {
       lifecycle.closing = true;
       routineSchedulerService.stop();
+      relayTunnelClient.stop();
       agentRunsService.closeAdmission();
       const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
       const stopped = await ResultAsync.fromPromise(

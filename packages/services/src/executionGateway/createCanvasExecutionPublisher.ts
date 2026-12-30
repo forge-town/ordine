@@ -9,6 +9,7 @@ import {
   ExecutionPortValuesSchema,
   ExecutionIdentifierSchema,
   ExecutionRequestIdSchema,
+  ExecutionTriggerMetadataSchema,
   RunRequestInputSchema,
   PipelineDefinitionContentSchema,
   PipelineSchema,
@@ -18,6 +19,7 @@ import {
   type OperationRevision,
   type ExecutionOverrides,
   type ExecutionPortValues,
+  type ExecutionTriggerMetadata,
 } from "@repo/schemas";
 import {
   compileCanvasExecution,
@@ -131,6 +133,7 @@ const PublishInputSchema = z.strictObject({
 const PrepareInputSchema = PublishInputSchema.extend({
   requestId: ExecutionRequestIdSchema,
   inputs: ExecutionPortValuesSchema.optional(),
+  triggeredBy: ExecutionTriggerMetadataSchema.optional(),
 });
 
 export const createCanvasExecutionPublisher = (options: {
@@ -341,19 +344,24 @@ export const createCanvasExecutionPublisher = (options: {
 
     return { pipeline: saved.value, executionOverrides, inputs };
   };
+  const pendingTriggers = new Map<string, ExecutionTriggerMetadata>();
   const recover = createSubmissionRecovery({
     lookup: async (requestId) => unwrap(await options.gateway.getRequest(requestId)),
     isNotFound: (error) => error instanceof ExecutionGatewayError && error.statusCode === 404,
-    submit: async ({ pipelineId, requestId, expectedRevision, inputs, executionOverrides }) =>
-      unwrap(
+    submit: async ({ pipelineId, requestId, expectedRevision, inputs, executionOverrides }) => {
+      const triggeredBy = pendingTriggers.get(requestId);
+
+      return unwrap(
         await options.gateway.submitPipeline({
           pipelineId,
           requestId,
           expectedRevision,
           inputs,
           executionOverrides,
+          ...(triggeredBy ? { triggeredBy } : {}),
         }),
-      ),
+      );
+    },
   });
 
   return {
@@ -362,14 +370,19 @@ export const createCanvasExecutionPublisher = (options: {
         cause instanceof Error ? cause : new Error("流程发布失败。"),
       ),
     prepare: (
-      input: Parameters<typeof publish>[0] & { requestId: string; inputs?: ExecutionPortValues },
+      input: Parameters<typeof publish>[0] & {
+        requestId: string;
+        inputs?: ExecutionPortValues;
+        triggeredBy?: ExecutionTriggerMetadata;
+      },
     ) =>
       ResultAsync.fromPromise(
         (async () => {
           const parsed = PrepareInputSchema.parse(input);
-          const { requestId, inputs, ...publishInput } = parsed;
+          const { requestId, inputs, triggeredBy, ...publishInput } = parsed;
+          if (triggeredBy) pendingTriggers.set(requestId, triggeredBy);
 
-          return recover(requestId, parsed, async () => {
+          const receipt = await recover(requestId, parsed, async () => {
             const saved = await publish(publishInput);
             const declaredInputs = saved.pipeline.graph.inputs.map((port) => port.id);
             const unknownInputs = Object.keys(inputs ?? {}).filter(
@@ -389,6 +402,9 @@ export const createCanvasExecutionPublisher = (options: {
               inputs: { ...saved.inputs, ...inputs },
             });
           });
+          pendingTriggers.delete(requestId);
+
+          return receipt;
         })(),
         (cause) => (cause instanceof Error ? cause : new Error("流程提交失败。")),
       ),

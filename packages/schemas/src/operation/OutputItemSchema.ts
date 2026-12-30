@@ -8,6 +8,8 @@ export const OutputItemSchema = z.object({
   id: z.string().min(1).optional(),
   name: z.string().min(1),
   contentType: TemplateContentTypeSchema,
+  /** Inline passes value in text/JSON; artifact registers a workspace file directly. */
+  delivery: z.enum(["inline", "artifact"]).optional(),
   required: z.boolean().optional(),
   cardinality: OperationPortCardinalitySchema.optional(),
   /** Concrete MIME types the operation can write to this output port. */

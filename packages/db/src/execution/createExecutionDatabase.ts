@@ -99,7 +99,9 @@ const validateOptions = (options: CreateExecutionDatabaseOptions): string => {
   return schema;
 };
 
-const readMigration = async (path?: string): Promise<{ sql: string; checksum: string }> => {
+const readMigration = async (
+  path?: string,
+): Promise<{ sql: string; checksum: string; acceptableChecksums: ReadonlySet<string> }> => {
   const bytes = await readFile(
     path ??
       new URL("../../../../apps/create/migrations-execution/0001_execution.sql", import.meta.url),
@@ -110,7 +112,19 @@ const readMigration = async (path?: string): Promise<{ sql: string; checksum: st
     throw new ExecutionDatabaseError("migration_unavailable");
   }
 
-  return { sql, checksum: sha256(bytes) };
+  const normalizedSql = sql.replaceAll("\r\n", "\n");
+  const trailingCrlfSql = normalizedSql.endsWith("\n")
+    ? `${normalizedSql.slice(0, -1)}\r\n`
+    : `${normalizedSql}\r\n`;
+  const checksum = sha256(normalizedSql);
+  const acceptableChecksums = new Set([
+    checksum,
+    sha256(bytes),
+    sha256(normalizedSql.replaceAll("\n", "\r\n")),
+    sha256(trailingCrlfSql),
+  ]);
+
+  return { sql: normalizedSql, checksum, acceptableChecksums };
 };
 
 const tablesInSchema = async (sql: TransactionSql, schema: string): Promise<string[]> => {
@@ -143,7 +157,11 @@ const fingerprint = async (sql: TransactionSql, schema: string): Promise<string>
   return sha256(JSON.stringify([...rows]));
 };
 
-const verify = async (sql: TransactionSql, schema: string, checksum: string): Promise<void> => {
+const verify = async (
+  sql: TransactionSql,
+  schema: string,
+  acceptableChecksums: ReadonlySet<string>,
+): Promise<void> => {
   const tables = await tablesInSchema(sql, schema);
   if (JSON.stringify(tables) !== JSON.stringify(EXPECTED)) {
     throw new ExecutionDatabaseError("schema_conflict");
@@ -155,7 +173,7 @@ const verify = async (sql: TransactionSql, schema: string, checksum: string): Pr
   if (
     marker.length !== 1 ||
     marker[0]?.schema_version !== VERSION ||
-    marker[0]?.migration_sha256 !== checksum
+    !acceptableChecksums.has(marker[0].migration_sha256)
   ) {
     throw new ExecutionDatabaseError("migration_mismatch");
   }
@@ -193,7 +211,7 @@ export const createExecutionDatabase = (
           const tables = await tablesInSchema(sql, schema);
           if (tables.length > 0) {
             if (!tables.includes(META)) throw new ExecutionDatabaseError("schema_conflict");
-            await verify(sql, schema, migration.value.checksum);
+            await verify(sql, schema, migration.value.acceptableChecksums);
 
             return;
           }
@@ -222,7 +240,7 @@ export const createExecutionDatabase = (
               await sql`INSERT INTO ${sql(schema)}.${sql(META)}
                 (schema_version,migration_sha256,schema_fingerprint)
                 VALUES (${VERSION},${migration.value.checksum},${await fingerprint(sql, schema)})`;
-              await verify(sql, schema, migration.value.checksum);
+              await verify(sql, schema, migration.value.acceptableChecksums);
             })(),
             () => new ExecutionDatabaseError("initialization_failed"),
           );
@@ -246,7 +264,7 @@ export const createExecutionDatabase = (
           const reached = await ResultAsync.fromPromise(client`SELECT 1`, safeError);
           if (reached.isErr()) return { reachable: false, schemaVersion: null };
           const valid = await ResultAsync.fromPromise(
-            client.begin((sql) => verify(sql, schema, migration.value.checksum)),
+            client.begin((sql) => verify(sql, schema, migration.value.acceptableChecksums)),
             safeError,
           );
 

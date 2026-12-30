@@ -10,6 +10,7 @@ import { PipelineDefinitionSchema } from "./PipelineDefinitionSchema";
 import { ResolvedNodeExecutionSchema } from "./ResolvedNodeExecutionSchema";
 import { ExecutionDeliveryRequirementSchema } from "./RunRequestSchema";
 import { ExecutionInputArtifactSnapshotSchema } from "./ExecutionInputArtifactSnapshotSchema";
+import { ExecutionTriggerMetadataSchema } from "./ExecutionPrincipalSchema";
 
 export const PreparedRunSchema = z
   .strictObject({
@@ -17,6 +18,7 @@ export const PreparedRunSchema = z
     id: ExecutionIdentifierSchema,
     subjectId: ExecutionIdentifierSchema,
     workspaceId: ExecutionIdentifierSchema,
+    triggeredBy: ExecutionTriggerMetadataSchema.optional(),
     createdAt: ExecutionTimestampSchema,
     pipeline: PipelineDefinitionSchema,
     operations: z.array(OperationRevisionSchema).max(200),

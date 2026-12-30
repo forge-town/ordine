@@ -5,4 +5,5 @@ export * from "./DefaultsSection";
 export * from "./DeveloperSection";
 export * from "./LanguageSection";
 export * from "./NotificationsSection";
+export * from "./RelaySection";
 export * from "./WorkspaceSection";

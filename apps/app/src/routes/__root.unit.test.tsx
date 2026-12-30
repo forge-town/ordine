@@ -61,3 +61,8 @@ describe("__root beforeLoad", () => {
     expect(getSession).toHaveBeenCalledTimes(1);
   });
 });
+
+it("keeps the application shell and authentication screens out of search results", async () => {
+  const head = await Route.options.head?.({} as never);
+  expect(head?.meta).toContainEqual({ name: "robots", content: "noindex, nofollow" });
+});

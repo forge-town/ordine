@@ -54,13 +54,27 @@ const isInternalAuthorized = (c: Context): boolean => {
   return false;
 };
 
-type ExternalAuthOutcome = { ok: true } | { ok: false; message: string };
+type ExternalAuthOutcome =
+  | {
+      ok: true;
+      actor?: { kind: "desktop" | "agent" | "api_key"; id?: string; name: string };
+    }
+  | { ok: false; message: string };
 
 const authorizeExternalAccess = async (
   c: Context,
   startData?: StartNodeData,
 ): Promise<ExternalAuthOutcome> => {
-  if (isInternalAuthorized(c)) return { ok: true };
+  if (isInternalAuthorized(c)) {
+    const isDesktop = Boolean(c.req.header("X-Desktop-Token")?.trim());
+
+    return {
+      ok: true,
+      actor: isDesktop
+        ? { kind: "desktop", name: "桌面端触发" }
+        : { kind: "agent", name: "智能体调用" },
+    };
+  }
 
   const hasEnabledKeys = await apiKeysStore.hasEnabledKeys();
   if (!hasEnabledKeys) {
@@ -98,7 +112,10 @@ const authorizeExternalAccess = async (
     }
   }
 
-  return { ok: true };
+  return {
+    ok: true,
+    actor: { kind: "api_key", id: matchedKey.id, name: matchedKey.name },
+  };
 };
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -187,10 +204,18 @@ const handleTrigger = async (c: Context) => {
   };
 
   const requestId = randomUUID();
+  const viaRelay = c.req.header("X-Ordine-Relay-Forwarded") === "1";
   const submitted = await canvasExecutionPublisher.prepare({
     pipelineId,
     requestId,
     inputs,
+    triggeredBy: {
+      kind: "http_trigger",
+      label: nodeAuth.actor?.name ?? "HTTP 接口",
+      ...(nodeAuth.actor?.id ? { actorId: nodeAuth.actor.id } : {}),
+      remote: true,
+      viaRelay,
+    },
   });
 
   if (submitted.isErr()) {

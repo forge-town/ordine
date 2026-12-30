@@ -7,6 +7,8 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
+  ExternalLink,
   Pause,
   Play,
   RefreshCw,
@@ -15,9 +17,18 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { surfaceCardVariants } from "@repo/ui/card";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@repo/ui/context-menu";
 import { cn } from "@repo/ui/lib/utils";
 import type { ExecutionJobSummary } from "@repo/schemas";
+import { useOptionalPlatform } from "../../../platform";
 import { JobStateBadge } from "../JobStateBadge";
+import { JobTriggerBadge } from "../JobTriggerBadge";
 import { jobActionsForState } from "../jobState";
 import { useNavigate } from "@tanstack/react-router";
 import { toastStore } from "../../../store/toastStore";
@@ -34,7 +45,7 @@ type SortDirection = "asc" | "desc";
 type SortKey = "duration" | "job" | "started" | "status";
 
 const PAGE_SIZE = 10;
-const COLUMNS = "grid-cols-[minmax(220px,1fr)_110px_88px_76px_76px_104px]";
+const COLUMNS = "grid-cols-[minmax(200px,1fr)_140px_104px_84px_76px_104px]";
 
 const ACTION_ICON: Record<JobAction, typeof Play> = {
   cancel: Square,
@@ -84,7 +95,13 @@ const compareJobs = (a: ExecutionJobSummary, b: ExecutionJobSummary, key: SortKe
 export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const platform = useOptionalPlatform();
   const { control, pendingKey } = useJobControls();
+
+  const handleCopyText = (value: string, label: string) => {
+    void (platform?.copyText(value) ?? navigator.clipboard?.writeText(value));
+    toastStore.getState().addToast({ type: "success", title: `已复制${label}` });
+  };
   const [page, setPage] = useState(0);
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [sortKey, setSortKey] = useState<SortKey>("started");
@@ -167,10 +184,10 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
             )}
           >
             {renderSortHeader("job", t("jobs.table.headers.job"))}
+            <span>{t("jobs.table.headers.trigger", { defaultValue: "触发来源" })}</span>
             {renderSortHeader("status", t("jobs.table.headers.status"))}
             {renderSortHeader("started", t("jobs.table.headers.started"))}
             {renderSortHeader("duration", t("jobs.table.headers.duration"), "right")}
-            <span className="text-right">{t("jobs.table.headers.tokens")}</span>
             <span className="text-right">{t("jobs.table.headers.actions")}</span>
           </div>
           <div className="divide-y divide-border/60">
@@ -179,73 +196,93 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
               const pipelineName = job.pipelineName;
 
               return (
-                <div
-                  key={job.id}
-                  className={cn(
-                    "group grid items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/30",
-                    COLUMNS,
-                  )}
-                  data-testid={`jobs-table-row-${job.id}`}
-                >
-                  <Button
-                    unstyled
-                    className="flex min-w-0 items-baseline gap-2 text-left"
-                    type="button"
-                    onClick={() => handleOpenJob(job)}
-                  >
-                    <span className="truncate text-xs font-medium">{pipelineName}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                      {job.id}· r{job.pipelineRevision}
-                    </span>
-                  </Button>
-                  <div>
-                    <JobStateBadge state={job.state} />
-                  </div>
-                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {formatStarted(job)}
-                  </span>
-                  <span className="text-right font-mono text-[11px] tabular-nums text-muted-foreground">
-                    {formatDuration(job)}
-                  </span>
-                  <span className="text-right font-mono text-[11px] tabular-nums text-muted-foreground">
-                    —
-                  </span>
-                  <div className="flex items-center justify-end gap-0.5">
-                    {waiting ? (
-                      <Button
-                        unstyled
-                        className="inline-flex items-center gap-1 rounded-md bg-foreground px-2.5 py-1 text-[11px] font-medium text-background hover:opacity-90"
-                        data-testid={`jobs-action-review-${job.id}`}
-                        type="button"
-                        onClick={() => handleOpenJob(job)}
-                      >
-                        <ArrowRight className="size-3" />
-                        {t("jobs.table.actions.review")}
-                      </Button>
-                    ) : (
-                      jobActionsForState(job.state).map((action) => {
-                        const ActionIcon =
-                          action === "cancel" && job.state === "queued" ? X : ACTION_ICON[action];
-                        const disabled = pendingKey !== null;
-
-                        return (
-                          <Button
-                            key={action}
-                            unstyled
-                            className="rounded-md p-1.5 text-muted-foreground opacity-100 hover:bg-accent hover:text-foreground disabled:opacity-30 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
-                            data-testid={`jobs-action-${action}-${job.id}`}
-                            disabled={disabled}
-                            title={t(`jobs.table.actions.${action}`)}
-                            type="button"
-                            onClick={() => handleRunAction(job, action)}
-                          >
-                            <ActionIcon className="size-3.5" />
-                          </Button>
-                        );
-                      })
+                <ContextMenu key={job.id}>
+                  <ContextMenuTrigger
+                    className={cn(
+                      "group grid items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/30",
+                      COLUMNS,
                     )}
-                  </div>
-                </div>
+                    data-testid={`jobs-table-row-${job.id}`}
+                  >
+                    <Button
+                      unstyled
+                      className="flex min-w-0 items-baseline gap-2 text-left"
+                      type="button"
+                      onClick={() => handleOpenJob(job)}
+                    >
+                      <span className="truncate text-xs font-medium">{pipelineName}</span>
+                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                        {job.id.slice(0, 8)} · r{job.pipelineRevision}
+                      </span>
+                    </Button>
+                    <div className="min-w-0">
+                      <JobTriggerBadge job={job} />
+                    </div>
+                    <div>
+                      <JobStateBadge state={job.state} />
+                    </div>
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      {formatStarted(job)}
+                    </span>
+                    <span className="text-right font-mono text-[11px] tabular-nums text-muted-foreground">
+                      {formatDuration(job)}
+                    </span>
+                    <div className="flex items-center justify-end gap-0.5">
+                      {waiting ? (
+                        <Button
+                          unstyled
+                          className="inline-flex items-center gap-1 rounded-md bg-foreground px-2.5 py-1 text-[11px] font-medium text-background hover:opacity-90"
+                          data-testid={`jobs-action-review-${job.id}`}
+                          type="button"
+                          onClick={() => handleOpenJob(job)}
+                        >
+                          <ArrowRight className="size-3" />
+                          {t("jobs.table.actions.review")}
+                        </Button>
+                      ) : (
+                        jobActionsForState(job.state).map((action) => {
+                          const ActionIcon =
+                            action === "cancel" && job.state === "queued" ? X : ACTION_ICON[action];
+                          const disabled = pendingKey !== null;
+
+                          return (
+                            <Button
+                              key={action}
+                              unstyled
+                              className="rounded-md p-1.5 text-muted-foreground opacity-100 hover:bg-accent hover:text-foreground disabled:opacity-30 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                              data-testid={`jobs-action-${action}-${job.id}`}
+                              disabled={disabled}
+                              title={t(`jobs.table.actions.${action}`)}
+                              type="button"
+                              onClick={() => handleRunAction(job, action)}
+                            >
+                              <ActionIcon className="size-3.5" />
+                            </Button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent className="w-48">
+                    <ContextMenuItem onClick={() => handleOpenJob(job)}>
+                      <ExternalLink className="size-3.5" />
+                      <span>打开运行详情</span>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem onClick={() => handleCopyText(job.id, "任务 ID")}>
+                      <Copy className="size-3.5" />
+                      <span>复制任务 ID</span>
+                    </ContextMenuItem>
+                    <ContextMenuItem onClick={() => handleCopyText(job.pipelineId, "流水线 ID")}>
+                      <Copy className="size-3.5" />
+                      <span>复制流水线 ID</span>
+                    </ContextMenuItem>
+                    <ContextMenuItem onClick={() => handleCopyText(job.requestId, "请求 ID")}>
+                      <Copy className="size-3.5" />
+                      <span>复制请求 ID</span>
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
               );
             })}
           </div>

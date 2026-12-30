@@ -269,12 +269,24 @@ export const convertCanvasDraftToExecution = ({
         cardinality: port.cardinality ?? "one",
         required: port.required,
       })),
-      outputPorts: config.outputs.map((port) => ({
-        id: port.id,
-        valueType: port.contentType === "json" ? "json" : "text",
-        cardinality: port.cardinality,
-        required: port.required,
-      })),
+      outputPorts: config.outputs.map((port) => {
+        if (port.delivery === "artifact") {
+          return {
+            id: port.id,
+            valueType: "artifact" as const,
+            cardinality: port.cardinality,
+            required: port.required,
+            mimeTypes: port.produces ?? [...canvasOutputMimeTypes[port.contentType]],
+          };
+        }
+
+        return {
+          id: port.id,
+          valueType: port.contentType === "json" ? "json" : "text",
+          cardinality: port.cardinality,
+          required: port.required,
+        };
+      }),
       executor:
         config.executor.type === "script"
           ? {

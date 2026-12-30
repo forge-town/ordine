@@ -298,12 +298,32 @@ const executeBuiltin = async (
       };
     }
     case "write_artifact": {
-      if (values.length !== 1 || !only || only.kind === "artifact")
+      if (values.length !== 1 || !only)
         throw new ExecutionActorError(
           "BUILTIN_INPUT_INVALID",
-          "Write requires one text or JSON value.",
+          "Write requires one text, JSON, or artifact value.",
           "validation",
         );
+      if (only.kind === "artifact") {
+        const read = requireResult(
+          await dependencies.artifactStore.readForExecution(
+            context.artifactContext,
+            only.artifactId,
+          ),
+        );
+        const artifact = requireResult(
+          await dependencies.artifactStore.writeProduced(
+            { ...context.artifactContext, portId: output.id },
+            {
+              name: (executor.config.name as string) || read.metadata.name,
+              mimeType: (executor.config.mimeType as string) || read.metadata.mimeType,
+              bytes: read.bytes,
+            },
+          ),
+        );
+
+        return { [output.id]: [{ kind: "artifact", artifactId: artifact.artifactId }] };
+      }
       const content = only.kind === "text" ? only.value : JSON.stringify(only.value);
       const artifact = requireResult(
         await dependencies.artifactStore.writeProduced(
@@ -462,7 +482,7 @@ const executeBuiltin = async (
       ) {
         throw new ExecutionActorError(
           "HTTP_DELIVERY_URL_INVALID",
-          `结束节点 HTTP 交付地址无效：${httpUrl || "(未填写)"}`,
+          `输出节点 HTTP 交付地址无效：${httpUrl || "(未填写)"}`,
           "validation",
         );
       }

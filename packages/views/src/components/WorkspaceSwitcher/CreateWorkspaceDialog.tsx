@@ -327,7 +327,7 @@ export const CreateWorkspaceDialog = ({
               <Input
                 autoFocus
                 id="remote-workspace-url"
-                placeholder="https://your-ordine-host.ts.net 或 http://100.x.x.x:19433"
+                placeholder="https://relay.ordine.ai/nodes/hellomac-mini 或 https://host.ts.net"
                 value={remoteUrl}
                 onChange={handleRemoteUrlChange}
               />

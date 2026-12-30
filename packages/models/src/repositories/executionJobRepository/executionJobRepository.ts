@@ -161,6 +161,18 @@ const summaryFor = async (executor: DbExecutor, job: ExecutionJobRecord) => {
   )
     throw new ExecutionIntegrityError("Job request snapshot identity is inconsistent");
 
+  const inferredTrigger =
+    prepared.triggeredBy ??
+    (prepared.risk.grantFingerprint || prepared.subjectId !== "owner"
+      ? {
+          kind: "grant" as const,
+          label: prepared.subjectId,
+          actorId: prepared.subjectId,
+          remote: true,
+          viaRelay: false,
+        }
+      : undefined);
+
   return {
     job,
     pipelineId: prepared.pipeline.id,
@@ -169,6 +181,8 @@ const summaryFor = async (executor: DbExecutor, job: ExecutionJobRecord) => {
     pipelineName: prepared.pipeline.name,
     pipelineRevision: prepared.pipeline.revision,
     requestId: request.requestId,
+    subjectId: prepared.subjectId,
+    ...(inferredTrigger ? { triggeredBy: inferredTrigger } : {}),
   };
 };
 const graphNode = (prepared: PreparedRun, nodeId: string) => {

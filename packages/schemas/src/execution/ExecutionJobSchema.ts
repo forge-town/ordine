@@ -12,6 +12,7 @@ import { ExecutionErrorSchema, ExecutionWarningsSchema } from "./ExecutionErrorS
 import { ExecutionPortValuesSchema } from "./ExecutionValueSchema";
 import { ExecutionArtifactSchema } from "./ExecutionArtifactSchema";
 import { ExecutionJsonObjectSchema } from "./ExecutionPortDefinitionSchema";
+import { ExecutionTriggerMetadataSchema } from "./ExecutionPrincipalSchema";
 
 export const ExecutionJobSchema = z.strictObject({
   apiVersion: ExecutionApiVersionSchema,
@@ -38,6 +39,8 @@ export const ExecutionJobSummarySchema = ExecutionJobSchema.extend({
   pipelineName: z.string().min(1).max(240),
   pipelineRevision: ExecutionRevisionSchema,
   requestId: ExecutionRequestIdSchema,
+  subjectId: ExecutionIdentifierSchema.optional(),
+  triggeredBy: ExecutionTriggerMetadataSchema.optional(),
 });
 export type ExecutionJobSummary = z.infer<typeof ExecutionJobSummarySchema>;
 

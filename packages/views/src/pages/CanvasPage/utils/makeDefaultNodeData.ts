@@ -22,13 +22,6 @@ export const makeDefaultNodeData = (
       return {
         label: options?.label ?? "End",
         nodeType: "end",
-        deliveryMode: "return",
-        httpUrl: "",
-        httpMethod: "POST",
-        httpHeaders: {},
-        httpBodyMode: "json_envelope",
-        httpTimeoutMs: 15_000,
-        failurePolicy: "required",
         description: "",
       };
     }

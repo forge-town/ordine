@@ -49,6 +49,9 @@ const isAllowedProxyPath = (proxyPath: string): boolean => {
   if (proxyPath === "/api/remote-workspaces" || proxyPath.startsWith("/api/remote-workspaces/")) {
     return false;
   }
+  if (proxyPath === "/api/relay" || proxyPath.startsWith("/api/relay/")) {
+    return false;
+  }
 
   return true;
 };

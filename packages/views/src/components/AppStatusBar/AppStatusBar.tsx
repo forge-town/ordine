@@ -4,6 +4,7 @@ import {
   useMemo,
   useState,
   type ComponentType,
+  type ReactNode,
   type SVGProps,
 } from "react";
 import { Link } from "@tanstack/react-router";
@@ -225,7 +226,11 @@ const renderWindowRow = (window: QuotaWindow) => {
   );
 };
 
-export const AppStatusBar = () => {
+export interface AppStatusBarProps {
+  executionSlot?: ReactNode;
+}
+
+export const AppStatusBar = ({ executionSlot }: AppStatusBarProps = {}) => {
   const platform = useOptionalPlatform();
   const remoteWorkspace = platform?.activeRemoteWorkspace ?? null;
   const pinnedStorageKey = getPinnedStorageKey(remoteWorkspace?.id);
@@ -455,7 +460,12 @@ export const AppStatusBar = () => {
           )}
         </Link>
 
-        {activeJobCount > 0 ? (
+        {executionSlot ? (
+          <>
+            <span aria-hidden="true" className="h-3 w-px bg-border/80" />
+            {executionSlot}
+          </>
+        ) : activeJobCount > 0 ? (
           <>
             <span aria-hidden="true" className="h-3 w-px bg-border/80" />
             <Link

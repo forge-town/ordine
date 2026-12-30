@@ -2,10 +2,9 @@ import { mkdir, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { ResultAsync, Result, err, type Result as Outcome } from "neverthrow";
 import { z } from "zod/v4";
-import { validateOperationDefinition, validatePortValues } from "@repo/pipeline-engine";
+import { validateOperationDefinition } from "@repo/pipeline-engine";
 import {
   DEFAULT_LOCAL_EXECUTION_CAPABILITIES,
-  ExecutionPortValuesSchema,
   type ExecutionError,
   type ExecutionPortValues,
   type LocalExecutionCapabilities,
@@ -24,11 +23,9 @@ import { executeClaudePrompt } from "./claudeRunner";
 import { mergeSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
 import { executeGenericAgentPrompt } from "./genericAgentRunner";
 import { executePiPrompt } from "./piRunner";
-import {
-  buildGatePromptInstruction,
-  evaluateOperationExpectation,
-} from "./evaluateOperationExpectation";
+import { buildGatePromptInstruction } from "./evaluateOperationExpectation";
 import { ExecutionPromptError, parsePromptJson, promptError, requirePromptResult } from "./errors";
+import { buildArtifactOutputInstruction, finalizeAgentPromptOutput } from "./resolveAgentArtifact";
 import { ExecutionPromptLimitsSchema, type ExecutionPromptDependencies } from "./types";
 
 const CAPABILITY_DISABLED_FEATURES: Record<
@@ -124,11 +121,11 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
           !output ||
           context.operation.outputPorts.length !== 1 ||
           output.cardinality !== "one" ||
-          !["text", "json"].includes(output.valueType)
+          !["text", "json", "artifact"].includes(output.valueType)
         )
           throw new ExecutionPromptError(
             "PROMPT_CONTRACT_UNSUPPORTED",
-            "Prompt execution requires no tools or skills and one text/JSON output.",
+            "Prompt execution requires no tools or skills and one text, JSON, or artifact output.",
             "validation",
           );
         if (
@@ -359,11 +356,14 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
           outputValueType: output.valueType === "json" ? "json" : "text",
           gateCriteria: context.node.gateCriteria,
         });
+        const artifactInstruction = buildArtifactOutputInstruction(output);
         const prompt = JSON.stringify({
           apiVersion: 2,
           mode: capabilities.allowShellTools ? "agent" : "prompt-only",
           capabilities,
-          systemPrompt: [executor.systemPrompt ?? "", gateInstruction].filter(Boolean).join("\n\n"),
+          systemPrompt: [executor.systemPrompt ?? "", gateInstruction, artifactInstruction]
+            .filter(Boolean)
+            .join("\n\n"),
           instruction: executor.instruction,
           gatePolicy: context.node.failurePolicy,
           gateCriteria: context.node.gateCriteria,
@@ -478,48 +478,21 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
         const postprocessed = await ResultAsync.fromPromise(
           (async () => {
             const completion = stream.completion();
-            const parsedJson =
-              output.valueType === "json" ? parsePromptJson(completion.text) : undefined;
-            const gateOutcome = evaluateOperationExpectation({
-              outputValueType: output.valueType === "json" ? "json" : "text",
-              rawText: completion.text,
-              parsedJson,
+            const validated = await finalizeAgentPromptOutput({
+              context,
+              dependencies,
+              output,
+              workspace,
+              finalText: completion.text,
+              onGateWarning: (error) => {
+                stream.emit({
+                  type: "diagnostic",
+                  level: "warning",
+                  code: error.code,
+                  message: `${error.message}（已配置宽松模式，继续推进后续步骤）`,
+                });
+              },
             });
-            if (gateOutcome.isErr()) {
-              if (context.node.failurePolicy === "required") {
-                throw fromContract(gateOutcome.error);
-              }
-              stream.emit({
-                type: "diagnostic",
-                level: "warning",
-                code: gateOutcome.error.code,
-                message: `${gateOutcome.error.message}（已配置宽松模式，继续推进后续步骤）`,
-              });
-            }
-            const parsedValues = ExecutionPortValuesSchema.safeParse({
-              [output.id]: [
-                output.valueType === "json"
-                  ? { kind: "json", value: parsedJson }
-                  : { kind: "text", value: completion.text },
-              ],
-            });
-            if (!parsedValues.success)
-              throw new ExecutionPromptError(
-                "PROMPT_OUTPUT_INVALID",
-                "Prompt response violates the typed inline output contract.",
-              );
-            const validated = requirePromptResult(
-              await validatePortValues(
-                context.operation.outputPorts,
-                parsedValues.data,
-                async () => {
-                  throw new ExecutionPromptError(
-                    "PROMPT_CONTRACT_UNSUPPORTED",
-                    "Prompt output cannot contain artifacts.",
-                  );
-                },
-              ).mapErr(fromContract),
-            );
             active(context);
 
             return { validated, completion };

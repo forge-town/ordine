@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useCreate, useList } from "@refinedev/core";
 import { Result } from "neverthrow";
 import { useTranslation } from "react-i18next";
@@ -20,8 +20,10 @@ import {
 import { OrdineMark } from "@repo/ui/ordine-mark";
 import { SidebarMenuButton } from "@repo/ui/sidebar";
 import { cn } from "@repo/ui/lib/utils";
+import { useOptionalAgentControlStore } from "../GlobalAgentControl/GlobalAgentControlProvider";
 import { useOptionalPlatform } from "../../platform";
 import { useSidebarStore } from "../../store/sidebarStore";
+import { workspaceTabsStore } from "../../store/workspaceTabsStore";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { createRemoteWorkspacesClient } from "./remoteWorkspacesClient";
 
@@ -47,9 +49,9 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
   const [remoteBindings, setRemoteBindings] = useState<RemoteWorkspaceBinding[]>([]);
   const [remoteLoaded, setRemoteLoaded] = useState(false);
   const platform = useOptionalPlatform();
+  const agentControlStore = useOptionalAgentControlStore();
   const store = useSidebarStore();
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const currentWorkspaceId = useStore(store, (state) => state.currentWorkspaceId);
   const activeRemoteWorkspace = useStore(store, (state) => state.activeRemoteWorkspace);
   const setCurrentWorkspaceId = useStore(store, (state) => state.setCurrentWorkspaceId);
@@ -108,27 +110,23 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
     syncCurrentWorkspaceId(allWorkspaceIds);
   }, [allWorkspaceIds, query.isFetching, query.isSuccess, remoteLoaded, syncCurrentWorkspaceId]);
 
-  const navigateAwayFromDetailIfNeeded = () => {
-    if (
-      pathname.startsWith("/canvas") ||
-      /^\/pipelines\/operations\/.+/.test(pathname) ||
-      /^\/pipelines\/.+/.test(pathname) ||
-      /^\/jobs\/.+/.test(pathname)
-    ) {
-      void navigate({ to: "/pipelines" });
-    }
+  const resetRightWorkspace = (nextWorkspaceId: string) => {
+    workspaceTabsStore.getState().clearWorkspaceTabs(currentWorkspaceId);
+    workspaceTabsStore.getState().clearWorkspaceTabs(nextWorkspaceId);
+    agentControlStore?.getState().setDrawerOpen(false);
+    void navigate({ to: "/pipelines" });
   };
 
   const selectLocalWorkspace = (id: string) => {
     if (id === currentWorkspaceId && !activeRemoteWorkspace) return;
+    resetRightWorkspace(id);
     setCurrentWorkspaceId(id);
-    navigateAwayFromDetailIfNeeded();
   };
 
   const selectRemoteWorkspace = (binding: RemoteWorkspaceBinding) => {
     if (activeRemoteWorkspace?.id === binding.id && currentWorkspaceId === binding.id) return;
+    resetRightWorkspace(binding.id);
     setActiveRemoteWorkspace(binding);
-    navigateAwayFromDetailIfNeeded();
   };
 
   const handleCreateLocalWorkspace = async (name: string): Promise<Workspace> => {
@@ -161,8 +159,8 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
     setRemoteBindings((previous) => previous.filter((item) => item.id !== binding.id));
     if (currentWorkspaceId === binding.id || activeRemoteWorkspace?.id === binding.id) {
       const fallbackId = workspaces[0]?.id ?? "default";
+      resetRightWorkspace(fallbackId);
       setCurrentWorkspaceId(fallbackId);
-      void navigate({ to: "/pipelines" });
     }
   };
 

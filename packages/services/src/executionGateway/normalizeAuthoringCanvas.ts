@@ -402,7 +402,7 @@ export const normalizeAuthoringCanvas = (input: {
           `输出节点「${node.data.label}」尚未连接到上游节点，请连线后再运行。`,
         );
       }
-      if (node.data.storage !== "artifact") {
+      if (node.data.storage !== "artifact" && node.data.storage !== "http") {
         const { data: _oldData, ...restNode } = node;
 
         return {
@@ -419,14 +419,15 @@ export const normalizeAuthoringCanvas = (input: {
           },
         };
       }
-    }
-
-    if (node.data.nodeType === "end") {
-      const hasIncoming = input.pipeline.edges.some((edge) => edge.target === node.id);
-      if (!hasIncoming) {
-        throw new CanvasCompilationError(
-          `结束节点「${node.data.label}」尚未连接到上游节点，请连线后再运行。`,
-        );
+      if (node.data.storage === "http") {
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            localPath: "",
+            outputMode: undefined,
+          },
+        };
       }
     }
 
@@ -462,7 +463,9 @@ export const normalizeAuthoringCanvas = (input: {
       sourceNode.data.nodeType === "start" || sourceNode.data.nodeType === "prompt"
         ? "output"
         : sourceNode.data.nodeType === "output-local-path"
-          ? "file"
+          ? sourceNode.data.storage === "http"
+            ? "result"
+            : "file"
           : sourceNode.data.nodeType === "operation"
             ? (stripHandlePrefix(edge.sourceHandle, "output:") ??
               normalizedOperationsMap.get(sourceNode.data.operationId)?.config.outputs[0]?.id ??
