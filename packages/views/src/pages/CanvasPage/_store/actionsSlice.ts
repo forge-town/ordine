@@ -243,6 +243,7 @@ export interface ActionsSlice {
 
   // Operation node actions
   handleOperationLabelChange: (nodeId: string, label: string) => void;
+  initializeOperationRuntime: (nodeId: string, runtimeConfigId: string) => void;
   handleOperationRuntimeChange: (nodeId: string, runtimeConfigId: string | null) => void;
   handleOperationAgentChange: (
     nodeId: string,
@@ -561,22 +562,11 @@ export const createActionsSlice = (
   handleFlowNodeDragStop: (_event, node) => {
     const nodeDragStartPositions = get()._nodeDragStartPositions;
     if (nodeDragStartPositions.size > 0) {
-      const current = get();
-      const previousNodes = current.nodes.map((currentNode) => {
-        const previousPosition = nodeDragStartPositions.get(currentNode.id);
-
-        return previousPosition
-          ? { ...currentNode, position: { ...previousPosition } }
-          : currentNode;
+      get().recordNodeMove({
+        type: "MOVE_NODE",
+        label: i18n.t("canvas.history.moveNode", { label: node.data.label }),
+        payload: { nodeIds: [...nodeDragStartPositions.keys()] },
       });
-      current.recordStateTransition(
-        {
-          type: "MOVE_NODE",
-          label: i18n.t("canvas.history.moveNode", { label: node.data.label }),
-          payload: { nodeIds: [...nodeDragStartPositions.keys()] },
-        },
-        { nodes: previousNodes, edges: current.edges },
-      );
       set({ _nodeDragStartPositions: new Map() });
     }
     get().handleDragEndOnCompound(node.id, node.type === "compound");
@@ -957,6 +947,28 @@ export const createActionsSlice = (
 
   handleOperationLabelChange: (nodeId, label) => {
     get().updateNodeData(nodeId, { label, operationName: label });
+  },
+
+  initializeOperationRuntime: (nodeId, runtimeConfigId) => {
+    const { nodes, isAgentStructureLocked } = get();
+    const node = nodes.find((item) => item.id === nodeId);
+    if (
+      isAgentStructureLocked ||
+      node?.data.nodeType !== "operation" ||
+      node.data.agentId ||
+      node.data.agentRuntime ||
+      node.data.executionOverrides?.runtimeConfigId
+    )
+      return;
+
+    const parsed = NodeExecutionOverridesSchema.safeParse({
+      ...node.data.executionOverrides,
+      runtimeConfigId,
+    });
+    if (!parsed.success) return;
+    // Discovery can finish after a user edit. It must not consume Undo or clear Redo.
+    const data = { ...node.data, executionOverrides: parsed.data };
+    set({ nodes: nodes.map((item) => (item === node ? { ...item, data } : item)) });
   },
 
   handleOperationRuntimeChange: (nodeId, runtimeConfigId) => {

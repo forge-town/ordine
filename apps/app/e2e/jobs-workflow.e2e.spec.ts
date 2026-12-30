@@ -47,6 +47,10 @@ test.describe("Job execution workflow", () => {
     await expect(page.locator(".react-flow__node-operation")).toHaveCount(1);
 
     await saveCanvas(page);
+    await page.reload();
+    await expect(
+      page.locator(".react-flow__node-operation").getByRole("textbox", { name: "Node label" }),
+    ).toHaveValue(operationName);
     const runButton = page.getByTestId("canvas-v2-run");
     await expect(runButton).toBeEnabled();
     const [response] = await Promise.all([
@@ -54,6 +58,13 @@ test.describe("Job execution workflow", () => {
         (res) => res.url().endsWith("/run-requests") && res.request().method() === "POST",
         { timeout: 15_000 },
       ),
+      page
+        .waitForResponse(
+          (res) => new URL(res.url()).pathname === "/api/trpc/pipelines.publishExecution",
+        )
+        .then(async (published) => {
+          expect(published.ok(), await published.text()).toBe(true);
+        }),
       runButton.click(),
     ]);
     const receipt = await response.json();

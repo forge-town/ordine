@@ -132,12 +132,12 @@ export const useOperationNode = (props: OperationNodeProps) => {
       !data.executionOverrides?.runtimeConfigId &&
       runtimes[0]
     ) {
-      handleOperationRuntimeChange(id, runtimes[0].id);
+      store.getState().initializeOperationRuntime(id, runtimes[0].id);
     }
   }, [
     data.agentId,
     data.executionOverrides?.runtimeConfigId,
-    handleOperationRuntimeChange,
+    store,
     hasLegacyRuntime,
     id,
     runtimes,

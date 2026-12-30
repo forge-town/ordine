@@ -14,7 +14,8 @@ test.describe("Skill workflow", () => {
     const label = `Skill E2E ${runId}`;
 
     await navigateAndWait(page, "/skills");
-    await page.getByRole("button", { name: "Create skill" }).click();
+    // A new workspace also offers the same action in its empty state.
+    await page.getByRole("button", { name: "Create skill", exact: true }).first().click();
     await page.getByRole("textbox", { name: "Name" }).fill(name);
     await page.getByRole("textbox", { name: "Label" }).fill(label);
     await page

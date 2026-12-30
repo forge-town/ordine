@@ -108,10 +108,18 @@ export const expectCanvasTitle = async (page: Page, title: string) => {
 };
 
 export const saveCanvas = async (page: Page) => {
-  await page
-    .getByTestId("canvas-top-chrome")
-    .getByRole("button", { name: "Save", exact: true })
-    .click();
+  const [saved] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/trpc/pipelines.update",
+    ),
+    page
+      .getByTestId("canvas-top-chrome")
+      .getByRole("button", { name: "Save", exact: true })
+      .click(),
+  ]);
+  expect(saved.ok()).toBe(true);
   await expect(page.getByText("Pipeline saved", { exact: true })).toBeVisible();
 };
 
