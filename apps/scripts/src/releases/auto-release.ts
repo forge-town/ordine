@@ -2,7 +2,6 @@ import { execFile } from "node:child_process";
 import { appendFile, readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { err, ok, Result, ResultAsync } from "neverthrow";
 
 export type BumpKind = "patch" | "minor" | "major";
 export type ReleaseChannel = "stable" | "preview";
@@ -41,6 +40,44 @@ export type AutoReleaseError = {
   cause?: unknown;
 };
 
+type OkResult<T> = {
+  readonly ok: true;
+  readonly value: T;
+  isOk(): this is OkResult<T>;
+  isErr(): this is ErrResult<never>;
+};
+
+type ErrResult<E> = {
+  readonly ok: false;
+  readonly error: E;
+  isOk(): this is OkResult<never>;
+  isErr(): this is ErrResult<E>;
+};
+
+export type ReleaseResult<T, E = AutoReleaseError> = OkResult<T> | ErrResult<E>;
+
+const ok = <T>(value: T): OkResult<T> => ({
+  ok: true,
+  value,
+  isOk(): this is OkResult<T> {
+    return true;
+  },
+  isErr(): this is ErrResult<never> {
+    return false;
+  },
+});
+
+const err = <E>(error: E): ErrResult<E> => ({
+  ok: false,
+  error,
+  isOk(): this is OkResult<never> {
+    return false;
+  },
+  isErr(): this is ErrResult<E> {
+    return true;
+  },
+});
+
 const execFileAsync = promisify(execFile);
 
 const TAG_PATTERN =
@@ -50,17 +87,20 @@ const VERSION_PATTERN =
 const DATE_PATTERN = /^\d{8}$/;
 const SHORT_SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
 
-const toError =
-  (message: string) =>
-  (cause: unknown): AutoReleaseError => ({
-    message,
-    cause,
-  });
+const fromPromise = <T>(
+  promise: Promise<T>,
+  message: string,
+): Promise<ReleaseResult<T, AutoReleaseError>> =>
+  promise.then(
+    (value) => ok(value),
+    (error: unknown) => err({ message, cause: error }),
+  );
 
-const parseJson = Result.fromThrowable(
-  (content: string): unknown => JSON.parse(content),
-  toError("Failed to parse package.json"),
-);
+const parseJsonAsync = (content: string): Promise<ReleaseResult<unknown, AutoReleaseError>> =>
+  fromPromise(
+    Promise.resolve().then(() => JSON.parse(content) as unknown),
+    "Failed to parse package.json",
+  );
 
 export const parseSemverTag = (tag: string): ParsedSemver | null => {
   const match = TAG_PATTERN.exec(tag.trim());
@@ -188,7 +228,7 @@ const findPreviousTag = (
   return allCandidates.at(-1)?.tag ?? null;
 };
 
-export const parseBumpKind = (raw: string | undefined): Result<BumpKind, AutoReleaseError> => {
+export const parseBumpKind = (raw: string | undefined): ReleaseResult<BumpKind> => {
   const normalized = (raw ?? "patch").trim().toLowerCase();
   if (normalized === "" || normalized === "patch") return ok("patch");
   if (normalized === "minor") return ok("minor");
@@ -199,9 +239,7 @@ export const parseBumpKind = (raw: string | undefined): Result<BumpKind, AutoRel
   });
 };
 
-export const parseReleaseChannel = (
-  raw: string | undefined,
-): Result<ReleaseChannel, AutoReleaseError> => {
+export const parseReleaseChannel = (raw: string | undefined): ReleaseResult<ReleaseChannel> => {
   const normalized = (raw ?? "stable").trim().toLowerCase();
   if (normalized === "" || normalized === "stable" || normalized === "main") return ok("stable");
   if (normalized === "preview" || normalized === "develop") return ok("preview");
@@ -225,7 +263,7 @@ const computeTargetCore = (
   parsedExisting: readonly ParsedSemver[],
   parsedRoot: ParsedSemver,
   bump: BumpKind,
-): Result<SemverCore, AutoReleaseError> => {
+): ReleaseResult<SemverCore> => {
   const stableTags = parsedExisting.filter((item) => item.prerelease === null);
   const highestStable = maxCore(stableTags);
   // Before the first stable vX.Y.Z tag exists, use rootVersion (e.g. 0.0.2-preview.10 -> 0.0.2)
@@ -245,8 +283,6 @@ const computeTargetCore = (
     (highestStable === null || compareSemverCore(parsedRoot, highestStable) > 0);
 
   if (bump === "major") {
-    // If root package.json was already bumped to a new major version (X.0.0) without a tag yet,
-    // adopt it directly instead of double-bumping to (X+1).0.0.
     if (
       isRootAheadOfStable &&
       (highestStable === null || parsedRoot.major > highestStable.major) &&
@@ -260,8 +296,6 @@ const computeTargetCore = (
   }
 
   if (bump === "minor") {
-    // If root package.json was already bumped to a new minor version (X.Y.0) without a tag yet,
-    // adopt it directly instead of double-bumping to X.(Y+1).0.
     if (
       isRootAheadOfStable &&
       (highestStable === null ||
@@ -301,7 +335,7 @@ const computeTargetCore = (
 
 export const resolveNextReleaseTag = (
   input: ResolveReleaseInput,
-): Result<ResolvedRelease, AutoReleaseError> => {
+): ReleaseResult<ResolvedRelease> => {
   const bump = input.bump ?? "patch";
   const parsedExisting = input.existingTags
     .map(parseSemverTag)
@@ -471,26 +505,37 @@ export const resolveNextReleaseTag = (
   });
 };
 
-const runGit = (args: string[]): ResultAsync<string, AutoReleaseError> =>
-  ResultAsync.fromPromise(
+const runGit = async (args: string[]): Promise<ReleaseResult<string>> => {
+  const result = await fromPromise(
     execFileAsync("git", args, { encoding: "utf8" }),
-    toError(`git ${args.join(" ")} failed`),
-  ).map(({ stdout }) => String(stdout).trim());
+    `git ${args.join(" ")} failed`,
+  );
+  if (result.isErr()) return err(result.error);
 
-const readRootVersion = (): ResultAsync<string, AutoReleaseError> =>
-  ResultAsync.fromPromise(readFile("package.json", "utf8"), toError("Failed to read package.json"))
-    .andThen((content) => parseJson(content))
-    .andThen((json) => {
-      if (typeof json !== "object" || json === null || Array.isArray(json)) {
-        return err({ message: "Root package.json is not a JSON object." });
-      }
-      const version = (json as { version?: unknown }).version;
-      if (typeof version !== "string" || version.trim().length === 0) {
-        return err({ message: "Root package.json must define a version string." });
-      }
+  return ok(String(result.value.stdout).trim());
+};
 
-      return ok(version.trim());
-    });
+const readRootVersion = async (): Promise<ReleaseResult<string>> => {
+  const contentResult = await fromPromise(
+    readFile("package.json", "utf8"),
+    "Failed to read package.json",
+  );
+  if (contentResult.isErr()) return err(contentResult.error);
+
+  const jsonResult = await parseJsonAsync(contentResult.value);
+  if (jsonResult.isErr()) return err(jsonResult.error);
+
+  const json = jsonResult.value;
+  if (typeof json !== "object" || json === null || Array.isArray(json)) {
+    return err({ message: "Root package.json is not a JSON object." });
+  }
+  const version = (json as { version?: unknown }).version;
+  if (typeof version !== "string" || version.trim().length === 0) {
+    return err({ message: "Root package.json must define a version string." });
+  }
+
+  return ok(version.trim());
+};
 
 const splitLines = (output: string): string[] =>
   output
@@ -498,7 +543,7 @@ const splitLines = (output: string): string[] =>
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
-const runCli = async (): Promise<Result<ResolvedRelease, AutoReleaseError>> => {
+const runCli = async (): Promise<ReleaseResult<ResolvedRelease>> => {
   const channelResult = parseReleaseChannel(process.env.RELEASE_CHANNEL);
   if (channelResult.isErr()) return err(channelResult.error);
 
@@ -539,9 +584,9 @@ const runCli = async (): Promise<Result<ResolvedRelease, AutoReleaseError>> => {
       `is_prerelease=${resolved.value.isPrerelease ? "true" : "false"}`,
       "",
     ].join("\n");
-    const writeResult = await ResultAsync.fromPromise(
+    const writeResult = await fromPromise(
       appendFile(outputPath, lines, "utf8"),
-      toError("Failed to write GITHUB_OUTPUT"),
+      "Failed to write GITHUB_OUTPUT",
     );
     if (writeResult.isErr()) return err(writeResult.error);
   }
