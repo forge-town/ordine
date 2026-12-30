@@ -4,9 +4,12 @@ import type {
   createJobsDao,
   createJobTracesDao,
   createPipelinesDao,
+  createUsageDao,
 } from "@repo/models";
 import type { Distillation } from "@repo/schemas";
 import { stringifyForPrompt } from "../promptBuilder/promptBuilder.helper";
+
+type ExecutionJobSnapshotReader = ReturnType<typeof createUsageDao>["getExecutionJobSnapshot"];
 
 const buildJobSnapshot = async ({
   sourceId,
@@ -14,12 +17,14 @@ const buildJobSnapshot = async ({
   jobTracesDao,
   agentRawExportsDao,
   agentSpansDao,
+  findExecutionJobSnapshot,
 }: {
   sourceId: string;
   jobsDao: ReturnType<typeof createJobsDao>;
   jobTracesDao: ReturnType<typeof createJobTracesDao>;
   agentRawExportsDao: ReturnType<typeof createAgentRawExportsDao>;
   agentSpansDao: ReturnType<typeof createAgentSpansDao>;
+  findExecutionJobSnapshot?: ExecutionJobSnapshotReader;
 }) => {
   const [job, traces, agentRuns, spans] = await Promise.all([
     jobsDao.findById(sourceId),
@@ -27,6 +32,39 @@ const buildJobSnapshot = async ({
     agentRawExportsDao.findByJobId(sourceId),
     agentSpansDao.findByJobId(sourceId),
   ]);
+
+  if (!job && findExecutionJobSnapshot) {
+    const executionSnapshot = await findExecutionJobSnapshot(sourceId).catch(() => null);
+    if (executionSnapshot) {
+      return {
+        kind: "job",
+        job: {
+          id: executionSnapshot.job.id,
+          workspaceId: executionSnapshot.job.workspaceId,
+          status: executionSnapshot.job.state,
+          pipelineId: executionSnapshot.job.prepared.pipeline.id,
+          pipelineName: executionSnapshot.job.prepared.pipeline.name,
+          createdAt: executionSnapshot.job.createdAt,
+          startedAt: executionSnapshot.job.startedAt,
+          finishedAt: executionSnapshot.job.finishedAt,
+        },
+        traces: executionSnapshot.events.slice(0, 60).map((event) => ({
+          level: event.type,
+          message: stringifyForPrompt(event.payload).slice(0, 1200),
+          createdAt: event.createdAt,
+        })),
+        agentRuns: executionSnapshot.attempts.slice(0, 16).map((attempt) => ({
+          id: attempt.id,
+          nodeId: attempt.nodeId,
+          attemptNumber: attempt.attemptNumber,
+          status: attempt.state,
+          startedAt: attempt.startedAt,
+          finishedAt: attempt.finishedAt,
+        })),
+        spans: [],
+      };
+    }
+  }
 
   return {
     kind: "job",
@@ -90,6 +128,7 @@ export const buildSourceSnapshot = async ({
   agentRawExportsDao,
   agentSpansDao,
   pipelinesDao,
+  findExecutionJobSnapshot,
 }: {
   distillation: Distillation;
   jobsDao: ReturnType<typeof createJobsDao>;
@@ -97,6 +136,7 @@ export const buildSourceSnapshot = async ({
   agentRawExportsDao: ReturnType<typeof createAgentRawExportsDao>;
   agentSpansDao: ReturnType<typeof createAgentSpansDao>;
   pipelinesDao: ReturnType<typeof createPipelinesDao>;
+  findExecutionJobSnapshot?: ExecutionJobSnapshotReader;
 }) => {
   if (distillation.sourceType === "job" && distillation.sourceId) {
     return buildJobSnapshot({
@@ -105,6 +145,7 @@ export const buildSourceSnapshot = async ({
       jobTracesDao,
       agentRawExportsDao,
       agentSpansDao,
+      findExecutionJobSnapshot,
     });
   }
 

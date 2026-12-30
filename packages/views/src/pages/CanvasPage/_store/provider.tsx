@@ -7,7 +7,6 @@ import {
 import { CanvasPageStoreContext, createCanvasPageStore } from "./canvasPageStore";
 import type { PipelineNode, PipelineEdge } from "./canvasSlice";
 import type { CanvasViewMode } from "./uiSlice";
-import { AgentBarStoreProvider } from "../AgentPanel/_store";
 
 interface LoadedPipeline {
   id: string;
@@ -58,9 +57,7 @@ export const CanvasPageStoreProvider = ({
 
   return (
     <CanvasPageStoreContext.Provider value={storeRef.current}>
-      {/* Keep the legacy store as a compatibility boundary for existing
-          conversation history readers. New UI and runs use AgentThread only. */}
-      <AgentBarStoreProvider pipelineId={pipeline?.id ?? null}>{children}</AgentBarStoreProvider>
+      {children}
     </CanvasPageStoreContext.Provider>
   );
 };

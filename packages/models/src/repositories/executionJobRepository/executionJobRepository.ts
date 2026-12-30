@@ -1165,7 +1165,11 @@ export const createExecutionJobRepository = (
             reusedNodeIds.includes(row.nodeId) &&
             (await createExecutionJobsDao(tx).assertOwned(access.lease, true))
           )
-            return { ...row, metadata: ExecutionArtifactSchema.parse(row.metadata) };
+            return {
+              ...row,
+              metadata: ExecutionArtifactSchema.parse(row.metadata),
+              reusedForJobId: access.lease.jobId,
+            };
         }
         if (
           !access.lease ||
@@ -1301,6 +1305,33 @@ export const createExecutionJobRepository = (
               });
               if (!(await dao.updateMetadata(row.artifactId, job.id, metadata)))
                 throw new ExecutionIntegrityError("Artifact disappeared during publication");
+            }
+          }
+          const jobEvents = await createExecutionEventsDao(tx).listByJob(job.id, 0, 50);
+          const resumeEvent = jobEvents.find((event) => event.type === "job_resumed");
+          const sourceJobId =
+            typeof resumeEvent?.payload["sourceJobId"] === "string"
+              ? resumeEvent.payload["sourceJobId"]
+              : null;
+          const reusedNodeIds = Array.isArray(resumeEvent?.payload["reusedNodeIds"])
+            ? resumeEvent.payload["reusedNodeIds"].filter(
+                (entry): entry is string => typeof entry === "string",
+              )
+            : [];
+          if (sourceJobId && reusedNodeIds.length > 0) {
+            const reusedSet = new Set(reusedNodeIds);
+            for (const row of await dao.listByJob(sourceJobId)) {
+              if (
+                row.state === "validated" &&
+                reusedSet.has(row.nodeId) &&
+                finalNodeStates.get(row.nodeId) === "succeeded"
+              ) {
+                const metadata = ExecutionArtifactSchema.parse({
+                  ...row.metadata,
+                  state: "published",
+                });
+                await dao.updateMetadata(row.artifactId, sourceJobId, metadata);
+              }
             }
           }
         }

@@ -110,7 +110,6 @@ describe("desktop dataProvider", () => {
     "pipelines/run",
     "operations/run",
     "routines/runNow",
-    "distillations/run",
     "jobs/pause",
     "jobs/resume",
     "jobs/cancel",
@@ -189,6 +188,11 @@ describe("desktop dataProvider", () => {
         "POST",
         { message: "Update", snapshot: { nodes: [], edges: [] } },
       ],
+    },
+    {
+      endpoint: "distillations/run",
+      payload: { id: "distillation-1" },
+      request: ["http://desktop.test/api/distillations/distillation-1/run", "POST", undefined],
     },
     {
       endpoint: "connectors/connect",

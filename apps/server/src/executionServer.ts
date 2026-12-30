@@ -10,6 +10,7 @@ import { z } from "zod/v4";
 import type { Hono } from "hono";
 import { createExecutionDatabase } from "@repo/db/execution";
 import { ExecutionIdentifierSchema, ExecutionScopeSchema } from "@repo/schemas";
+import { PipelineGrantSchema } from "./execution/pipelineGrant";
 import { desktopWebviewOrigin } from "./execution/auth";
 import { createExecutionApplication, type ExecutionApplication } from "./executionComposition";
 import { createApiKeysStore } from "./lib/apiKeysStore";
@@ -26,6 +27,7 @@ const ConfigSchema = z.strictObject({
   dataDirectory: z.string().refine(isAbsolute),
   appToken: TokenSchema,
   agentToken: TokenSchema.optional(),
+  pipelineGrantFile: z.string().refine(isAbsolute).optional(),
   subjectId: ExecutionIdentifierSchema.default("owner"),
   workspaceId: ExecutionIdentifierSchema.default("local"),
   instanceId: z.uuid(),
@@ -43,6 +45,7 @@ const ConfigSchema = z.strictObject({
 type Config = z.infer<typeof ConfigSchema>;
 export type ExecutionProductSurface = {
   fetch: Hono["fetch"];
+  resolveRuntimeEnv?: (runtimeConfigId: string) => Promise<Record<string, string> | undefined>;
   closeAdmission: () => void;
   close: () => Promise<void>;
 };
@@ -159,6 +162,14 @@ export const startExecutionServer = (
       if (initialized.isErr()) throw initialized.error;
       const transport = config.desktop ? ("desktop" as const) : ("bearer" as const);
       const identity = { subjectId: config.subjectId, workspaceId: config.workspaceId };
+      const grant = config.pipelineGrantFile
+        ? PipelineGrantSchema.parse(JSON.parse(await readFile(config.pipelineGrantFile, "utf8")))
+        : undefined;
+      if (
+        grant &&
+        (grant.subjectId === identity.subjectId || grant.workspaceId !== identity.workspaceId)
+      )
+        throw new Error("A pipeline grant requires a separate service identity in this workspace");
       const scriptExecutables = {
         javascript: config.javascriptPath ?? process.execPath,
         python:
@@ -182,10 +193,28 @@ export const startExecutionServer = (
         instanceId: config.instanceId,
         buildRevision: config.buildRevision,
         scriptExecutables,
+        grant,
         auth: {
           mode: config.desktop ? "desktop" : "service",
           allowedOrigins: config.allowedOrigins,
           credentials: [
+            ...(grant
+              ? [
+                  {
+                    workspaceId: grant.workspaceId,
+                    subjectId: grant.subjectId,
+                    audience: "agent" as const,
+                    transport: "bearer" as const,
+                    scopes: ExecutionScopeSchema.array().parse([
+                      "execution:submit",
+                      "execution:read",
+                      "artifacts:import",
+                      "artifacts:read",
+                    ]),
+                    token: grant.token,
+                  },
+                ]
+              : []),
             {
               ...identity,
               audience: "app",
@@ -214,6 +243,8 @@ export const startExecutionServer = (
             verify: async (key) => Boolean(await executionApiKeysStore.verifyKey(key)),
           },
         },
+        resolveRuntimeEnv: async (runtimeConfigId) =>
+          state.product?.resolveRuntimeEnv?.(runtimeConfigId),
         onShutdown: shutdown,
       });
       if (created.isErr()) {
@@ -322,6 +353,7 @@ export const executionServerConfig = (desktop: boolean) =>
     dataDirectory: process.env.ORDINE_EXECUTION_DATA_DIR ?? join(homedir(), ".ordine", "v2"),
     appToken: process.env.ORDINE_EXECUTION_APP_TOKEN,
     agentToken: process.env.ORDINE_EXECUTION_AGENT_TOKEN,
+    pipelineGrantFile: process.env.ORDINE_EXECUTION_GRANT_FILE,
     subjectId: process.env.ORDINE_EXECUTION_SUBJECT_ID,
     workspaceId: process.env.ORDINE_EXECUTION_WORKSPACE_ID,
     instanceId: process.env.ORDINE_EXECUTION_INSTANCE_ID ?? randomUUID(),

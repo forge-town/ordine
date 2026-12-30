@@ -79,7 +79,6 @@ pub struct ExecutionSupervisor {
     data_dir: PathBuf,
     resources: PathBuf,
     binary: PathBuf,
-    mcp_binary: PathBuf,
     exiting: AtomicBool,
     pub exit_complete: AtomicBool,
 }
@@ -200,7 +199,6 @@ impl ExecutionSupervisor {
             data_dir,
             resources,
             binary: locate("ordine-server"),
-            mcp_binary: locate("ordine-mcp"),
             exiting: AtomicBool::new(false),
             exit_complete: AtomicBool::new(false),
         }))
@@ -575,15 +573,6 @@ impl ExecutionSupervisor {
         })
     }
 
-    pub fn mcp_configuration(&self) -> Result<serde_json::Value, String> {
-        let credentials = self.credentials()?;
-        Ok(
-            serde_json::json!({ "mcpServers": { "ordine-v2": { "command": self.mcp_binary,
-            "args": ["--policy", "safe"], "env": { "ORDINE_API_URL": credentials.base_url,
-                "ORDINE_AUTH_MODE": "bearer", "ORDINE_AGENT_API_TOKEN_FILE": self.data_dir.join("agent-token") } } } }),
-        )
-    }
-
     pub fn begin_exit(self: &Arc<Self>, app: AppHandle) {
         if self.exiting.swap(true, Ordering::SeqCst) {
             return;
@@ -670,12 +659,6 @@ pub fn execution_retry(
     configuration: Option<DatabaseConfiguration>,
 ) -> Result<Status, String> {
     state.inner().start(app, configuration)
-}
-#[tauri::command]
-pub fn execution_mcp_configuration(
-    state: tauri::State<'_, Arc<ExecutionSupervisor>>,
-) -> Result<serde_json::Value, String> {
-    state.mcp_configuration()
 }
 #[tauri::command]
 pub fn docker_environment_status() -> DockerStatus {

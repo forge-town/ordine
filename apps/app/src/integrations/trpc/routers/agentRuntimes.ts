@@ -76,6 +76,26 @@ const toCatalogRuntimeConfig = (entry: AgentRuntimeCatalogEntry): AgentRuntimeCo
   };
 };
 
+const mergePreservedLocalConfig = (
+  next: AgentRuntimeConfig,
+  existing: AgentRuntimeConfig | undefined,
+): AgentRuntimeConfig => {
+  if (next.connection.mode !== "local" || existing?.connection.mode !== "local") {
+    return next;
+  }
+
+  return {
+    ...next,
+    connection: {
+      ...next.connection,
+      ...(existing.connection.capabilities === undefined
+        ? {}
+        : { capabilities: existing.connection.capabilities }),
+      ...(existing.connection.env === undefined ? {} : { env: existing.connection.env }),
+    },
+  };
+};
+
 export const agentRuntimesRouter = router({
   getMany: publicProcedure.query(async () => {
     const [runtimes] = await Promise.all([
@@ -124,19 +144,33 @@ export const agentRuntimesRouter = router({
 
   scanAndSync: publicProcedure.mutation(async () => {
     if (!localRuntimeScanEnabled) return [];
-    const [detected] = await Promise.all([scanRuntimes(), refreshGlobalCapabilities()]);
-    const runtimes = detected.map(toLocalRuntimeConfig);
+    const [detected, existing] = await Promise.all([
+      scanRuntimes(),
+      agentRuntimesService.getAll(),
+      refreshGlobalCapabilities(),
+    ]);
+    const existingById = new Map(existing.map((runtime) => [runtime.id, runtime]));
+    const runtimes = detected.map((runtime) => {
+      const next = toLocalRuntimeConfig(runtime);
+
+      return mergePreservedLocalConfig(next, existingById.get(next.id));
+    });
 
     return agentRuntimesService.syncAll(runtimes);
   }),
 
   rescanCatalog: publicProcedure.mutation(async () => {
     if (!localRuntimeScanEnabled) return [];
-    const [catalog] = await Promise.all([refreshRuntimeCatalog(), refreshGlobalCapabilities()]);
+    const [catalog, existing] = await Promise.all([
+      refreshRuntimeCatalog(),
+      agentRuntimesService.getAll(),
+      refreshGlobalCapabilities(),
+    ]);
+    const existingById = new Map(existing.map((runtime) => [runtime.id, runtime]));
     const detected = catalog.flatMap((entry) => {
       const runtime = toCatalogRuntimeConfig(entry);
 
-      return runtime ? [runtime] : [];
+      return runtime ? [mergePreservedLocalConfig(runtime, existingById.get(runtime.id))] : [];
     });
     const runtimes = await agentRuntimesService.syncAll(detected);
 

@@ -9,6 +9,7 @@ import {
   type AgentControlInvocationContext,
 } from "@repo/agent-control";
 import type { AgentControlAudience, AgentControlScope } from "@repo/schemas";
+import { apiKeysStore, extractApiKeyHeader } from "../lib/apiKeysStore";
 import { getAgentApiAuthState } from "../integrations/auth";
 import { getEnv } from "../integrations/env";
 import { agentControlService, agentRunCapabilityStore } from "../services.js";
@@ -113,10 +114,17 @@ const handleMcp = async ({
   return transport.handleRequest(request);
 };
 
-const publicAuth = (headers: Headers): Response | null => {
-  if (!getEnv().ORDINE_AGENT_CONTROL_ENABLED) {
+const publicAuth = async (headers: Headers): Promise<Response | null> => {
+  const env = getEnv();
+  if (!env.ORDINE_AGENT_CONTROL_ENABLED) {
     return Response.json({ error: "ORDINE Agent Control is disabled" }, { status: 503 });
   }
+  if (env.DESKTOP_MODE) return null;
+  const apiKey = extractApiKeyHeader(
+    headers.get("x-ordine-api-key") ?? undefined,
+    headers.get("authorization") ?? undefined,
+  );
+  if (apiKey && (await apiKeysStore.verifyKey(apiKey))) return null;
   const auth = getAgentApiAuthState(headers);
   if (!auth.configured) {
     return Response.json({ error: "Agent API authentication is not configured" }, { status: 503 });
@@ -129,7 +137,7 @@ const publicAuth = (headers: Headers): Response | null => {
 export const agentControlMcpRoutes = new Hono();
 
 agentControlMcpRoutes.all("/", async (context) => {
-  const denied = publicAuth(context.req.raw.headers);
+  const denied = await publicAuth(context.req.raw.headers);
   if (denied) return denied;
 
   return handleMcp({
@@ -143,7 +151,7 @@ agentControlMcpRoutes.all("/", async (context) => {
 });
 
 agentControlMcpRoutes.all("/readonly", async (context) => {
-  const denied = publicAuth(context.req.raw.headers);
+  const denied = await publicAuth(context.req.raw.headers);
   if (denied) return denied;
 
   return handleMcp({

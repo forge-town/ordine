@@ -5,7 +5,6 @@ export * from "./DistillationConfigSchema";
 export * from "./DistillationFailedResultSchema";
 export * from "./DistillationModeSchema";
 export * from "./DistillationResultSchema";
-export * from "./DistillationRunSchema";
 export * from "./DistillationSchema";
 export * from "./DistillationSourceTypeSchema";
 export * from "./DistillationStatusSchema";

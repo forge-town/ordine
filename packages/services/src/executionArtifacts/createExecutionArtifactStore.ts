@@ -143,7 +143,7 @@ const inputRow = (
   return { kind: "input_asset", metadata: parsed.data, storageKey: row.storageKey };
 };
 const producedRow = (
-  row: ExecutionArtifactRecord,
+  row: ExecutionArtifactRecord & { reusedForJobId?: string },
   context?: Pick<ExecutionArtifactJobContext, "lease">,
 ): Extract<StoredArtifact, { kind: "job_artifact" }> => {
   const parsed = ExecutionArtifactSchema.safeParse(row.metadata);
@@ -158,10 +158,11 @@ const producedRow = (
       "Produced artifact metadata is inconsistent.",
     );
   const metadata = parsed.data;
-  if (
-    metadata.state !== "published" &&
-    !(context && metadata.state === "validated" && metadata.jobId === context.lease.jobId)
-  )
+  const isAuthorizedForLease =
+    Boolean(context) &&
+    metadata.state === "validated" &&
+    (metadata.jobId === context!.lease.jobId || row.reusedForJobId === context!.lease.jobId);
+  if (metadata.state !== "published" && !isAuthorizedForLease)
     throw new ArtifactStoreError(
       "ARTIFACT_NOT_AVAILABLE",
       "Artifact is not available for this reader.",

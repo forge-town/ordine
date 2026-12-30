@@ -18,7 +18,6 @@
     "./lib/i18n": "./src/lib/i18n.ts",
     "./lib/pipelineAgentSessionsClient": "./src/lib/pipelineAgentSessionsClient.ts",
     "./lib/materializeGeneratedPipeline": "./src/lib/materializeGeneratedPipeline.ts",
-    "./HomePage": "./src/pages/HomePage/index.ts",
     "./OperationsPage": "./src/pages/OperationsPage/index.ts",
     "./OperationCreatePage": "./src/pages/OperationCreatePage/index.ts",
     "./OperationDetailPage": "./src/pages/OperationDetailPage/index.ts",

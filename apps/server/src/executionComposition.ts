@@ -18,6 +18,7 @@ import {
   ExecutionPrincipalSchema,
   ExecutionScopeSchema,
 } from "@repo/schemas";
+import { checkPipelineGrant, type PipelineGrant } from "./execution/pipelineGrant";
 import { createExecutionApi } from "./execution/createExecutionApi";
 import type { ExecutionAuthOptions } from "./execution/auth";
 import { readExecutionJson } from "./execution/body";
@@ -45,7 +46,9 @@ export const createExecutionApplication = (options: {
   instanceId: string;
   buildRevision: string;
   auth: ExecutionAuthOptions;
+  grant?: PipelineGrant;
   scriptExecutables: Partial<Record<"javascript" | "python" | "bash", string>>;
+  resolveRuntimeEnv?: (runtimeConfigId: string) => Promise<Record<string, string> | undefined>;
   onShutdown?: () => void;
 }) =>
   executionServiceResult(async () => {
@@ -72,6 +75,7 @@ export const createExecutionApplication = (options: {
     });
     const prompt = createExecutionPromptActor({
       artifactStore: artifacts,
+      resolveRuntimeEnv: options.resolveRuntimeEnv,
       onRuntimeEvent: async (context, event) =>
         executionServiceResult(async () => {
           await jobs.appendEvent(context.artifactContext.lease, {
@@ -99,6 +103,7 @@ export const createExecutionApplication = (options: {
       repository: requests,
       artifactStore: artifacts,
       scriptExecutables: options.scriptExecutables,
+      checkGrant: (run) => (options.grant ? checkPipelineGrant(options.grant, run) : undefined),
       isAccepting: dispatcher.isAccepting,
     });
     const service = createExecutionApiService({

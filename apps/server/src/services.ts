@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { db } from "@repo/db";
 import {
   configureAgentRunController,
@@ -21,6 +22,7 @@ import {
   createPipelinesService,
   createWorkspacesService,
   createRoutinesService,
+  createRoutineSchedulerService,
   createSkillsService,
   createUsageService,
   agentRunCapabilityStore,
@@ -41,9 +43,19 @@ const executionConfigurationPublisher = createExecutionConfigurationPublisher({
   readRuntimes: () => agentRuntimesService.getAll(),
   readSettings: () => settingsService.get(),
 });
-export const connectorsService = createConnectorsService(db);
+const connectorEncryptionSecret =
+  process.env.BETTER_AUTH_SECRET ||
+  process.env.DESKTOP_AUTH_TOKEN ||
+  process.env.ORDINE_AGENT_API_TOKEN ||
+  undefined;
+export const connectorsService = createConnectorsService(
+  db,
+  connectorEncryptionSecret ? { encryptionSecret: connectorEncryptionSecret } : undefined,
+);
 export const conversationMessagesService = createConversationMessagesService(db);
-export const distillationsService = createDistillationsService(db);
+export const distillationsService = createDistillationsService(db, {
+  findExecutionJobSnapshot: (jobId) => usageService.getExecutionJobSnapshot(jobId),
+});
 export const jobsService = createJobsService(db);
 export const operationsService = createOperationsService(db);
 export const pipelineAgentSessionsService = createPipelineAgentSessionsService(db, {
@@ -66,8 +78,37 @@ export const operationExecutionPublisher = createOperationExecutionPublisher({
   publishConfiguration: executionConfigurationPublisher.publish,
 });
 export const workspacesService = createWorkspacesService(db);
+const startRoutineExecution = async (opts: {
+  inputs?: Record<string, string>;
+  pipelineId: string;
+}) => {
+  const inputs =
+    opts.inputs && Object.keys(opts.inputs).length > 0
+      ? Object.fromEntries(
+          Object.entries(opts.inputs).map(([portId, value]) => [
+            portId,
+            [{ kind: "text" as const, value }],
+          ]),
+        )
+      : undefined;
+  const prepared = await canvasExecutionPublisher.prepare({
+    pipelineId: opts.pipelineId,
+    requestId: randomUUID(),
+    ...(inputs ? { inputs } : {}),
+  });
+  if (prepared.isErr()) {
+    return err(new Error(prepared.error.message));
+  }
+  const jobId =
+    prepared.value.state === "accepted" ? prepared.value.jobId : prepared.value.requestId;
+
+  return ok({ jobId });
+};
 export const routinesService = createRoutinesService(db, {
-  startRun: async () => err(new Error("旧定时执行入口已停用，请提交 v2 运行请求并确认。")),
+  startRun: startRoutineExecution,
+});
+export const routineSchedulerService = createRoutineSchedulerService(db, {
+  startRun: startRoutineExecution,
 });
 export const skillsService = createSkillsService(db);
 export const usageService = createUsageService(db);

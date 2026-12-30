@@ -202,6 +202,16 @@ export const createPreparationSubmitMethod = (
           risk: { requiresApproval: reasons.length > 0, reasons },
           contentHash: "0".repeat(64),
         });
+        const grant = serviceBindings.deps.checkGrant?.(prepared);
+        if (grant === false)
+          executionFailure(
+            "EXECUTION_FORBIDDEN",
+            "This pipeline version or runtime has no matching application grant.",
+            "pipelineId",
+            "authentication",
+          );
+        if (grant)
+          prepared.risk = { requiresApproval: false, reasons: [], grantFingerprint: grant };
         prepared.contentHash = hashPreparedRun(prepared);
         unwrap(validatePreparedGraph(prepared));
 

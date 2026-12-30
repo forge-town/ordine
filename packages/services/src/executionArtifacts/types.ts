@@ -12,6 +12,9 @@ export type ExecutionArtifactContext = ExecutionArtifactJobContext & {
 };
 export type ExecutionProducedArtifactContext = ExecutionArtifactContext &
   Pick<ExecutionArtifact, "portId">;
+export type ExecutionProducedArtifactRecord = ExecutionArtifactRecord & {
+  reusedForJobId?: string;
+};
 export type ExecutionArtifactPersistence = {
   replayInputImport: (
     principal: ExecutionPrincipal,
@@ -31,7 +34,7 @@ export type ExecutionArtifactPersistence = {
     identity: ExecutionIdentity,
     artifactId: string,
     access: { lease?: ExecutionLease },
-  ) => Promise<ExecutionArtifactRecord | null>;
+  ) => Promise<ExecutionProducedArtifactRecord | null>;
   /** Repository must check active lease and Job/attempt ownership in the registration transaction. */
   registerArtifact: (
     lease: ExecutionLease,

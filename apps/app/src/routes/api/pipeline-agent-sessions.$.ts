@@ -6,6 +6,7 @@ export const Route = createFileRoute("/api/pipeline-agent-sessions/$")({
     handlers: {
       GET: ({ request }) => proxyOrdineApiRequest(request),
       POST: ({ request }) => proxyOrdineApiRequest(request),
+      DELETE: ({ request }) => proxyOrdineApiRequest(request),
     },
   },
 });

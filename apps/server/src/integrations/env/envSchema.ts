@@ -2,11 +2,6 @@ import { z } from "zod/v4";
 
 export const envSchema = z.object({
   PORT: z.coerce.number().optional(),
-  JOB_TIMEOUT_MS: z.coerce.number().int().positive().optional(),
-  JOB_QUEUE_TIMEOUT_MS: z.coerce.number().int().positive().optional(),
-  JOB_LEGACY_STALE_TIMEOUT_MS: z.coerce.number().int().positive().optional(),
-  JOB_LEASE_DURATION_MS: z.coerce.number().int().positive().optional(),
-  JOB_HEARTBEAT_INTERVAL_MS: z.coerce.number().int().positive().optional(),
   ORDINE_AGENT_API_TOKEN: z.string().min(32).optional(),
   ORDINE_EXECUTION_API_TARGET: z.url().optional(),
   ORDINE_EXECUTION_AGENT_TOKEN_FILE: z.string().min(1).optional(),

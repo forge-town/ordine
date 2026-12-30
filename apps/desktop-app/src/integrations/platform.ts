@@ -65,6 +65,9 @@ export const createDesktopPlatform = (
     localApiBaseUrl,
     activeRemoteWorkspace: options?.activeRemoteWorkspace ?? null,
     request: createDesktopRequest(credentials),
+    openPath: async (path) => {
+      await invoke("plugin:opener|open_path", { path });
+    },
     copyText: async (text) => {
       if (!globalThis.navigator?.clipboard?.writeText) {
         throw new Error("Clipboard API is unavailable");

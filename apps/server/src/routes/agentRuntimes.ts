@@ -21,6 +21,7 @@ import {
 } from "@ordine/cli/mcp-manager";
 import { agentRunsService, agentRuntimesService } from "../services.js";
 import { getEnv } from "../integrations/env/index.js";
+import { invalidateModelQuotasCache } from "../lib/modelQuotas";
 
 const connectionTestBodySchema = z.object({
   model: z.string().min(1).optional(),
@@ -107,6 +108,7 @@ const rescanCatalog = async () => {
   });
   if (configs.length === 0) return getCatalog();
   const runtimes = await agentRuntimesService.syncAll(configs);
+  invalidateModelQuotasCache();
 
   return resolveRuntimeCatalogFromConfigs(catalog, runtimes);
 };

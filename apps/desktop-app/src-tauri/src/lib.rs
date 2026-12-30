@@ -41,14 +41,12 @@ fn local_username() -> Option<String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let application = tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             local_username,
             execution_status,
             execution_credentials,
             execution_retry,
-            execution_mcp_configuration,
             docker_environment_status
         ])
         .setup(|app| {

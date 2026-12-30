@@ -6,6 +6,7 @@ import type {
   createJobTracesDao,
   createPipelinesDao,
   createSettingsDao,
+  createUsageDao,
 } from "@repo/models";
 
 import { runDistillation } from "../../helpers/runDistillation/runDistillation.helper";
@@ -19,6 +20,7 @@ export const createRunMethod =
     agentSpansDao: ReturnType<typeof createAgentSpansDao>,
     pipelinesDao: ReturnType<typeof createPipelinesDao>,
     settingsDao: ReturnType<typeof createSettingsDao>,
+    findExecutionJobSnapshot?: ReturnType<typeof createUsageDao>["getExecutionJobSnapshot"],
   ) =>
   (id: string) =>
     runDistillation({
@@ -30,4 +32,5 @@ export const createRunMethod =
       agentSpansDao,
       pipelinesDao,
       settingsDao,
+      findExecutionJobSnapshot,
     });

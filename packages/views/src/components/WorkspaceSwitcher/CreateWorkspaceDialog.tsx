@@ -327,7 +327,7 @@ export const CreateWorkspaceDialog = ({
               <Input
                 autoFocus
                 id="remote-workspace-url"
-                placeholder="http://100.81.107.94:19433 或 https://hellomac-mini.taildaad02.ts.net"
+                placeholder="https://your-ordine-host.ts.net 或 http://100.x.x.x:19433"
                 value={remoteUrl}
                 onChange={handleRemoteUrlChange}
               />

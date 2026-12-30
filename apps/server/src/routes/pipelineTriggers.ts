@@ -87,16 +87,14 @@ const authorizeExternalAccess = async (
     return { ok: false, message: "无效或已停用的 API Key。" };
   }
 
-  // If the caller also sends a per-node X-Ordine-Webhook-Token header and the node defines one, verify it too.
   if (startData?.httpAuthMode === "webhook_token") {
     const configuredWebhookToken = startData.webhookToken?.trim();
     const providedWebhookToken = c.req.header("X-Ordine-Webhook-Token")?.trim();
     if (
       configuredWebhookToken &&
-      providedWebhookToken &&
-      !safeTokenEqual(configuredWebhookToken, providedWebhookToken)
+      (!providedWebhookToken || !safeTokenEqual(configuredWebhookToken, providedWebhookToken))
     ) {
-      return { ok: false, message: "X-Ordine-Webhook-Token 校验失败。" };
+      return { ok: false, message: "缺少或无效的 X-Ordine-Webhook-Token。" };
     }
   }
 

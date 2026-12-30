@@ -144,4 +144,55 @@ describe("pipelineTriggersRoutes API Key enforcement", () => {
     });
     expect(disabledRes.status).toBe(401);
   });
+
+  it("requires X-Ordine-Webhook-Token when start node uses webhook_token auth mode", async () => {
+    const created = await apiKeysStore.createKey("Webhook Caller");
+    mocks.getById.mockResolvedValue({
+      id: "pipe-webhook",
+      name: "Webhook Pipeline",
+      nodes: [
+        {
+          id: "start-1",
+          type: "start",
+          data: {
+            nodeType: "start",
+            label: "Start",
+            triggerType: "http",
+            httpMethod: "POST",
+            httpAuthMode: "webhook_token",
+            webhookToken: "whsec_expected_token",
+            payloadFormat: "json",
+          },
+        },
+      ],
+      edges: [],
+    });
+
+    const missingWebhookRes = await pipelineTriggersRoutes.request("/pipe-webhook", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${created.secret}` },
+      body: JSON.stringify({ hello: "world" }),
+    });
+    expect(missingWebhookRes.status).toBe(401);
+
+    const wrongWebhookRes = await pipelineTriggersRoutes.request("/pipe-webhook", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${created.secret}`,
+        "X-Ordine-Webhook-Token": "whsec_wrong",
+      },
+      body: JSON.stringify({ hello: "world" }),
+    });
+    expect(wrongWebhookRes.status).toBe(401);
+
+    const okWebhookRes = await pipelineTriggersRoutes.request("/pipe-webhook", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${created.secret}`,
+        "X-Ordine-Webhook-Token": "whsec_expected_token",
+      },
+      body: JSON.stringify({ hello: "world" }),
+    });
+    expect(okWebhookRes.status).toBe(202);
+  });
 });

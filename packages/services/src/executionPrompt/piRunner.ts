@@ -24,6 +24,7 @@ import {
   buildGatePromptInstruction,
   evaluateOperationExpectation,
 } from "./evaluateOperationExpectation";
+import { mergeSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
 import type { ExecutionPromptDependencies, ExecutionPromptLimits } from "./types";
 
 const PASS_THROUGH_ENV_KEYS = [
@@ -178,6 +179,13 @@ export const executePiPrompt = async (options: {
   for (const key of PASS_THROUGH_ENV_KEYS) {
     const value = process.env[key];
     if (value) environment[key] = value;
+  }
+  if (context.resolved.runtimeConfigId && dependencies.resolveRuntimeEnv) {
+    const runtimeEnv = await ResultAsync.fromPromise(
+      dependencies.resolveRuntimeEnv(context.resolved.runtimeConfigId),
+      () => undefined,
+    ).unwrapOr(undefined);
+    mergeSafeRuntimeEnv(environment, runtimeEnv);
   }
 
   const capabilities = context.resolved.capabilities ?? DEFAULT_LOCAL_EXECUTION_CAPABILITIES;

@@ -209,7 +209,18 @@ export const probeMcpProtocol = async (
 
     const readiness = await requestJson(env, "/api/execution/readiness", timeoutMs);
     state.apiReachable = readiness.ok || (readiness.status ?? 0) > 0;
-    if (!readiness.ok) {
+    const parsedNotReady =
+      !readiness.ok && readiness.status === 503
+        ? parseJson(readiness.message).match(
+            (value) => {
+              const candidate = ExecutionReadinessSchema.safeParse(value);
+
+              return candidate.success && candidate.data.status !== "ready" ? candidate : null;
+            },
+            () => null,
+          )
+        : null;
+    if (!readiness.ok && !parsedNotReady?.success) {
       await client.close();
 
       return {
@@ -223,7 +234,9 @@ export const probeMcpProtocol = async (
         message: readiness.message,
       };
     }
-    const parsed = ExecutionReadinessSchema.safeParse(readiness.data);
+    const parsed = parsedNotReady?.success
+      ? parsedNotReady
+      : ExecutionReadinessSchema.safeParse(readiness.ok ? readiness.data : undefined);
     if (!parsed.success) {
       await client.close();
 

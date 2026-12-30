@@ -13,6 +13,7 @@ export const createUsageService = (db: DbConnection) => {
 
   return {
     getAnalytics: createGetAnalyticsMethod(dao),
+    getExecutionJobSnapshot: (jobId: string) => dao.getExecutionJobSnapshot(jobId),
     getSummary: createGetSummaryMethod(dao),
     getDailyTokenSeries: createGetDailyTokenSeriesMethod(dao),
     getByPipeline: createGetByPipelineMethod(dao),

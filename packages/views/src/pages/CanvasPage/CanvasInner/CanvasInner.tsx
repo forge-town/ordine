@@ -35,7 +35,6 @@ const AGENT_PANEL_COLLAPSE_AT = 220;
 export const CanvasInner = ({
   showCanvasMiniSidebar = true,
 }: {
-  onGeneratedPipeline?: (pipelineId: string) => Promise<void> | void;
   showCanvasMiniSidebar?: boolean;
 }) => {
   const { t } = useTranslation();

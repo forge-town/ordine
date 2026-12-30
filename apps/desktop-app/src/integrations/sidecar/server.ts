@@ -66,5 +66,3 @@ export const startLocalDockerServer = (saveConfiguration = true) =>
     initialize: true,
     saveConfiguration,
   });
-export const readMcpConfiguration = () =>
-  ResultAsync.fromPromise(invoke("execution_mcp_configuration"), nativeError);

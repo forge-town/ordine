@@ -8,7 +8,6 @@ import { Label } from "@repo/ui/label";
 import { DialogContent, DialogHeader, DialogTitle } from "@repo/ui/dialog";
 import { verifyGitHubToken } from "../../../lib/githubApi";
 import { useGithubToken } from "../../../hooks/useGithubToken";
-import { usePlatform } from "../../../platform";
 
 export const GitHubTokenDialogContent = ({
   handleClose,
@@ -18,7 +17,6 @@ export const GitHubTokenDialogContent = ({
   handleTokenSaved?: (token: string | null) => void;
 }) => {
   const { t } = useTranslation();
-  const platform = usePlatform();
   const { token: savedToken, setToken } = useGithubToken();
   const [inputValue, setInputValue] = useState(savedToken ?? "");
   const [showToken, setShowToken] = useState(false);
@@ -30,7 +28,7 @@ export const GitHubTokenDialogContent = ({
     setVerifying(true);
     setVerifyError(null);
     setVerifiedLogin(null);
-    const result = await verifyGitHubToken(inputValue, platform.request);
+    const result = await verifyGitHubToken(inputValue);
     setVerifying(false);
     if (result.valid) {
       setVerifiedLogin(result.login);

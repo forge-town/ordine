@@ -22,6 +22,7 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
   Object.assign(process.env, {
     DATABASE_URL: config.databaseUrl,
     ORDINE_AUTHORING_SCHEMA: schema,
+    ORDINE_EXECUTION_SCHEMA: config.schema,
     DESKTOP_MODE: "true",
     DESKTOP_AUTH_TOKEN: config.appToken,
     ORDINE_DESKTOP_ALLOWED_ORIGINS: JSON.stringify(config.allowedOrigins),
@@ -47,7 +48,9 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
     await closeAuthoringConnection();
     throw modules.error;
   }
-  const [{ app }, { agentRunsService }] = modules.value;
+  const [{ app }, { agentRunsService, agentRuntimesService, routineSchedulerService }] =
+    modules.value;
+  routineSchedulerService.start();
   const lifecycle = { closing: false, requests: 0 };
 
   return {
@@ -64,12 +67,20 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
 
       return result.value;
     },
+    resolveRuntimeEnv: async (runtimeConfigId) => {
+      const runtime = await agentRuntimesService.getById(runtimeConfigId);
+      if (runtime?.connection.mode === "local") return runtime.connection.env;
+
+      return undefined;
+    },
     closeAdmission: () => {
       lifecycle.closing = true;
+      routineSchedulerService.stop();
       agentRunsService.closeAdmission();
     },
     close: async () => {
       lifecycle.closing = true;
+      routineSchedulerService.stop();
       agentRunsService.closeAdmission();
       const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
       const stopped = await ResultAsync.fromPromise(

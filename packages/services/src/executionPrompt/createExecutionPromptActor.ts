@@ -21,6 +21,7 @@ import { ArtifactStoreError } from "../executionArtifacts";
 import { cleanupCodexCredentials, prepareCodexHome } from "./codexHome";
 import { createCodexStream } from "./codexStream";
 import { executeClaudePrompt } from "./claudeRunner";
+import { mergeSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
 import { executeGenericAgentPrompt } from "./genericAgentRunner";
 import { executePiPrompt } from "./piRunner";
 import {
@@ -223,6 +224,13 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
           context.credentialRefs[0]!,
           capabilities,
         );
+        if (context.resolved.runtimeConfigId && dependencies.resolveRuntimeEnv) {
+          const runtimeEnv = await ResultAsync.fromPromise(
+            dependencies.resolveRuntimeEnv(context.resolved.runtimeConfigId),
+            () => undefined,
+          ).unwrapOr(undefined);
+          mergeSafeRuntimeEnv(environment, runtimeEnv);
+        }
         const control = new AbortController();
         const signal = AbortSignal.any([context.signal, control.signal]);
         const runtimeContext = {
@@ -401,7 +409,23 @@ export const createExecutionPromptActor = (dependencies: ExecutionPromptDependen
         ];
         if (output.valueType === "json" && output.jsonSchema) {
           const schemaPath = join(workspace, "response-schema.json");
-          await writeFile(schemaPath, JSON.stringify(output.jsonSchema), {
+          const codexOutputSchema = context.node.gateCriteria
+            ? {
+                anyOf: [
+                  output.jsonSchema,
+                  {
+                    type: "object",
+                    properties: {
+                      __ordine_step_failed: { type: "boolean", const: true },
+                      reason: { type: "string" },
+                    },
+                    required: ["__ordine_step_failed", "reason"],
+                    additionalProperties: false,
+                  },
+                ],
+              }
+            : output.jsonSchema;
+          await writeFile(schemaPath, JSON.stringify(codexOutputSchema), {
             encoding: "utf8",
             flag: "wx",
             mode: 0o600,

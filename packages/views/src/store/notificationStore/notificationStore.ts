@@ -27,6 +27,11 @@ export interface NotificationState {
 
 export type NotificationStore = StoreApi<NotificationState>;
 const MAX_NOTIFICATIONS = 60;
+const KIND_TO_PREFERENCE: Partial<Record<NotificationKind, NotificationPreference>> = {
+  success: "done",
+  error: "failed",
+  warning: "waiting",
+};
 
 export const createNotificationStore = (): NotificationStore =>
   createStore<NotificationState>()(
@@ -39,18 +44,25 @@ export const createNotificationStore = (): NotificationStore =>
             preferences: { ...state.preferences, [preference]: enabled },
           })),
         addNotification: ({ id, kind, message }) =>
-          set((state) => ({
-            notifications: [
-              {
-                id: id ?? `notification-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                kind,
-                message,
-                read: false,
-                timestamp: Date.now(),
-              },
-              ...state.notifications.filter((notification) => notification.id !== id),
-            ].slice(0, MAX_NOTIFICATIONS),
-          })),
+          set((state) => {
+            const preferenceKey = KIND_TO_PREFERENCE[kind];
+            if (preferenceKey && !state.preferences[preferenceKey]) {
+              return state;
+            }
+
+            return {
+              notifications: [
+                {
+                  id: id ?? `notification-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                  kind,
+                  message,
+                  read: false,
+                  timestamp: Date.now(),
+                },
+                ...state.notifications.filter((notification) => notification.id !== id),
+              ].slice(0, MAX_NOTIFICATIONS),
+            };
+          }),
         markRead: (id) =>
           set((state) => ({
             notifications: state.notifications.map((notification) =>

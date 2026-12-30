@@ -269,6 +269,12 @@ export const createDesktopAuthoringDataProvider = (options: {
           transform: (spans) => ({ spans }),
         };
       }
+      case "distillations/run": {
+        return {
+          url: `${DESKTOP_API_BASE}/distillations/${requiredPayloadString(payload, "id")}/run`,
+          method: "POST",
+        };
+      }
       case "agentRuntimes/getCatalog": {
         return {
           url: `${DESKTOP_API_BASE}/agent-runtimes/catalog`,
@@ -377,9 +383,14 @@ export const createDesktopAuthoringDataProvider = (options: {
       params: GetOneParams,
     ): Promise<GetOneResponse<TData>> => {
       const { resource, id } = params;
-      const path = getPath(resource);
+      const url =
+        resource === "skillDraftOperations"
+          ? `${DESKTOP_API_BASE}/skills/${id}/draft-operation`
+          : resource === "skillAnalyses"
+            ? `${DESKTOP_API_BASE}/skills/${id}/analyze`
+            : `${apiBaseFor(resource)}/${getPath(resource)}/${id}`;
 
-      const response = await desktopRequest(`${apiBaseFor(resource)}/${path}/${id}`);
+      const response = await desktopRequest(url);
       if (!response.ok) {
         throw Object.assign(new Error(`Failed to fetch ${resource}/${id}: ${response.status}`), {
           statusCode: response.status,

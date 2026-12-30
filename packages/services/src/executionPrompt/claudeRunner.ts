@@ -25,6 +25,7 @@ import {
   buildGatePromptInstruction,
   evaluateOperationExpectation,
 } from "./evaluateOperationExpectation";
+import { mergeSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
 import type { ExecutionPromptDependencies, ExecutionPromptLimits } from "./types";
 
 const CLAUDE_AUTH_ENV_KEYS = [
@@ -143,6 +144,13 @@ export const executeClaudePrompt = async (options: {
   for (const key of CLAUDE_AUTH_ENV_KEYS) {
     const value = settingsEnv[key] ?? process.env[key];
     if (value) environment[key] = value;
+  }
+  if (context.resolved.runtimeConfigId && dependencies.resolveRuntimeEnv) {
+    const runtimeEnv = await ResultAsync.fromPromise(
+      dependencies.resolveRuntimeEnv(context.resolved.runtimeConfigId),
+      () => undefined,
+    ).unwrapOr(undefined);
+    mergeSafeRuntimeEnv(environment, runtimeEnv);
   }
 
   const capabilities = context.resolved.capabilities ?? DEFAULT_LOCAL_EXECUTION_CAPABILITIES;
@@ -306,6 +314,33 @@ export const executeClaudePrompt = async (options: {
         emit({ type: "message", text });
       }
     } else if (record.type === "result") {
+      const usageRecord =
+        record.usage && typeof record.usage === "object"
+          ? (record.usage as Record<string, unknown>)
+          : undefined;
+      if (usageRecord) {
+        const rawInput =
+          typeof usageRecord.input_tokens === "number" ? usageRecord.input_tokens : 0;
+        const cacheRead =
+          typeof usageRecord.cache_read_input_tokens === "number"
+            ? usageRecord.cache_read_input_tokens
+            : 0;
+        const cacheCreation =
+          typeof usageRecord.cache_creation_input_tokens === "number"
+            ? usageRecord.cache_creation_input_tokens
+            : 0;
+        const inputTokens = rawInput + cacheRead + cacheCreation;
+        const outputTokens =
+          typeof usageRecord.output_tokens === "number" ? usageRecord.output_tokens : undefined;
+        if (inputTokens > 0 || (outputTokens !== undefined && outputTokens > 0)) {
+          emit({
+            type: "usage",
+            ...(inputTokens > 0 ? { inputTokens } : {}),
+            ...(outputTokens === undefined ? {} : { outputTokens }),
+            ...(cacheRead > 0 ? { cachedInputTokens: cacheRead } : {}),
+          });
+        }
+      }
       const isError =
         record.is_error === true ||
         (typeof record.subtype === "string" && record.subtype.startsWith("error"));

@@ -27,6 +27,10 @@ export const PreparedRunSchema = z
     credentialRefs: z.array(ExecutionIdentifierSchema).max(64).default([]),
     risk: z.strictObject({
       requiresApproval: z.boolean(),
+      grantFingerprint: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/u)
+        .optional(),
       reasons: z.array(z.string().min(1).max(1000)).max(200),
     }),
     contentHash: z.string().regex(/^[a-f0-9]{64}$/u),

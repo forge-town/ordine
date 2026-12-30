@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readdirSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,7 @@ const ROOT = resolve(__dirname, "..");
 const RESOURCES_DIR = resolve(ROOT, "src-tauri/resources/server");
 const BINARIES_DIR = resolve(ROOT, "src-tauri/binaries");
 
+rmSync(RESOURCES_DIR, { recursive: true, force: true });
 mkdirSync(RESOURCES_DIR, { recursive: true });
 mkdirSync(BINARIES_DIR, { recursive: true });
 

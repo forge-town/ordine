@@ -712,17 +712,30 @@ const probeCodexQuota = async (home: string, nowIso: string): Promise<ProviderQu
   return parseCodexUsagePayload(fetched.value.data, nowIso);
 };
 
-const probeKimiCodeQuota = async (home: string, nowIso: string): Promise<ProviderQuota | null> => {
+const probeKimiCodeQuota = async (
+  home: string,
+  nowIso: string,
+  runtimeEnv: Readonly<Record<string, string>> = {},
+): Promise<ProviderQuota | null> => {
   const settings = readJsonFile(join(home, ".claude", "settings.json"));
   const envObj =
     settings && typeof settings["env"] === "object" && settings["env"] !== null
       ? (settings["env"] as Record<string, unknown>)
       : null;
-  const baseUrl =
-    typeof envObj?.["ANTHROPIC_BASE_URL"] === "string" ? envObj["ANTHROPIC_BASE_URL"] : "";
-  const token =
-    typeof envObj?.["ANTHROPIC_AUTH_TOKEN"] === "string" ? envObj["ANTHROPIC_AUTH_TOKEN"] : "";
-  if (!baseUrl.includes("kimi.com") || !token) return null;
+  const configuredBaseUrl =
+    runtimeEnv["ANTHROPIC_BASE_URL"] ??
+    (typeof envObj?.["ANTHROPIC_BASE_URL"] === "string" ? envObj["ANTHROPIC_BASE_URL"] : "");
+  const configuredKimiKey =
+    runtimeEnv["KIMI_API_KEY"]?.trim() ||
+    runtimeEnv["MOONSHOT_API_KEY"]?.trim() ||
+    (configuredBaseUrl.includes("kimi.com")
+      ? runtimeEnv["ANTHROPIC_AUTH_TOKEN"]?.trim() ||
+        (typeof envObj?.["ANTHROPIC_AUTH_TOKEN"] === "string"
+          ? envObj["ANTHROPIC_AUTH_TOKEN"].trim()
+          : "")
+      : "");
+  const token = configuredKimiKey;
+  if (!token) return null;
 
   const fetched = await fetchJson("https://api.kimi.com/coding/v1/usages", {
     Authorization: `Bearer ${token}`,
@@ -946,7 +959,7 @@ export const collectModelQuotas = async (options: {
   const [codex, kimiCode, copilot, zcode, claudeOAuth, deepseek, todaySummary, monthSummary] =
     await Promise.all([
       probeCodexQuota(home, nowIso),
-      probeKimiCodeQuota(home, nowIso),
+      probeKimiCodeQuota(home, nowIso, runtimeEnv),
       probeCopilotQuota(home, nowIso, runtimeEnv),
       probeZCodeQuota(home, nowIso, runtimeEnv),
       probeClaudeOAuthQuota(home, nowIso),

@@ -171,8 +171,8 @@ const syncRuntimes = async (runtimes: DetectedRuntime[]): Promise<boolean> => {
     },
   }));
 
-  const result = await api.post("/api/trpc/agentRuntimes.syncAll", {
-    json: { runtimes: payload },
+  const result = await api.post("/api/agent-runtimes/sync-all", {
+    runtimes: payload,
   });
   if (!result.ok) {
     console.error(`    Server responded: ${result.message}`);

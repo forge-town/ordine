@@ -5,7 +5,6 @@ export * from "./PipelineAgentMessageSchema";
 export * from "./PipelineAgentModeSchema";
 export * from "./PipelineAgentProposalSchema";
 export * from "./PipelineAgentPlanningResultSchema";
-export * from "./PipelineAgentSessionSchema";
 export * from "./PipelineAgentSessionStatusSchema";
 export * from "./PipelineGenerationPlanSchema";
 export * from "./CanvasEditPlanSchema";

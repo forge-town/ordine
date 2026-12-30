@@ -9,7 +9,6 @@ export * from "./PipelineActionProposalSchema";
 export * from "./ProposeActionsResponseSchema";
 export * from "./ProposeAttachmentSchema";
 export * from "./WorkspaceCanvasRefSchema";
-export * from "./WorkspacePhaseSchema";
 export * from "./node";
 export * from "./edge";
 export * from "./handoff";

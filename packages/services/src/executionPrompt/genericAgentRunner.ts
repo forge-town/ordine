@@ -20,6 +20,7 @@ import {
   buildGatePromptInstruction,
   evaluateOperationExpectation,
 } from "./evaluateOperationExpectation";
+import { filterSafeRuntimeEnv } from "./mergeSafeRuntimeEnv";
 import type { ExecutionPromptDependencies, ExecutionPromptLimits } from "./types";
 
 type RuntimeEventPayload = RuntimeEvent extends infer T
@@ -214,6 +215,17 @@ export const executeGenericAgentPrompt = async (options: {
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([context.signal, timeoutSignal]);
 
+  const safeRuntimeEnv =
+    context.resolved.runtimeConfigId && dependencies.resolveRuntimeEnv
+      ? filterSafeRuntimeEnv(
+          await ResultAsync.fromPromise(
+            dependencies.resolveRuntimeEnv(context.resolved.runtimeConfigId),
+            () => undefined,
+          ).unwrapOr(undefined),
+        )
+      : {};
+  const hasRuntimeEnv = Object.keys(safeRuntimeEnv).length > 0;
+
   const driverOutcome = await ResultAsync.fromPromise(
     driver({
       agent,
@@ -224,6 +236,7 @@ export const executeGenericAgentPrompt = async (options: {
       model: context.resolved.model,
       executablePath: context.resolved.executablePath,
       networkAccess: capabilities.allowWebSearch,
+      ...(hasRuntimeEnv ? { environment: safeRuntimeEnv } : {}),
       signal,
       onRuntimeEvent: (runtimeEvent) => {
         if (runtimeEvent.type === "message" && runtimeEvent.text) {
