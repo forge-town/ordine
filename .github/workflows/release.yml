@@ -2,46 +2,143 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
+      - develop
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment (patch default; choose minor/major for manual releases)
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+      tag:
+        description: Optional explicit tag override (e.g. v0.1.0 or v1.0.0)
+        type: string
+        required: false
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+permissions:
+  contents: read
+
+concurrency:
+  group: ordine-release
+  cancel-in-progress: false
 
 jobs:
   release:
-    if: github.repository == 'forge-town/ordine'
+    if: >-
+      github.repository == 'forge-town/ordine' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
-      pull-requests: write
-      id-token: write
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
+      - name: Checkout source
+        uses: actions/checkout@v4
         with:
-          bun-version: latest
+          fetch-depth: 0
+          fetch-tags: true
 
-      - uses: actions/setup-node@v6
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
-          package-manager-cache: false  # never use caching in release builds
+          bun-version: 1.3.11
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - name: Install release script dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Build
-        run: bun run build
-
-      - name: Create Release Pull Request or Publish
-        id: changesets
-        uses: changesets/action@v1
-        with:
-          version: bun run version-packages
-          publish: bun run release
-          title: "chore: version packages"
-          commit: "chore: version packages"
+      - name: Resolve release tag
+        id: version
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+          INPUT_BUMP: ${{ inputs.bump || 'patch' }}
+          INPUT_TAG: ${{ inputs.tag || '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # Manual tag push (e.g. v0.1.0 / v1.0.0): publish that exact tag without bumping patch.
+            RELEASE_CHANNEL="stable" \
+            RELEASE_BUMP="patch" \
+            RELEASE_EXPLICIT_TAG="$GITHUB_REF_NAME" \
+            RELEASE_COMMIT_SHA="$GITHUB_SHA" \
+            bun apps/scripts/src/releases/auto-release.ts
+          elif [[ "$GITHUB_REF" == "refs/heads/develop" ]]; then
+            RELEASE_CHANNEL="preview" \
+            RELEASE_BUMP="$INPUT_BUMP" \
+            RELEASE_EXPLICIT_TAG="$INPUT_TAG" \
+            RELEASE_COMMIT_SHA="$GITHUB_SHA" \
+            bun apps/scripts/src/releases/auto-release.ts
+          else
+            RELEASE_CHANNEL="stable" \
+            RELEASE_BUMP="$INPUT_BUMP" \
+            RELEASE_EXPLICIT_TAG="$INPUT_TAG" \
+            RELEASE_COMMIT_SHA="$GITHUB_SHA" \
+            bun apps/scripts/src/releases/auto-release.ts
+          fi
+
+      - name: Create and push Git tag
+        if: steps.version.outputs.already_tagged != 'true'
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            tag -a "$RELEASE_TAG" "$GITHUB_SHA" -m "release: $RELEASE_TAG"
+          git push origin "refs/tags/$RELEASE_TAG"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          PREVIOUS_TAG: ${{ steps.version.outputs.previous_tag }}
+          IS_PRERELEASE: ${{ steps.version.outputs.is_prerelease }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $RELEASE_TAG already exists; skipping creation."
+          else
+            args=(
+              release create "$RELEASE_TAG"
+              --verify-tag
+              --title "$RELEASE_TAG"
+              --generate-notes
+            )
+            if [[ -n "$PREVIOUS_TAG" ]]; then
+              args+=(--notes-start-tag "$PREVIOUS_TAG")
+            fi
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              args+=(--prerelease --latest=false)
+            fi
+            gh "${args[@]}"
+          fi
+
+      - name: Publish release summary
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          PREVIOUS_TAG: ${{ steps.version.outputs.previous_tag }}
+          ALREADY_TAGGED: ${{ steps.version.outputs.already_tagged }}
+          IS_PRERELEASE: ${{ steps.version.outputs.is_prerelease }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Ordine Release $RELEASE_TAG"
+            echo ""
+            echo "- **Ref**: \`$GITHUB_REF\`"
+            echo "- **Tag**: \`$RELEASE_TAG\`"
+            echo "- **Pre-release**: \`$IS_PRERELEASE\`"
+            echo "- **Commit**: \`$GITHUB_SHA\`"
+            if [[ -n "$PREVIOUS_TAG" ]]; then
+              echo "- **Previous tag**: \`$PREVIOUS_TAG\`"
+            fi
+            echo "- **Already tagged**: \`$ALREADY_TAGGED\`"
+            echo "- **Release URL**: https://github.com/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG"
+          } >> "$GITHUB_STEP_SUMMARY"
