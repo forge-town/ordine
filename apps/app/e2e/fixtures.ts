@@ -120,7 +120,7 @@ export const saveCanvas = async (page: Page) => {
       .click(),
   ]);
   expect(saved.ok()).toBe(true);
-  await expect(page.getByText("Pipeline saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Pipeline saved", { exact: true }).first()).toBeVisible();
 };
 
 export const renameCanvasPipeline = async (page: Page, title: string) => {
