@@ -250,9 +250,10 @@ export const WorkspaceTabBar = ({ children }: { children?: ReactNode }) => {
       <SidebarTrigger className="size-7 shrink-0 md:hidden" />
 
       <div
-        className="flex h-full min-w-0 items-center gap-1 overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label={t("nav.workspaces")}
+        className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-testid="workspace-tab-strip"
-        role="tablist"
+        role="navigation"
       >
         {tabs.map((tab, index) => (
           <WorkspaceTabItem

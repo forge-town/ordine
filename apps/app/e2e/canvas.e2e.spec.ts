@@ -114,7 +114,9 @@ const dragNodeBy = async (page: Page, node: Locator, delta: { x: number; y: numb
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + delta.x, start.y + delta.y, { steps: 16 });
+  await expect(node).toHaveClass(/\bdragging\b/);
   await page.mouse.up();
+  await expect(node).not.toHaveClass(/\bdragging\b/);
 
   await expect
     .poll(async () => {
@@ -611,6 +613,7 @@ test.describe("Canvas editor", () => {
       "data-card-mode",
       "compact",
     );
+    await operationNode.hover();
     const operationTransformBeforeMove = await operationNode.evaluate(
       (element) => (element as HTMLElement).style.transform,
     );
@@ -618,7 +621,6 @@ test.describe("Canvas editor", () => {
       await dragNodeBy(page, operationNode, { x: 120, y: 80 });
     });
     await clickCanvasAction(page, "Undo");
-    await flow.click({ position: { x: 600, y: 100 } });
     await expect
       .poll(() => operationNode.evaluate((element) => (element as HTMLElement).style.transform))
       .toBe(operationTransformBeforeMove);

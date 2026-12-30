@@ -49,7 +49,15 @@ test.describe("Job execution workflow", () => {
     await saveCanvas(page);
     const runButton = page.getByTestId("canvas-v2-run");
     await expect(runButton).toBeEnabled();
-    await runButton.click();
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().endsWith("/run-requests") && res.request().method() === "POST",
+        { timeout: 15_000 },
+      ),
+      runButton.click(),
+    ]);
+    const receipt = await response.json();
+    expect(receipt).toMatchObject({ state: "awaiting_approval" });
     const runConsole = page.getByTestId("canvas-run-console");
     const approval = runConsole.getByTestId("execution-approval-card");
     await expect(approval).toContainText(pipelineName, { timeout: 20_000 });

@@ -71,7 +71,7 @@ export const ExecutionHistoryPopover = ({
                 : "h-7 gap-1.5 rounded-md px-2 text-xs font-medium",
               hasActiveJobs
                 ? "bg-cobalt/12 text-cobalt hover:bg-cobalt/18 hover:text-cobalt"
-                : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                : "text-foreground/75 hover:bg-foreground/[0.06] hover:text-foreground",
             )}
             data-testid="workspace-execution-trigger"
             size="sm"

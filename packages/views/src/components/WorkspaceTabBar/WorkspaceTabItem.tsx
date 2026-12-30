@@ -273,7 +273,7 @@ export const WorkspaceTabItem = ({
   return (
     <ContextMenu>
       <ContextMenuTrigger
-        aria-selected={isActive}
+        aria-current={isActive ? "page" : undefined}
         className={cn(
           "group/ws-tab relative flex h-[26px] shrink-0 select-none items-center rounded-[7px] transition-colors",
           isActive
@@ -285,7 +285,7 @@ export const WorkspaceTabItem = ({
         data-active={isActive ? "true" : undefined}
         data-preview={tab.isPreview ? "true" : "false"}
         data-testid={`workspace-tab-${tab.id}`}
-        role="tab"
+        role="group"
         title={tab.isPreview ? `${tab.title}（双击固定标签页）` : tab.title}
         onAuxClick={handleAuxClick}
         onDoubleClick={handleDoubleClick}
