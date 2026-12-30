@@ -31,7 +31,7 @@ describe.skipIf(!databaseUrl)("offline migration PostgreSQL atomic import", () =
       url.pathname !== "/ordine_pipeline_v2_r5"
     )
       throw new Error("R11 integration requires the explicit isolated test database");
-    const migrationPath = resolve("../../apps/create/migrations-v2/0001_execution.sql");
+    const migrationPath = resolve("../../apps/create/migrations-execution/0001_execution.sql");
     const opened = await createExecutionDatabase({
       url: databaseUrl!,
       schema,

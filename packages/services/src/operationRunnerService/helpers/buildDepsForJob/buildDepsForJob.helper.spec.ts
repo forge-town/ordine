@@ -9,14 +9,14 @@ describe("buildDepsForJob", () => {
     const deps = createBuildDepsForJobHelper()({
       jobId: "job-1",
       model: "selected-model",
-      defaultAgent: "mastra",
+      defaultAgent: "codex",
     });
     await deps.runPrompt({ prompt: "Summarize evidence" } as never);
     expect(runPrompt).toHaveBeenCalledWith(
       expect.objectContaining({
         prompt: "Summarize evidence",
         jobId: "job-1",
-        agent: "mastra",
+        agent: "codex",
         model: "selected-model",
       }),
     );

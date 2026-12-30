@@ -379,7 +379,7 @@ describe("real v2 preparation, PostgreSQL, processes, and files", () => {
       join(
         import.meta.dirname,
         "../../../../../../",
-        "apps/create/migrations-v2/0001_execution.sql",
+        "apps/create/migrations-execution/0001_execution.sql",
       ),
       "utf8",
     );

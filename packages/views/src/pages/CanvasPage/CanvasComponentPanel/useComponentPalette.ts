@@ -48,7 +48,23 @@ const isPointInsideCanvasViewport = (x: number, y: number): boolean => {
   if (!viewport) return false;
   const rect = viewport.getBoundingClientRect();
 
-  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  const insideViewport = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  if (!insideViewport) return false;
+
+  const panel = document.querySelector<HTMLElement>('[data-testid="canvas-component-panel-root"]');
+  if (panel) {
+    const panelRect = panel.getBoundingClientRect();
+    const insidePanel =
+      panelRect.width > 0 &&
+      panelRect.height > 0 &&
+      x >= panelRect.left &&
+      x <= panelRect.right &&
+      y >= panelRect.top &&
+      y <= panelRect.bottom;
+    if (insidePanel) return false;
+  }
+
+  return true;
 };
 
 export const useComponentPalette = (props: CanvasComponentPanelProps) => {

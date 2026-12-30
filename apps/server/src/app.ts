@@ -7,6 +7,7 @@ import { agentRuntimesRoutes } from "./routes/agentRuntimes";
 import { agentControlMcpRoutes, internalAgentControlMcpRoutes } from "./routes/agentControlMcp";
 import { agentThreadsRoutes } from "./routes/agentThreads";
 import { agentControlApiRoutes } from "./routes/agentControlApi";
+import { apiKeysRoutes } from "./routes/apiKeys";
 import { connectorsRoutes } from "./routes/connectors";
 import { conversationsRoutes } from "./routes/conversations";
 import { distillationsRoutes } from "./routes/distillations";
@@ -16,11 +17,14 @@ import { operationsRoutes } from "./routes/operations";
 import { pipelineAgentSessionsRoutes } from "./routes/pipelineAgentSessions";
 import { pipelineAssetsRoutes } from "./routes/pipeline-assets";
 import { pipelinesRoutes } from "./routes/pipelines";
+import { pipelineTriggersRoutes } from "./routes/pipelineTriggers";
+import { remoteWorkspacesRoutes } from "./routes/remoteWorkspaces";
 import { workspacesRoutes } from "./routes/workspaces";
 import { routinesRoutes } from "./routes/routines";
 import { skillsRoutes } from "./routes/skills";
 import { usageRoutes } from "./routes/usage";
 import { getEnv } from "./integrations/env";
+import { apiKeysStore, extractApiKeyHeader } from "./lib/apiKeysStore";
 import { executionAuthoringRoutes } from "./routes/executionAuthoring";
 import { productMetadataRoutes } from "./routes/productMetadataRoutes";
 
@@ -29,19 +33,6 @@ const env = getEnv();
 export const app = new Hono();
 
 app.use("*", logger());
-// Authoring/history remain available; only the v2 service may execute Pipelines.
-app.use("/api/*", async (c, next) => {
-  if (
-    (c.req.method === "POST" &&
-      /^\/api\/(?:(?:pipelines|operations)\/[^/]+\/run|routines\/[^/]+\/run-now|jobs(?:\/[^/]+\/(?:pause|resume|cancel))?)\/?$/u.test(
-        c.req.path,
-      )) ||
-    (c.req.method === "PATCH" && /^\/api\/jobs\/[^/]+\/?$/u.test(c.req.path))
-  )
-    return c.json({ error: "旧运行接口已停用，请使用 v2 运行请求。" }, 410);
-
-  return next();
-});
 
 if (env.DESKTOP_MODE) {
   app.use(
@@ -55,32 +46,66 @@ if (env.DESKTOP_MODE) {
     }),
   );
   app.use("*", async (c, next) => {
-    // Health endpoint doesn't require auth (used for startup probe)
+    // Health endpoint doesn't require auth (used for startup probe); HTTP triggers enforce API Key auth directly.
     const internalMcpPath = /^\/api\/internal\/agent-runs\/[0-9a-f-]{36}\/mcp$/iu;
-    if (c.req.path === "/health" || internalMcpPath.test(c.req.path)) {
+    const isTriggerRoute = c.req.path.startsWith("/api/triggers/");
+    if (c.req.path === "/health" || internalMcpPath.test(c.req.path) || isTriggerRoute) {
       return next();
     }
     const token = c.req.header("X-Desktop-Token");
-    if (!env.DESKTOP_AUTH_TOKEN || token !== env.DESKTOP_AUTH_TOKEN) {
-      return c.json({ error: "Unauthorized" }, 401);
+    if (env.DESKTOP_AUTH_TOKEN && token === env.DESKTOP_AUTH_TOKEN) {
+      return next();
     }
 
-    return next();
+    // API key management routes are restricted to the local Desktop UI only.
+    const isLocalOnlyManagementRoute =
+      c.req.path === "/api/api-keys" ||
+      c.req.path.startsWith("/api/api-keys/") ||
+      c.req.path === "/api/remote-workspaces" ||
+      c.req.path.startsWith("/api/remote-workspaces/");
+    if (!isLocalOnlyManagementRoute) {
+      const apiKey = extractApiKeyHeader(
+        c.req.header("X-Ordine-Api-Key"),
+        c.req.header("Authorization"),
+      );
+      if (apiKey && (await apiKeysStore.verifyKey(apiKey))) {
+        return next();
+      }
+    }
+
+    return c.json({ error: "Unauthorized" }, 401);
   });
 } else {
   app.use("*", async (c, next) => {
+    const isTriggerRoute = c.req.path.startsWith("/api/triggers/");
     if (
       c.req.path === "/health" ||
-      /^\/api\/internal\/agent-runs\/[0-9a-f-]{36}\/mcp$/iu.test(c.req.path)
+      /^\/api\/internal\/agent-runs\/[0-9a-f-]{36}\/mcp$/iu.test(c.req.path) ||
+      isTriggerRoute
     )
       return next();
     if (
-      !env.ORDINE_AGENT_API_TOKEN ||
-      c.req.header("Authorization") !== `Bearer ${env.ORDINE_AGENT_API_TOKEN}`
+      env.ORDINE_AGENT_API_TOKEN &&
+      c.req.header("Authorization") === `Bearer ${env.ORDINE_AGENT_API_TOKEN}`
     )
-      return c.json({ error: "Unauthorized" }, 401);
+      return next();
 
-    return next();
+    const isLocalOnlyManagementRoute =
+      c.req.path === "/api/api-keys" ||
+      c.req.path.startsWith("/api/api-keys/") ||
+      c.req.path === "/api/remote-workspaces" ||
+      c.req.path.startsWith("/api/remote-workspaces/");
+    if (!isLocalOnlyManagementRoute) {
+      const apiKey = extractApiKeyHeader(
+        c.req.header("X-Ordine-Api-Key"),
+        c.req.header("Authorization"),
+      );
+      if (apiKey && (await apiKeysStore.verifyKey(apiKey))) {
+        return next();
+      }
+    }
+
+    return c.json({ error: "Unauthorized" }, 401);
   });
 }
 
@@ -93,6 +118,7 @@ app.route("/api/agent-threads", agentThreadsRoutes);
 app.route("/api/agent-control", agentControlApiRoutes);
 app.route("/api/internal/agent-runs", internalAgentControlMcpRoutes);
 app.route("/api/mcp", agentControlMcpRoutes);
+app.route("/api/api-keys", apiKeysRoutes);
 app.route("/api/connectors", connectorsRoutes);
 app.route("/api/conversations", conversationsRoutes);
 app.route("/api/distillations", distillationsRoutes);
@@ -102,6 +128,8 @@ app.route("/api/operations", operationsRoutes);
 app.route("/api/pipeline-agent-sessions", pipelineAgentSessionsRoutes);
 app.route("/api/pipeline-assets", pipelineAssetsRoutes);
 app.route("/api/pipelines", pipelinesRoutes);
+app.route("/api/triggers", pipelineTriggersRoutes);
+app.route("/api/remote-workspaces", remoteWorkspacesRoutes);
 app.route("/api/workspaces", workspacesRoutes);
 app.route("/api/routines", routinesRoutes);
 app.route("/api/skills", skillsRoutes);

@@ -337,4 +337,124 @@ describe("compileCanvasExecution", () => {
     expect(result.diagnostics.length).toBeGreaterThan(0);
     expect(result).not.toHaveProperty("definition");
   });
+
+  it("infers text/html MIME type for .html managed artifacts fed by a generic text output", () => {
+    const input = fixture();
+    input.operations[0]!.config.outputs[0] = {
+      id: "result",
+      name: "HTML Output",
+      contentType: "text",
+      produces: ["text/plain"],
+      templateIds: [],
+      required: true,
+      cardinality: "one",
+    };
+    outputData(input.pipeline).outputFileName = "brief.html";
+
+    const result = compileCanvasExecution(input);
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    const writer = result.operations.find((op) => op.id === "output:report");
+    expect(writer?.outputPorts[0]?.mimeTypes).toEqual(["text/html"]);
+    expect(writer?.executor).toMatchObject({
+      kind: "builtin",
+      name: "write_artifact",
+      config: { name: "brief.html", mimeType: "text/html" },
+    });
+  });
+
+  it("compiles Start (HTTP) → Operation → Managed Artifact → End (HTTP delivery)", () => {
+    const input = fixture();
+    input.pipeline.nodes = [
+      {
+        id: "start",
+        type: "start",
+        position: { x: -240, y: 20 },
+        data: {
+          nodeType: "start",
+          label: "HTTP Trigger",
+          triggerType: "http",
+          httpMethod: "POST",
+          httpAuthMode: "webhook_token",
+          webhookToken: "ord_wh_test123",
+          defaultPayload: "fallback body",
+          payloadFormat: "text",
+        },
+      },
+      input.pipeline.nodes[1]!,
+      input.pipeline.nodes[2]!,
+      {
+        id: "finish",
+        type: "end",
+        position: { x: 720, y: 20 },
+        data: {
+          nodeType: "end",
+          label: "Webhook Delivery",
+          deliveryMode: "both",
+          httpUrl: "https://hooks.example.com/deliver",
+          httpMethod: "POST",
+          httpHeaders: { "X-Source": "ordine" },
+          httpBodyMode: "json_envelope",
+          httpTimeoutMs: 10_000,
+          failurePolicy: "required",
+        },
+      },
+    ];
+    input.pipeline.edges = [
+      {
+        id: "start-script",
+        source: "start",
+        target: "script",
+        data: {
+          label: "",
+          handoff: { kind: "handoff", sourcePortId: "output", targetPortId: "source" },
+        },
+      },
+      {
+        id: "script-report",
+        source: "script",
+        target: "report",
+        data: {
+          label: "",
+          handoff: { kind: "handoff", sourcePortId: "result", targetPortId: "input" },
+        },
+      },
+      {
+        id: "report-finish",
+        source: "report",
+        target: "finish",
+        data: {
+          label: "",
+          handoff: { kind: "handoff", sourcePortId: "file", targetPortId: "input" },
+        },
+      },
+    ];
+    input.operationRevisions = { render: 4, "output:report": 2, "end:finish": 1 };
+
+    const result = compileCanvasExecution(input);
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(compileDefinitionGraph(result.definition.graph, result.operations).isOk()).toBe(true);
+    expect(getCanvasExecutionOperationIds(input.pipeline)).toEqual([
+      "render",
+      "output:report",
+      "end:finish",
+    ]);
+    expect(getCanvasExecutionInputs(input.pipeline)).toEqual({
+      "input-start": [{ kind: "text", value: "fallback body" }],
+    });
+    const endOp = result.operations.find((op) => op.id === "end:finish");
+    expect(endOp?.inputPorts[0]?.valueType).toBe("artifact");
+    expect(endOp?.executor).toMatchObject({
+      kind: "builtin",
+      name: "http_delivery",
+      config: {
+        deliveryMode: "both",
+        httpUrl: "https://hooks.example.com/deliver",
+        httpMethod: "POST",
+        httpHeaders: { "X-Source": "ordine" },
+        httpBodyMode: "json_envelope",
+      },
+    });
+  });
 });

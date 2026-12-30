@@ -91,4 +91,31 @@ describe("LocalAgentCard", () => {
     expect(screen.getByText("experimental")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Connection test" })).not.toBeInTheDocument();
   });
+
+  it("keeps capability tags and models on single non-wrapping rows with overflow counts", () => {
+    render(
+      <LocalAgentCard
+        entry={catalogEntry({
+          models: [
+            { id: "gpt-5.6", displayName: "GPT-5.6" },
+            { id: "gpt-5.4", displayName: "GPT-5.4" },
+            { id: "gpt-5.3", displayName: "GPT-5.3" },
+            { id: "gpt-5.2", displayName: "GPT-5.2" },
+          ],
+        })}
+      />,
+    );
+
+    const card = screen.getByTestId("runtime-card-codex");
+    const tagsRow = screen.getByTestId("runtime-card-tags-codex");
+    const modelsRow = screen.getByTestId("runtime-card-models-codex");
+
+    expect(card).toHaveClass("h-[212px]");
+    expect(tagsRow).toHaveClass("flex-nowrap", "whitespace-nowrap");
+    expect(tagsRow).toHaveTextContent("+3");
+    expect(modelsRow).toHaveClass("flex-nowrap");
+    expect(modelsRow).toHaveTextContent("GPT-5.6");
+    expect(modelsRow).toHaveTextContent("GPT-5.4");
+    expect(modelsRow).toHaveTextContent("+2");
+  });
 });

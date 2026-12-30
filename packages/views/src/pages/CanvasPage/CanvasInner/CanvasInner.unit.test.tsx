@@ -109,7 +109,11 @@ const SelectedNodeSetup = ({ children }: React.PropsWithChildren) => {
   const initializedRef = useRef(false);
   if (!initializedRef.current) {
     initializedRef.current = true;
-    store.setState({ selectedNodeId: existingNode.id, isPropertiesPanelOpen: true });
+    store.setState({
+      isSidebarOpen: true,
+      selectedNodeId: existingNode.id,
+      isPropertiesPanelOpen: true,
+    });
   }
 
   return children;
@@ -174,16 +178,17 @@ describe("CanvasInner", () => {
     expect(screen.getByTestId("canvas-flow-viewport")).toBeInTheDocument();
   });
 
-  it("supports the Alan workspace shell without replacing develop panel state", () => {
+  it("supports the Alan workspace shell with component and agent panels closed by default", () => {
     render(<CanvasInner showCanvasMiniSidebar={false} />, { wrapper: wrapperWithoutPipeline });
 
     expect(screen.queryByTestId("canvas-mini-sidebar")).not.toBeInTheDocument();
-    expect(screen.getByTestId("canvas-component-panel")).toBeInTheDocument();
+    expect(screen.queryByTestId("canvas-component-panel")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("canvas-agent-panel-shell")).not.toBeInTheDocument();
     const canvasToolbar = screen.getByTestId("canvas-v2-toolbar");
     expect(canvasToolbar).toHaveClass("absolute", "bottom-4", "right-4", "z-20");
     expect(canvasToolbar.parentElement?.tagName).toBe("MAIN");
     expect(
-      screen.getByRole("button", { name: /Collapse operations panel|收起操作面板/i }),
+      screen.getByRole("button", { name: /Expand operations panel|展开操作面板/i }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("canvas-v2-state-legend-trigger").closest("main")).toBeNull();
     expect(screen.queryByTestId("canvas-status-bar")).not.toBeInTheDocument();
@@ -245,7 +250,7 @@ describe("CanvasInner", () => {
     expect(screen.getByTestId("canvas-agent-panel")).toBeInTheDocument();
   });
 
-  it("keeps the component library docked when the AgentPanel opens", async () => {
+  it("keeps the component library overlaid inside main without squeezing the canvas when the AgentPanel opens", async () => {
     const user = userEvent.setup();
     render(<CanvasInner />, { wrapper });
     await user.click(screen.getByTestId("canvas-v2-agent-reopen"));
@@ -255,10 +260,15 @@ describe("CanvasInner", () => {
       "inset-y-0",
       "min-[768px]:static",
     );
-    expect(screen.getByTestId("canvas-component-panel-root")).toHaveClass(
+    const componentPanel = screen.getByTestId("canvas-component-panel-root");
+    expect(componentPanel.parentElement?.tagName).toBe("MAIN");
+    expect(componentPanel).toHaveClass(
+      "absolute",
+      "inset-y-0",
+      "left-0",
+      "z-30",
       "h-full",
       "w-[232px]",
-      "shrink-0",
       "border-r",
       "border-border",
       "bg-surface",

@@ -1,21 +1,34 @@
-@keyframes ordine-skeleton {
+@keyframes ordine-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.48;
+  }
+}
+
+@keyframes ordine-skeleton-enter {
+  from {
+    opacity: 0;
+  }
+
   to {
-    transform: translateX(100%);
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-slot="skeleton"]::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(
-      100deg,
-      transparent 16%,
-      color-mix(in srgb, var(--foreground) 6%, transparent) 50%,
-      transparent 84%
-    );
-    animation: ordine-skeleton 1.35s ease-in-out infinite;
+  [data-slot="skeleton"] {
+    animation: ordine-skeleton-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  [data-slot="page-loading-state"] {
+    animation: ordine-skeleton-enter 160ms ease-out 100ms both;
+  }
+
+  [data-slot="page-loading-state"][data-delay="none"] {
+    animation: ordine-skeleton-enter 140ms ease-out 0ms both;
   }
 }

@@ -56,6 +56,7 @@ export const canvasExecutionPublisher = createCanvasExecutionPublisher({
   readPipeline: (id) => pipelinesService.getById(id),
   readOperations: () => operationsService.getAll(),
   readSkills: () => skillsService.getAll(),
+  readAgents: () => agentsService.getAll(),
   normalizeAuthoringCanvas: true,
   publishConfiguration: executionConfigurationPublisher.publish,
 });

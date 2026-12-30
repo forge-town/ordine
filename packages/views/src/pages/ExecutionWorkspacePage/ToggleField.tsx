@@ -1,4 +1,5 @@
-import { Button } from "@repo/ui/button";
+import { Switch } from "@repo/ui/switch";
+
 export const ToggleField = ({
   label,
   checked,
@@ -10,20 +11,17 @@ export const ToggleField = ({
   onChange: (value: boolean) => void;
   disabled?: boolean;
 }) => {
-  const handleToggle: NonNullable<React.ComponentProps<typeof Button>["onClick"]> = () =>
-    onChange(!checked);
+  const handleCheckedChange = (next: boolean) => onChange(next);
 
   return (
-    <Button
-      aria-pressed={checked}
-      disabled={disabled}
-      size="sm"
-      type="button"
-      variant={checked ? "default" : "outline"}
-      onClick={handleToggle}
-    >
-      {checked ? "✓ " : ""}
-      {label}
-    </Button>
+    <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5">
+      <Switch
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={handleCheckedChange}
+      />
+      <span className="text-xs font-medium text-foreground">{label}</span>
+    </div>
   );
 };

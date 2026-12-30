@@ -115,7 +115,7 @@ describe("desktop dataProvider", () => {
     "jobs/resume",
     "jobs/cancel",
     "https://example.com/api/jobs",
-    "http://desktop.test/api/v2/jobs",
+    "http://desktop.test/api/execution/jobs",
   ])("refuses legacy or unregistered endpoint %s", async (endpoint) => {
     await expect(
       dataProvider.custom!({

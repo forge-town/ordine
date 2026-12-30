@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { GitBranch, Calendar, Tag, Layers, Pencil, Zap, Play } from "lucide-react";
+import { Calendar, Tag, Layers, Pencil, Zap, Play, Workflow } from "lucide-react";
 import { ReactFlow, Background, ReactFlowProvider } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { cn } from "@repo/ui/lib/utils";
@@ -24,7 +24,7 @@ export const PipelineDetailPageContent = (props: PipelineDetailPageContentProps)
   if (pipelineQuery?.isLoading || operationsQuery?.isLoading) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader title={t("pipelines.title")} />
+        <PageHeader backTo="/pipelines" title={t("pipelines.title")} />
         <PageLoadingState variant="detail" />
       </div>
     );
@@ -104,7 +104,7 @@ export const PipelineDetailPageContent = (props: PipelineDetailPageContentProps)
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary ring-1 ring-primary/10">
-                <GitBranch className="h-5 w-5 text-primary" />
+                <Workflow className="h-5 w-5 text-primary" />
               </div>
               <div>
                 {pipeline.description && (
@@ -200,7 +200,7 @@ export const PipelineDetailPageContent = (props: PipelineDetailPageContentProps)
 
             {pipeline.nodes.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                <GitBranch className="h-8 w-8 text-muted-foreground/25" />
+                <Workflow className="h-8 w-8 text-muted-foreground/25" />
                 <p className="text-sm text-muted-foreground">{t("pipelines.noStepsYet")}</p>
                 <p className="text-xs text-muted-foreground/60">{t("pipelines.clickToAdd")}</p>
               </div>

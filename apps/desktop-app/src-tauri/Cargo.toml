@@ -1,5 +1,6 @@
 [package]
 name = "ordine-desktop"
+default-run = "Ordine"
 version = "0.0.1"
 description = "Ordine Desktop App"
 authors = ["Code Forge AI"]
@@ -13,7 +14,7 @@ test = false
 doctest = false
 
 [[bin]]
-name = "ordine-desktop"
+name = "Ordine"
 path = "src/main.rs"
 test = false
 
@@ -21,7 +22,7 @@ test = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["devtools"] }
+tauri = { version = "2", features = ["devtools", "tray-icon", "image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-shell = "2"
 serde = { version = "1", features = ["derive"] }

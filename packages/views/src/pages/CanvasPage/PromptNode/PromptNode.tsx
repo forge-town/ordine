@@ -26,6 +26,13 @@ export const PromptNode = ({ id, data, selected }: PromptNodeProps) => {
   const handlePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) =>
     updateNodeData(id, { prompt: e.target.value });
 
+  const promptPreview = data.prompt?.trim();
+  const summary = promptPreview ? (
+    <div className="rounded-lg bg-surface-2/75 px-2 py-1.5 text-[10.5px] leading-snug text-muted-foreground">
+      <p className="line-clamp-2">{promptPreview}</p>
+    </div>
+  ) : undefined;
+
   return (
     <NodeCard
       rightHandle
@@ -41,7 +48,9 @@ export const PromptNode = ({ id, data, selected }: PromptNodeProps) => {
       rightPortIds={["output"]}
       runStatus={runStatus}
       selected={selected}
+      summary={summary}
       theme="sky"
+      variant="resource"
       onLabelChange={handleLabelChange}
     >
       <Textarea

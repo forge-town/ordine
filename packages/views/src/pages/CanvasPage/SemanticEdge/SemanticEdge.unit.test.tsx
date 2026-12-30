@@ -59,13 +59,13 @@ const edgePath = () => document.querySelector("path");
 const edgeLabel = () => screen.getByTestId("canvas-v2-semantic-edge-label");
 
 describe("SemanticEdge", () => {
-  it("renders the Alan edge path and centered data label in the idle state", () => {
+  it("renders the refined edge path and centered custom data label in the idle state", () => {
     renderSemanticEdge();
 
-    expect(edgePath()).toHaveClass("stroke-[2px]");
-    expect(edgePath()).toHaveClass("stroke-muted-foreground/45");
+    expect(edgePath()).toHaveClass("stroke-[1.5px]");
+    expect(edgePath()).toHaveClass("stroke-muted-foreground/40");
     expect(edgeLabel()).toHaveTextContent("document");
-    expect(edgeLabel()).toHaveClass("bg-surface", "ring-border");
+    expect(edgeLabel()).toHaveClass("bg-surface/95", "ring-border/80");
 
     const wrapper = screen.getByTestId("canvas-v2-semantic-edge-label-wrapper");
     expect(wrapper).toHaveClass("absolute", "top-0", "left-0");
@@ -73,6 +73,18 @@ describe("SemanticEdge", () => {
     expect(wrapper).not.toHaveClass("-translate-y-1/2");
     expect(wrapper.style.transform).toContain("translate(-50%, -50%)");
     expect(wrapper.style.transform).toContain("translate(150px, 80px)");
+  });
+
+  it("hides generic default labels when idle and shows them when selected", () => {
+    const store = renderSemanticEdge({}, { data: { label: "数据" } satisfies PipelineEdgeData });
+
+    expect(screen.queryByTestId("canvas-v2-semantic-edge-label")).not.toBeInTheDocument();
+
+    act(() => {
+      store.setState({ selectedEdgeId: "edge-1" });
+    });
+
+    expect(edgeLabel()).toHaveTextContent("数据");
   });
 
   it("uses the current selectedEdgeId and keeps selection visually dominant", () => {
@@ -96,7 +108,7 @@ describe("SemanticEdge", () => {
       },
     });
 
-    expect(edgePath()).toHaveClass("stroke-muted-foreground/40", "opacity-60");
+    expect(edgePath()).toHaveClass("stroke-muted-foreground/35", "opacity-60");
     expect(edgeLabel()).toHaveClass("text-muted-foreground", "opacity-70");
 
     act(() => {

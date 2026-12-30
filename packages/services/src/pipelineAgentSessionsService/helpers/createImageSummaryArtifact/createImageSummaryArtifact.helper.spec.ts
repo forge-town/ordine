@@ -328,15 +328,15 @@ describe("createPipelineAgentSessionsService", () => {
   });
   it("uses an agent image attachment to create image summary artifacts", async () => {
     mockSettingsDao.get.mockResolvedValueOnce({
-      defaultAgentRuntime: "mastra",
+      defaultAgentRuntime: "pi-agent",
       defaultApiKey: "test-key",
       defaultModel: "vision-model",
     });
     mockAgentRuntimesDao.findMany.mockResolvedValueOnce([
       {
-        id: "runtime-mastra",
-        name: "Mastra",
-        type: "mastra",
+        id: "runtime-pi",
+        name: "Pi Agent",
+        type: "pi-agent",
         connection: { mode: "api-key" },
       },
     ]);
@@ -352,7 +352,7 @@ describe("createPipelineAgentSessionsService", () => {
 
     expect(mockRunAgent).toHaveBeenCalledWith(
       expect.objectContaining({
-        agent: "mastra",
+        agent: "pi-agent",
         apiKey: "test-key",
         model: "vision-model",
         attachments: [

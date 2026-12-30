@@ -50,8 +50,6 @@ export const CanvasPageStoreProvider = ({
       pipeline?.version ?? 1,
       initialViewMode,
     );
-    if (storeRef.current.getState().executionSubmission.request)
-      storeRef.current.setState({ isConsoleOpen: true });
   }
 
   useEffect(() => {

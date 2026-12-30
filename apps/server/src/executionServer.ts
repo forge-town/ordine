@@ -12,6 +12,7 @@ import { createExecutionDatabase } from "@repo/db/execution";
 import { ExecutionIdentifierSchema, ExecutionScopeSchema } from "@repo/schemas";
 import { desktopWebviewOrigin } from "./execution/auth";
 import { createExecutionApplication, type ExecutionApplication } from "./executionComposition";
+import { createApiKeysStore } from "./lib/apiKeysStore";
 
 const TokenSchema = z
   .string()
@@ -28,6 +29,7 @@ const ConfigSchema = z.strictObject({
   subjectId: ExecutionIdentifierSchema.default("owner"),
   workspaceId: ExecutionIdentifierSchema.default("local"),
   instanceId: z.uuid(),
+  host: z.string().trim().min(1).default("127.0.0.1"),
   port: z.coerce.number().int().min(0).max(65_535),
   desktop: z.boolean(),
   migrationPath: z.string().refine(isAbsolute),
@@ -52,7 +54,7 @@ export type ExecutionProductFactory = (context: {
 const safeStartError = (error: unknown) =>
   error instanceof Error && error.name === "ExecutionDatabaseError"
     ? error.message
-    : "Execution server could not start. Check its v2 configuration, database, and port.";
+    : "Execution server could not start. Check its configuration, database, and port.";
 const readable = async (path: string) => {
   const result = await ResultAsync.fromPromise(access(path), () => false);
 
@@ -170,6 +172,9 @@ export const startExecutionServer = (
               : undefined
             : await nativeOnPath("bash")),
       };
+      const executionApiKeysStore = createApiKeysStore(
+        join(config.dataDirectory, "authoring", "api-keys.json"),
+      );
       const created = await createExecutionApplication({
         database: initialized.value,
         artifactDirectory: join(config.dataDirectory, "artifacts"),
@@ -200,6 +205,14 @@ export const startExecutionServer = (
               },
             },
           ],
+          apiKeyAuth: {
+            principal: {
+              ...identity,
+              scopes: ExecutionScopeSchema.options,
+            },
+            audience: "app",
+            verify: async (key) => Boolean(await executionApiKeysStore.verifyKey(key)),
+          },
         },
         onShutdown: shutdown,
       });
@@ -220,7 +233,13 @@ export const startExecutionServer = (
             {
               fetch: (request, ...rest) => {
                 const pathname = new URL(request.url).pathname;
-                if (createProduct && pathname !== "/api/v2" && !pathname.startsWith("/api/v2/"))
+                const isAuthoringExecutionRoute =
+                  pathname === "/api/execution/publish-canvas" ||
+                  pathname === "/api/execution/publish-operation";
+                const isExecutionRoute =
+                  !isAuthoringExecutionRoute &&
+                  (pathname === "/api/execution" || pathname.startsWith("/api/execution/"));
+                if (createProduct && !isExecutionRoute)
                   return state.product
                     ? state.product.fetch(request, ...rest)
                     : Response.json(
@@ -230,7 +249,7 @@ export const startExecutionServer = (
 
                 return created.value.app.fetch(request, ...rest);
               },
-              hostname: "127.0.0.1",
+              hostname: config.host,
               port: config.port,
             },
             (address) => resolve(address.port),
@@ -306,11 +325,14 @@ export const executionServerConfig = (desktop: boolean) =>
     subjectId: process.env.ORDINE_EXECUTION_SUBJECT_ID,
     workspaceId: process.env.ORDINE_EXECUTION_WORKSPACE_ID,
     instanceId: process.env.ORDINE_EXECUTION_INSTANCE_ID ?? randomUUID(),
+    host: process.env.ORDINE_EXECUTION_HOST ?? "127.0.0.1",
     port: process.env.ORDINE_EXECUTION_PORT ?? "19433",
     desktop,
     migrationPath:
       process.env.ORDINE_EXECUTION_MIGRATION_PATH ??
-      fileURLToPath(new URL("../../create/migrations-v2/0001_execution.sql", import.meta.url)),
+      fileURLToPath(
+        new URL("../../create/migrations-execution/0001_execution.sql", import.meta.url),
+      ),
     javascriptPath: process.env.ORDINE_EXECUTION_JAVASCRIPT_PATH,
     pythonPath: process.env.ORDINE_EXECUTION_PYTHON_PATH,
     bashPath: process.env.ORDINE_EXECUTION_BASH_PATH,
@@ -329,5 +351,5 @@ export const executionServerConfig = (desktop: boolean) =>
       .split(",")
       .filter(Boolean),
     stdinControl: process.env.ORDINE_EXECUTION_STDIN_CONTROL === "true",
-    buildRevision: process.env.ORDINE_EXECUTION_BUILD_REVISION ?? "pipeline-v2-local",
+    buildRevision: process.env.ORDINE_EXECUTION_BUILD_REVISION ?? "pipeline-local",
   });

@@ -241,9 +241,9 @@ describe("Pipelines API", () => {
     expect(mockPipelinesService.update).toHaveBeenCalledOnce();
   });
 
-  it("POST /api/pipelines/:id/run rejects legacy execution", async () => {
+  it("POST /api/pipelines/:id/run does not expose legacy execution", async () => {
     const res = await request("/api/pipelines/pipe-1/run", { method: "POST" });
-    expect(res.status).toBe(410);
+    expect(res.status).toBe(404);
     expect(mocks.startRun).not.toHaveBeenCalled();
     expect(mockPipelinesService.getById).not.toHaveBeenCalled();
   });
@@ -410,9 +410,9 @@ describe("Jobs API", () => {
     expect(await res.json()).toHaveLength(1);
   });
 
-  it("POST /api/jobs rejects legacy job creation", async () => {
+  it("POST /api/jobs does not expose legacy job creation", async () => {
     const res = await request("/api/jobs", { method: "POST" });
-    expect(res.status).toBe(410);
+    expect(res.status).toBe(404);
     expect(mockJobsService.create).not.toHaveBeenCalled();
   });
 
@@ -439,10 +439,10 @@ describe("Jobs API", () => {
   });
 
   it.each(["job-1", "nonexistent"])(
-    "PATCH /api/jobs/%s rejects legacy status writes",
+    "PATCH /api/jobs/%s does not expose legacy status writes",
     async (id) => {
       const res = await request(`/api/jobs/${id}`, { method: "PATCH" });
-      expect(res.status).toBe(410);
+      expect(res.status).toBe(404);
       expect(mockJobsService.updateStatus).not.toHaveBeenCalled();
     },
   );

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { createStore, type StoreApi, type StateCreator } from "zustand";
+import { createStore, useStore, type StoreApi, type StateCreator } from "zustand";
 import { createSidebarSlice, type SidebarSlice } from "./sidebarSlice";
 
 export interface SidebarState extends SidebarSlice {}
@@ -15,6 +15,9 @@ export const createSidebarStore = () => {
 };
 
 export const sidebarStore = createSidebarStore();
+
+export const useActiveRemoteWorkspaceBinding = () =>
+  useStore(sidebarStore, (state) => state.activeRemoteWorkspace);
 
 export const SidebarStoreContext = createContext<SidebarStore | null>(null);
 

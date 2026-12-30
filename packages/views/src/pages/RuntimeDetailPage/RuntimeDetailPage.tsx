@@ -1,5 +1,8 @@
-import { RuntimeDetailPageContent } from "./RuntimeDetailPageContent";
+import {
+  RuntimeDetailPageContent,
+  type RuntimeDetailPageContentProps,
+} from "./RuntimeDetailPageContent";
 
-export const RuntimeDetailPage = () => {
-  return <RuntimeDetailPageContent />;
+export const RuntimeDetailPage = (props: RuntimeDetailPageContentProps = {}) => {
+  return <RuntimeDetailPageContent {...props} />;
 };

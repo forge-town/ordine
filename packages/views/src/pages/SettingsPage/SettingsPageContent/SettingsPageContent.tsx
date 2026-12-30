@@ -6,19 +6,14 @@ import {
   Bot,
   Box,
   Boxes,
-  CalendarClock,
-  ChevronRight,
   Code,
   Cpu,
   FlaskConical,
   FolderKanban,
   Gauge,
   Globe,
-  History,
-  Layers,
-  MessageSquare,
+  KeyRound,
   Plug,
-  Settings,
   ShieldCheck,
   Sliders,
   Wrench,
@@ -26,22 +21,22 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
 import { cn } from "@repo/ui/lib/utils";
-import { PageHeader } from "../../../components/PageHeader";
+import { PageHeaderVariantProvider } from "../../../components/PageHeader";
 import { AgentsPage } from "../../AgentsPage";
 import { ComponentsPage } from "../../ComponentsPage";
 import { ConnectorsPage } from "../../ConnectorsPage";
-import { ConversationsPage } from "../../ConversationsPage";
 import { DistillationsPage } from "../../DistillationsPage";
-import { JobsPage } from "../../JobsPage";
 import { ObjectsPage } from "../../ObjectsPage";
 import { OperationsPage } from "../../OperationsPage";
-import { PipelinesPage } from "../../PipelinesPage";
+import { RuntimeDetailPage } from "../../RuntimeDetailPage";
+import { RuntimeEditPage } from "../../RuntimeEditPage";
 import { RuntimesPage } from "../../RuntimesPage";
-import { SchedulePage } from "../../SchedulePage";
 import { SkillsPage } from "../../SkillsPage";
 import { UsagePage } from "../../UsagePage";
+import { SettingsAccountFooter } from "../SettingsAccountFooter";
 import {
   AdvancedSection,
+  ApiKeysSection,
   AutonomySection,
   DefaultsSection,
   DeveloperSection,
@@ -51,10 +46,6 @@ import {
 } from "../sections";
 
 type Section =
-  | "pipelines"
-  | "jobs"
-  | "schedule"
-  | "conversations"
   | "agents"
   | "runtimes"
   | "skills"
@@ -65,6 +56,7 @@ type Section =
   | "distillations"
   | "usage"
   | "advanced"
+  | "apiKeys"
   | "autonomy"
   | "defaults"
   | "developer"
@@ -72,27 +64,7 @@ type Section =
   | "notifications"
   | "workspace";
 
-const EMBEDDED_SECTIONS = new Set<Section>([
-  "pipelines",
-  "jobs",
-  "schedule",
-  "conversations",
-  "agents",
-  "runtimes",
-  "skills",
-  "connectors",
-  "operations",
-  "components",
-  "objects",
-  "distillations",
-  "usage",
-]);
-
 const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
-  pipelines: Layers,
-  jobs: History,
-  schedule: CalendarClock,
-  conversations: MessageSquare,
   agents: Bot,
   runtimes: Cpu,
   skills: BookOpen,
@@ -103,6 +75,7 @@ const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   distillations: FlaskConical,
   usage: Gauge,
   advanced: Wrench,
+  apiKeys: KeyRound,
   autonomy: ShieldCheck,
   defaults: Sliders,
   developer: Code,
@@ -112,10 +85,6 @@ const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
 };
 
 const SECTION_LABEL_KEYS: Record<Section, { key: string; fallback?: string }> = {
-  pipelines: { key: "nav.pipelines", fallback: "流水线" },
-  jobs: { key: "nav.jobs", fallback: "运行记录" },
-  schedule: { key: "nav.schedule", fallback: "定时任务" },
-  conversations: { key: "nav.conversations", fallback: "对话" },
   runtimes: { key: "nav.runtimes", fallback: "运行时" },
   agents: { key: "nav.agents", fallback: "智能体" },
   skills: { key: "nav.skills", fallback: "技能" },
@@ -128,6 +97,7 @@ const SECTION_LABEL_KEYS: Record<Section, { key: string; fallback?: string }> = 
   language: { key: "settings.sections.language" },
   notifications: { key: "settings.sections.notifications" },
   defaults: { key: "settings.sections.defaults" },
+  apiKeys: { key: "settings.sections.apiKeys", fallback: "API 密钥" },
   autonomy: { key: "settings.sections.autonomy" },
   workspace: { key: "settings.sections.workspace" },
   advanced: { key: "settings.sections.advanced" },
@@ -136,43 +106,65 @@ const SECTION_LABEL_KEYS: Record<Section, { key: string; fallback?: string }> = 
 
 const SECTION_GROUPS: Array<{ ids: Section[]; titleKey: string; defaultTitle?: string }> = [
   {
-    ids: ["pipelines", "jobs", "schedule", "conversations"],
-    titleKey: "settings.groups.pipelinesAndRuns",
-    defaultTitle: "流水线与运行",
+    ids: ["runtimes", "agents", "usage"],
+    titleKey: "settings.groups.agents",
+    defaultTitle: "智能体",
   },
   {
-    ids: ["runtimes", "agents", "skills", "connectors"],
-    titleKey: "settings.groups.agentsAndCapabilities",
-    defaultTitle: "智能体与能力",
+    ids: ["skills", "connectors"],
+    titleKey: "settings.groups.capabilities",
+    defaultTitle: "能力",
   },
   {
-    ids: ["operations", "components", "objects", "distillations", "usage"],
-    titleKey: "settings.groups.resourcesAndConfig",
-    defaultTitle: "资源与配置",
+    ids: ["operations", "components", "objects", "distillations"],
+    titleKey: "settings.groups.resources",
+    defaultTitle: "资源",
   },
   { ids: ["language", "notifications"], titleKey: "settings.groups.workspace" },
-  { ids: ["defaults", "autonomy"], titleKey: "settings.groups.execution" },
+  { ids: ["defaults", "autonomy", "apiKeys"], titleKey: "settings.groups.execution" },
   {
     ids: ["workspace", "advanced", ...(import.meta.env.DEV ? (["developer"] as Section[]) : [])],
     titleKey: "settings.groups.data",
   },
 ];
 
-export const SettingsPageContent = ({ actions }: { actions?: ReactNode }) => {
+type SelectedRuntimeView = {
+  runtimeId: string;
+  mode: "detail" | "edit";
+};
+
+export const SettingsPageContent = ({ accountFooter }: { accountFooter?: ReactNode }) => {
   const { t } = useTranslation();
   const [active, setActive] = useState<Section>("language");
-  const isEmbeddedPage = EMBEDDED_SECTIONS.has(active);
+  const [selectedRuntimeView, setSelectedRuntimeView] = useState<SelectedRuntimeView | null>(null);
+
+  const handleConfigureRuntime = (runtimeId: string) => {
+    setSelectedRuntimeView({ runtimeId, mode: "detail" });
+  };
+  const handleRuntimeBackToList = () => {
+    setSelectedRuntimeView(null);
+  };
+  const handleRuntimeOpenEdit = () => {
+    setSelectedRuntimeView((current) =>
+      current ? { runtimeId: current.runtimeId, mode: "edit" } : null,
+    );
+  };
+  const handleRuntimeBackToDetail = () => {
+    setSelectedRuntimeView((current) =>
+      current ? { runtimeId: current.runtimeId, mode: "detail" } : null,
+    );
+  };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <PageHeader
-        actions={actions}
-        icon={<Settings className="h-4 w-4 text-primary" />}
-        title={t("settings.title")}
-      />
-
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-        <nav className="shrink-0 overflow-y-auto border-b border-border bg-background md:w-52 md:border-b-0 md:border-r md:py-4">
+    <div
+      className="flex h-full min-h-0 flex-col overflow-hidden md:flex-row"
+      data-slot="settings-page"
+    >
+      <aside
+        className="flex shrink-0 flex-col border-b border-border/70 bg-background md:w-52 md:border-b-0 md:border-r"
+        data-slot="settings-sidebar"
+      >
+        <nav className="min-h-0 flex-1 overflow-y-auto md:pb-4 md:pt-8">
           <div className="flex gap-1 overflow-x-auto p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:block md:p-0">
             {SECTION_GROUPS.map((group) => (
               <div key={group.titleKey} className="contents md:block md:pb-3">
@@ -183,7 +175,10 @@ export const SettingsPageContent = ({ actions }: { actions?: ReactNode }) => {
                   const Icon = SECTION_ICONS[id];
                   const labelMeta = SECTION_LABEL_KEYS[id];
                   const label = t(labelMeta.key, { defaultValue: labelMeta.fallback });
-                  const handleSectionClick = () => setActive(id);
+                  const handleSectionClick = () => {
+                    setSelectedRuntimeView(null);
+                    setActive(id);
+                  };
 
                   return (
                     <Button
@@ -201,9 +196,6 @@ export const SettingsPageContent = ({ actions }: { actions?: ReactNode }) => {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       {label}
-                      {active === id ? (
-                        <ChevronRight className="ml-auto hidden h-3.5 w-3.5 text-primary md:block" />
-                      ) : null}
                     </Button>
                   );
                 })}
@@ -212,36 +204,54 @@ export const SettingsPageContent = ({ actions }: { actions?: ReactNode }) => {
           </div>
         </nav>
 
-        {isEmbeddedPage ? (
-          <div className="min-h-0 min-w-0 flex-1 overflow-hidden" data-embedded-page="true">
-            {active === "pipelines" && <PipelinesPage />}
-            {active === "jobs" && <JobsPage />}
-            {active === "schedule" && <SchedulePage />}
-            {active === "conversations" && <ConversationsPage />}
-            {active === "runtimes" && <RuntimesPage />}
-            {active === "agents" && <AgentsPage />}
-            {active === "skills" && <SkillsPage />}
-            {active === "connectors" && <ConnectorsPage />}
-            {active === "operations" && <OperationsPage />}
-            {active === "components" && <ComponentsPage />}
-            {active === "objects" && <ObjectsPage />}
-            {active === "distillations" && <DistillationsPage />}
-            {active === "usage" && <UsagePage />}
-          </div>
-        ) : (
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-8 pt-5 sm:px-7">
-            <div className="mx-auto max-w-lg space-y-6">
-              {active === "language" && <LanguageSection />}
-              {active === "notifications" && <NotificationsSection />}
-              {active === "defaults" && <DefaultsSection />}
-              {active === "autonomy" && <AutonomySection />}
-              {active === "workspace" && <WorkspaceSection />}
-              {active === "advanced" && <AdvancedSection />}
-              {active === "developer" && <DeveloperSection />}
-            </div>
-          </div>
-        )}
-      </div>
+        <div
+          className="hidden shrink-0 border-t border-border/70 p-2 md:block"
+          data-testid="settings-sidebar-account"
+        >
+          {accountFooter ?? <SettingsAccountFooter />}
+        </div>
+      </aside>
+
+      <PageHeaderVariantProvider value="settings">
+        <div
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-1 sm:px-3"
+          data-embedded-page="true"
+          data-testid="settings-content-pane"
+        >
+          {active === "runtimes" &&
+            (selectedRuntimeView === null ? (
+              <RuntimesPage onConfigureRuntime={handleConfigureRuntime} />
+            ) : selectedRuntimeView.mode === "detail" ? (
+              <RuntimeDetailPage
+                runtimeIdOverride={selectedRuntimeView.runtimeId}
+                onBack={handleRuntimeBackToList}
+                onEdit={handleRuntimeOpenEdit}
+              />
+            ) : (
+              <RuntimeEditPage
+                runtimeIdOverride={selectedRuntimeView.runtimeId}
+                onBack={handleRuntimeBackToDetail}
+                onSaved={handleRuntimeBackToDetail}
+              />
+            ))}
+          {active === "agents" && <AgentsPage />}
+          {active === "skills" && <SkillsPage />}
+          {active === "connectors" && <ConnectorsPage />}
+          {active === "operations" && <OperationsPage />}
+          {active === "components" && <ComponentsPage />}
+          {active === "objects" && <ObjectsPage />}
+          {active === "distillations" && <DistillationsPage />}
+          {active === "usage" && <UsagePage />}
+          {active === "language" && <LanguageSection />}
+          {active === "notifications" && <NotificationsSection />}
+          {active === "defaults" && <DefaultsSection />}
+          {active === "autonomy" && <AutonomySection />}
+          {active === "apiKeys" && <ApiKeysSection />}
+          {active === "workspace" && <WorkspaceSection />}
+          {active === "advanced" && <AdvancedSection />}
+          {active === "developer" && <DeveloperSection />}
+        </div>
+      </PageHeaderVariantProvider>
     </div>
   );
 };

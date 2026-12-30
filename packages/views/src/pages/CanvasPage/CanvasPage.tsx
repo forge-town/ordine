@@ -40,7 +40,7 @@ export const CanvasPage = ({
   if (id && (pipelineQuery?.isLoading || pipelineQuery?.isPending)) {
     return (
       <CanvasLayout embedded={embedded}>
-        <PageLoadingState variant="detail" />
+        <PageLoadingState variant="canvas" />
       </CanvasLayout>
     );
   }
@@ -85,6 +85,7 @@ export const CanvasPage = ({
       <CanvasPageStoreProvider initialViewMode={initialViewMode} pipeline={pipeline}>
         <CanvasAgentControlBridge />
         <CanvasPageContent
+          key={pipeline?.id ?? "draft"}
           showCanvasMiniSidebar={showCanvasMiniSidebar}
           onGeneratedPipeline={handleGeneratedPipeline}
         />

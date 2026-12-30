@@ -33,7 +33,6 @@ describe("desktop navigation preloading", () => {
       "/schedule",
       "/plugins",
       "/agents/",
-      "/assistant",
       "/settings",
     ]);
   });

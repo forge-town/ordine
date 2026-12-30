@@ -23,7 +23,7 @@ export const createSkillExecutorRunMethod =
     systemPrompt,
     inputContent,
     inputPath,
-    agent = "mastra",
+    agent = "codex",
     onChunk,
     onProgress,
     allowedTools: customAllowedTools,

@@ -119,9 +119,9 @@ describe("domain REST routes", () => {
     expect(serviceCall).toHaveBeenCalledOnce();
   });
 
-  it("disables immediate legacy routine execution", async () => {
+  it("does not expose immediate legacy routine execution", async () => {
     const response = await request("/api/routines/routine-1/run-now", { method: "POST" });
-    expect(response.status).toBe(410);
+    expect(response.status).toBe(404);
     expect(mocks.routinesRunNow).not.toHaveBeenCalled();
   });
 
@@ -146,9 +146,9 @@ describe("domain REST routes", () => {
     ["pause", mocks.jobsPause],
     ["resume", mocks.jobsResume],
     ["cancel", mocks.jobsCancel],
-  ])("disables legacy job %s", async (action, serviceCall) => {
+  ])("does not expose legacy job %s", async (action, serviceCall) => {
     const response = await request(`/api/jobs/job-1/${action}`, { method: "POST" });
-    expect(response.status).toBe(410);
+    expect(response.status).toBe(404);
     expect(serviceCall).not.toHaveBeenCalled();
   });
 

@@ -37,5 +37,6 @@ export const LocalConnectionSchema = z.object({
   models: z.array(RuntimeModelSchema).optional(),
   modelsSource: RuntimeModelSourceSchema.optional(),
   capabilities: LocalExecutionCapabilitiesSchema.optional(),
+  env: z.record(z.string().min(1), z.string()).optional(),
 });
 export type LocalConnection = z.infer<typeof LocalConnectionSchema>;

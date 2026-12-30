@@ -126,8 +126,8 @@ export const createCanvasSlice = (
       const handoff = handoffFromConnection(connection, sourceNode, targetNode);
       if (
         !handoff &&
-        ["prompt", "operation"].includes(sourceNode.type ?? "") &&
-        ["operation", "output-local-path"].includes(targetNode.type ?? "")
+        ["start", "prompt", "operation", "output-local-path"].includes(sourceNode.type ?? "") &&
+        ["operation", "output-local-path", "end"].includes(targetNode.type ?? "")
       ) {
         toastStore.getState().addToast({
           type: "error",

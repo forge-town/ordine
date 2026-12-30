@@ -381,12 +381,11 @@ impl ExecutionSupervisor {
         }
         let app_token = token()?;
         let agent_token = token()?;
-        let migration = self.resources.join("migrations-v2/0001_execution.sql");
+        let migration = self.resources.join("migrations-execution/0001_execution.sql");
         let bundle = self.resources.join("server-bundle.mjs");
         if !migration.is_file() || !bundle.is_file() || !self.binary.is_file() {
             return Err(
-                "The packaged v2 server resources are missing. Rebuild or reinstall Desktop."
-                    .into(),
+                "The packaged server resources are missing. Rebuild or reinstall Desktop.".into(),
             );
         }
         let mut allowed_origins = vec![
@@ -506,24 +505,18 @@ impl ExecutionSupervisor {
             .build()
             .map_err(|_| "Could not create the local readiness client.")?;
         let readiness = client
-            .get(format!("http://127.0.0.1:{port}/api/v2/readiness"))
+            .get(format!("http://127.0.0.1:{port}/api/execution/readiness"))
             .header("X-Desktop-Token", &app_token)
-            .header("X-Ordine-Api-Version", "2")
             .send()
             .and_then(|response| response.error_for_status())
             .and_then(|response| response.json::<serde_json::Value>())
             .map_err(|_| "The launched server did not pass authenticated database readiness.")?;
-        if readiness["ordineApiVersion"] != 2
-            || readiness["graphSchemaVersion"] != 2
-            || readiness["instanceId"] != instance
+        if readiness["instanceId"] != instance
             || readiness["workspaceId"] != "local"
             || readiness["status"] != "ready"
             || readiness["database"]["reachable"] != true
-            || readiness["database"]["schemaVersion"] != 2
         {
-            return Err(
-                "The local server identity or database schema did not match execution v2.".into(),
-            );
+            return Err("The local server identity or database readiness check failed.".into());
         }
         {
             let mut inner = self.inner.lock().unwrap();
@@ -621,9 +614,8 @@ impl ExecutionSupervisor {
                     .build()
                 {
                     let _ = client
-                        .post(format!("http://127.0.0.1:{port}/api/v2/shutdown"))
+                        .post(format!("http://127.0.0.1:{port}/api/execution/shutdown"))
                         .header("X-Desktop-Token", secret)
-                        .header("X-Ordine-Api-Version", "2")
                         .json(&serde_json::json!({}))
                         .send();
                 }

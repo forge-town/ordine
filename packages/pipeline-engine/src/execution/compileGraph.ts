@@ -95,6 +95,27 @@ const validateBuiltin = (operation: OperationRevision): Result<void, ExecutionEr
         output.cardinality === "one";
       break;
     }
+    case "http_delivery": {
+      check.valid =
+        z
+          .strictObject({
+            deliveryMode: z.enum(["return", "http", "both"]),
+            httpUrl: z.string().max(2048).default(""),
+            httpMethod: z.enum(["POST", "PUT", "PATCH"]).default("POST"),
+            httpHeaders: z.record(z.string(), z.string()).default({}),
+            httpBodyMode: z.enum(["json_envelope", "raw_content"]).default("json_envelope"),
+            httpTimeoutMs: z.number().int().min(1000).max(120_000).default(15_000),
+          })
+          .safeParse(executor.config).success &&
+        onePair &&
+        (input?.valueType === "text" ||
+          input?.valueType === "json" ||
+          input?.valueType === "artifact") &&
+        input.cardinality === "one" &&
+        (output?.valueType === "text" || output?.valueType === "json") &&
+        output.cardinality === "one";
+      break;
+    }
   }
 
   return check.valid

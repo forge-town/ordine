@@ -12,8 +12,10 @@ import {
   ExecutionPrincipalSchema,
   ExecutionTerminalJobStateSchema,
   ExecutionWarningsSchema,
+  RunRequestReceiptSchema,
   type ExecutionJobState,
   type ExecutionNodeState,
+  type ExecutionPortValues,
   type ExecutionPrincipal,
   type PreparedRun,
   type ExecutionJsonObject,
@@ -64,6 +66,7 @@ const RESERVED_EVENTS = new Set([
   "job_finished",
   "job_claimed",
   "job_control",
+  "job_resumed",
   "attempt_started",
   "attempt_finished",
   "artifact_registered",
@@ -261,6 +264,62 @@ const resumePatch = (job: ExecutionJobRecord, now: Date, blocked: boolean) => {
     waitingDeadlineAt: null,
     deadlineAt: new Date(now.getTime() + job.activeRemainingMs),
   };
+};
+
+const computeRerunAndAncestors = (prepared: PreparedRun, fromNodeId: string) => {
+  const outgoing = new Map<string, string[]>();
+  const incoming = new Map<string, string[]>();
+  for (const edge of prepared.pipeline.graph.edges) {
+    if (edge.source.kind !== "node") continue;
+    const outList = outgoing.get(edge.source.nodeId) ?? [];
+    outList.push(edge.target.nodeId);
+    outgoing.set(edge.source.nodeId, outList);
+    const inList = incoming.get(edge.target.nodeId) ?? [];
+    inList.push(edge.source.nodeId);
+    incoming.set(edge.target.nodeId, inList);
+  }
+  const rerunNodeIds = new Set<string>([fromNodeId]);
+  const downQueue = [fromNodeId];
+  const downCursor = { index: 0 };
+  while (downCursor.index < downQueue.length) {
+    const current = downQueue[downCursor.index++]!;
+    for (const next of outgoing.get(current) ?? []) {
+      if (rerunNodeIds.has(next)) continue;
+      rerunNodeIds.add(next);
+      downQueue.push(next);
+    }
+  }
+  const ancestorNodeIds = new Set<string>();
+  const upQueue = [fromNodeId];
+  const upCursor = { index: 0 };
+  while (upCursor.index < upQueue.length) {
+    const current = upQueue[upCursor.index++]!;
+    for (const parent of incoming.get(current) ?? []) {
+      if (ancestorNodeIds.has(parent)) continue;
+      ancestorNodeIds.add(parent);
+      upQueue.push(parent);
+    }
+  }
+
+  return { rerunNodeIds, ancestorNodeIds };
+};
+
+const extractOutputsPreviewText = (outputs: ExecutionPortValues): string => {
+  const parts: string[] = [];
+  for (const items of Object.values(outputs)) {
+    for (const item of items) {
+      if (item.kind === "text" && item.value.trim()) {
+        parts.push(item.value.trim());
+      } else if (item.kind === "json") {
+        const rendered =
+          typeof item.value === "string" ? item.value : JSON.stringify(item.value, null, 2);
+        if (rendered.trim()) parts.push(rendered.trim());
+      }
+    }
+  }
+  const joined = parts.join("\n\n");
+
+  return joined.length > 1_000_000 ? joined.slice(0, 1_000_000) : joined;
 };
 
 const settleAttempts = async (
@@ -503,6 +562,179 @@ export const createExecutionJobRepository = (
 
         return updated;
       });
+    },
+    async retryFromStep(
+      principalInput: ExecutionPrincipal,
+      sourceJobIdInput: string,
+      nodeIdInput: string,
+    ) {
+      const principal = controlPrincipal(principalInput);
+      const sourceJobId = ExecutionIdentifierSchema.parse(sourceJobIdInput);
+      const nodeId = ExecutionIdentifierSchema.parse(nodeIdInput);
+
+      return db.transaction(async (tx) => {
+        const jobsDao = createExecutionJobsDao(tx);
+        const sourceJob = await jobsDao.lockById(principal, sourceJobId);
+        if (!sourceJob) throw new ExecutionNotFoundError("Job");
+        if (!terminalJob(sourceJob.state))
+          throw new ExecutionJobStateConflictError("仅已结束的运行任务支持步骤级重试。");
+        const prepared = await preparedFor(tx, sourceJob);
+        graphNode(prepared, nodeId);
+        const { rerunNodeIds, ancestorNodeIds } = computeRerunAndAncestors(prepared, nodeId);
+        const attempts = latestAttempts(
+          await createExecutionNodeAttemptsDao(tx).listByJob(sourceJob.id),
+        );
+        for (const ancestorId of ancestorNodeIds) {
+          const ancestorAttempt = attempts.get(ancestorId);
+          if (!ancestorAttempt || ancestorAttempt.state !== "succeeded" || !ancestorAttempt.outputs)
+            throw new ExecutionJobStateConflictError("前置步骤尚未完成，请从更早的步骤重试。");
+        }
+        const reusedNodeIds = prepared.pipeline.graph.nodes
+          .filter((candidate) => {
+            if (rerunNodeIds.has(candidate.id)) return false;
+            const attempt = attempts.get(candidate.id);
+
+            return Boolean(attempt && attempt.state === "succeeded" && attempt.outputs);
+          })
+          .map((candidate) => candidate.id);
+        const requestsDao = createExecutionRunRequestsDao(tx);
+        const sourceRequest = await requestsDao.findScopedById(sourceJob, sourceJob.runRequestId);
+        if (!sourceRequest) throw new ExecutionIntegrityError("Source Job has no RunRequest");
+        const timeouts = Object.values(prepared.resolvedNodes)[0]?.timeouts;
+        if (!timeouts) throw new ExecutionIntegrityError("PreparedRun has no execution budgets");
+        const now = await nowAt(tx);
+        const newRequestId = randomUUID();
+        const newJobId = randomUUID();
+        const newInput = { ...sourceRequest.input, requestId: newRequestId };
+        const newInputHash = hashExecutionJson(newInput);
+        const receipt = RunRequestReceiptSchema.parse({
+          apiVersion: 2,
+          state: "accepted",
+          requestId: newRequestId,
+          preparedRunId: sourceJob.preparedRunId,
+          jobId: newJobId,
+          acceptedAt: now.toISOString(),
+        });
+        const newRequest = await requestsDao.create({
+          id: randomUUID(),
+          workspaceId: principal.workspaceId,
+          subjectId: principal.subjectId,
+          requestId: newRequestId,
+          inputHash: newInputHash,
+          input: newInput,
+          preparedRunId: sourceJob.preparedRunId,
+          state: "accepted",
+          receipt,
+          createdAt: now,
+          updatedAt: now,
+        });
+        const createdJob = await jobsDao.create({
+          id: newJobId,
+          runRequestId: newRequest.id,
+          preparedRunId: sourceJob.preparedRunId,
+          workspaceId: principal.workspaceId,
+          subjectId: principal.subjectId,
+          state: "queued",
+          createdAt: now,
+          activeRemainingMs: timeouts.activeRunTimeoutMs,
+          waitingRemainingMs: timeouts.waitingTimeoutMs,
+        });
+        await createExecutionPipelineRunsDao(tx).create({
+          jobId: newJobId,
+          preparedRunId: sourceJob.preparedRunId,
+        });
+        await createExecutionEventsDao(tx).create({
+          jobId: newJobId,
+          nodeId,
+          type: "job_resumed",
+          payload: {
+            sourceJobId: sourceJob.id,
+            fromNodeId: nodeId,
+            reusedNodeIds,
+          },
+        });
+
+        return createdJob;
+      });
+    },
+    async getResumeOutputs(lease: ExecutionLease): Promise<Map<string, ExecutionPortValues>> {
+      return db.transaction(async (tx) => {
+        const { job, prepared } = await owned(tx, lease, ACTIVE);
+        const events = await createExecutionEventsDao(tx).listByJob(job.id, 0, 50);
+        const resumeEvent = events.find((event) => event.type === "job_resumed");
+        if (!resumeEvent) return new Map();
+        const sourceJobIdRaw = resumeEvent.payload["sourceJobId"];
+        const reusedRaw = resumeEvent.payload["reusedNodeIds"];
+        if (typeof sourceJobIdRaw !== "string" || !Array.isArray(reusedRaw)) return new Map();
+        const sourceJob = await createExecutionJobsDao(tx).findById(lease, sourceJobIdRaw);
+        if (!sourceJob || sourceJob.preparedRunId !== prepared.id)
+          throw new ExecutionIntegrityError("Resume source job is unavailable or mismatched");
+        const latest = latestAttempts(
+          await createExecutionNodeAttemptsDao(tx).listByJob(sourceJob.id),
+        );
+        const outputsMap = new Map<string, ExecutionPortValues>();
+        for (const candidate of reusedRaw) {
+          if (typeof candidate !== "string") continue;
+          const attempt = latest.get(candidate);
+          if (!attempt || attempt.state !== "succeeded" || !attempt.outputs)
+            throw new ExecutionIntegrityError(`Reused node ${candidate} has no succeeded outputs`);
+          outputsMap.set(
+            candidate,
+            ensureKnownPorts(prepared, candidate, attempt.outputs, "outputPorts"),
+          );
+        }
+
+        return outputsMap;
+      });
+    },
+    async recordReusedNode(lease: ExecutionLease, nodeId: string, outputs: ExecutionPortValues) {
+      return withLease(
+        lease,
+        ["running"],
+        async (tx, { job, now, prepared }) => {
+          requireActiveBudget(job, now);
+          if (job.pauseRequestedAt || job.stopReason || job.cancelRequestedAt)
+            throw new ExecutionJobStateConflictError();
+          const node = graphNode(prepared, nodeId);
+          const validatedOutputs = ensureKnownPorts(prepared, node.id, outputs, "outputPorts");
+          const attemptId = randomUUID();
+          const attempt = await createExecutionNodeAttemptsDao(tx).create({
+            id: attemptId,
+            jobId: job.id,
+            nodeId: node.id,
+            attemptNumber: 1,
+            iteration: 1,
+            inputs: {},
+            outputs: validatedOutputs,
+            state: "succeeded",
+            agentRunId: null,
+            startedAt: now,
+            finishedAt: now,
+          });
+          const previewText = extractOutputsPreviewText(validatedOutputs);
+          if (previewText) {
+            await createExecutionEventsDao(tx).create({
+              jobId: job.id,
+              nodeId: node.id,
+              attemptId,
+              type: "runtime_event",
+              payload: {
+                type: "message",
+                text: previewText,
+                reused: true,
+              },
+            });
+          }
+          await persistNodeState(tx, job.id, node.id, "succeeded", {
+            attemptId,
+            reused: true,
+          });
+
+          return attempt;
+        },
+        true,
+        true,
+      );
     },
     async enterWaiting(lease: ExecutionLease, requested: "paused" | "waiting_for_input") {
       if (!["paused", "waiting_for_input"].includes(requested))
@@ -908,6 +1140,33 @@ export const createExecutionJobRepository = (
         if (!sourceJob) return null;
         if (row.state === "published" && sourceJob.state === "succeeded")
           return { ...row, metadata: ExecutionArtifactSchema.parse(row.metadata) };
+        if (
+          access.lease &&
+          row.state === "validated" &&
+          row.jobId !== access.lease.jobId &&
+          identity.workspaceId === access.lease.workspaceId &&
+          identity.subjectId === access.lease.subjectId
+        ) {
+          const { job, now } = await owned(tx, access.lease, [
+            "running",
+            "pausing",
+            "paused",
+            "waiting_for_input",
+          ]);
+          requireActiveBudget(job, now);
+          if (job.stopReason || job.cancelRequestedAt) throw new ExecutionJobStateConflictError();
+          const jobEvents = await createExecutionEventsDao(tx).listByJob(job.id, 0, 50);
+          const resumeEvent = jobEvents.find((event) => event.type === "job_resumed");
+          const reusedNodeIds = Array.isArray(resumeEvent?.payload["reusedNodeIds"])
+            ? resumeEvent.payload["reusedNodeIds"]
+            : [];
+          if (
+            resumeEvent?.payload["sourceJobId"] === row.jobId &&
+            reusedNodeIds.includes(row.nodeId) &&
+            (await createExecutionJobsDao(tx).assertOwned(access.lease, true))
+          )
+            return { ...row, metadata: ExecutionArtifactSchema.parse(row.metadata) };
+        }
         if (
           !access.lease ||
           row.jobId !== access.lease.jobId ||

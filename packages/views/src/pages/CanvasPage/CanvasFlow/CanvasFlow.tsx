@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type DragEvent, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type Ref } from "react";
 import { useStore } from "zustand";
 import { type PipelineNode, useCanvasPageStore } from "../_store";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -12,12 +12,14 @@ import {
 } from "@xyflow/react";
 import { CompoundNode } from "../CompoundNode";
 import { DecisionNode } from "../DecisionNode";
+import { EndNode } from "../EndNode";
 import { FileNode } from "../FileNode";
 import { ErrorNode } from "../ErrorNode";
 import { FolderNode } from "../FolderNode";
 import { GitHubProjectNode } from "../GitHubProjectNode";
 import { OperationNode } from "../OperationNode";
 import { PromptNode } from "../PromptNode";
+import { StartNode } from "../StartNode";
 import { OutputProjectPathNode } from "../OutputProjectPathNode";
 import { OutputLocalPathNode } from "../OutputLocalPathNode";
 import {
@@ -25,7 +27,7 @@ import {
   decodeCanvasComponentDragPayload,
   hasCanvasComponentDragPayload,
 } from "../utils/canvasComponentDragPayload";
-import { DEFAULT_CANVAS_VIEWPORT } from "../utils/canvasViewport";
+import { CANVAS_FIT_VIEW_OPTIONS, DEFAULT_CANVAS_VIEWPORT } from "../utils/canvasViewport";
 import { decorateEdgesWithPortHandles } from "../NodeCard";
 import { SemanticEdge } from "../SemanticEdge";
 import { cn } from "@repo/ui/lib/utils";
@@ -33,6 +35,8 @@ import { cn } from "@repo/ui/lib/utils";
 // Must be defined outside the component to prevent React Flow infinite re-renders
 const nodeTypes = {
   default: ErrorNode,
+  start: StartNode,
+  end: EndNode,
   operation: OperationNode,
   compound: CompoundNode,
   decision: DecisionNode,
@@ -72,6 +76,7 @@ const handleComponentDragOver = (event: DragEvent<HTMLDivElement>) => {
 export const CanvasFlow = ({ viewportRef }: CanvasFlowProps) => {
   const store = useCanvasPageStore();
   const nodes = useStore(store, (s) => s.nodes);
+  const [shouldAutoFitOnMount] = useState(() => nodes.length > 0);
   const edges = useStore(store, (s) => s.edges);
   const connectStart = useStore(store, (s) => s.connectStart);
   const isCanvasInteractive = useStore(store, (s) => s.isCanvasInteractive);
@@ -99,7 +104,6 @@ export const CanvasFlow = ({ viewportRef }: CanvasFlowProps) => {
     () => portRoutedEdges.map((edge) => ({ ...edge, animated: false, type: "semantic" as const })),
     [portRoutedEdges],
   );
-  const isConsoleOpen = useStore(store, (s) => s.isConsoleOpen);
   const canvasSettings = useStore(store, (s) => s.canvasSettings);
   const handleNodesChange = useStore(store, (s) => s.handleNodesChange);
   const handleEdgesChange = useStore(store, (s) => s.handleEdgesChange);
@@ -298,6 +302,8 @@ export const CanvasFlow = ({ viewportRef }: CanvasFlowProps) => {
         edges={semanticEdges}
         edgeTypes={edgeTypes}
         elementsSelectable={isCanvasInteractive}
+        fitView={shouldAutoFitOnMount}
+        fitViewOptions={CANVAS_FIT_VIEW_OPTIONS}
         minZoom={0.1}
         nodes={renderedNodes}
         nodesConnectable={isCanvasInteractive && !isAgentStructureLocked}
@@ -344,7 +350,7 @@ export const CanvasFlow = ({ viewportRef }: CanvasFlowProps) => {
             position="bottom-left"
           />
         )}
-        {canvasSettings.showMiniMap && nodes.length > 1 && !isConsoleOpen && (
+        {canvasSettings.showMiniMap && nodes.length > 1 && (
           <MiniMap
             pannable
             zoomable

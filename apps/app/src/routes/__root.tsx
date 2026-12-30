@@ -7,6 +7,7 @@ import { getServerLanguage } from "@/lib/i18n-server";
 import "@/plugins/init";
 import { auth } from "@/integrations/better-auth";
 import { getServerEnv } from "@/integrations/server-env";
+import { RouterErrorFallback } from "@repo/views/AppErrorBoundary";
 import { NotFound } from "./-NotFound";
 import { RootDocument } from "./-RootDocument";
 
@@ -50,6 +51,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     ],
   }),
 
+  errorComponent: RouterErrorFallback,
   notFoundComponent: NotFound,
   shellComponent: RootDocument,
 });

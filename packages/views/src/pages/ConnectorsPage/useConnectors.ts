@@ -1,172 +1,233 @@
-import { useMemo, useState, type ChangeEvent } from "react";
-import { useTranslation } from "react-i18next";
+import { useMemo, useState } from "react";
+import { useCreate, useDelete, useList, useUpdate } from "@refinedev/core";
 import { ResultAsync } from "neverthrow";
-import { useCreate, useDataProvider, useList, useUpdate } from "@refinedev/core";
-import { type Connector } from "@repo/schemas";
+import { useTranslation } from "react-i18next";
+import type { Connector } from "@repo/schemas";
 import { ResourceName } from "../../constants";
+import { toastStore } from "../../store/toastStore";
 import {
+  BUILTIN_CONNECTOR_CATALOG,
+  extractProviderId,
+  readConnectorFields,
+  type BuiltinConnectorDefinition,
   type ConnectorFilter,
-  type ConnectorFormState,
-  EMPTY_FORM,
-  toFormState,
-  toConnectorConfig,
-  matchesFilter,
-  toError,
-} from "./connectorForm";
+} from "./connectorCatalog";
+
+export interface CatalogConnectorItem {
+  definition: BuiltinConnectorDefinition;
+  connector: Connector | null;
+}
 
 export const useConnectors = () => {
   const { t } = useTranslation();
-
   const { result: connectorsResult, query: connectorsQuery } = useList<Connector>({
     resource: ResourceName.connectors,
+    queryOptions: { retry: false },
   });
-
-  const getDataProvider = useDataProvider();
-
   const { mutateAsync: createConnector } = useCreate();
-
   const { mutateAsync: updateConnector } = useUpdate();
+  const { mutateAsync: deleteConnector } = useDelete();
 
-  const connectors = connectorsResult.data;
-
+  const savedConnectors = connectorsResult.data;
   const [filter, setFilter] = useState<ConnectorFilter>("all");
+  const [search, setSearch] = useState("");
+  const [activeDefinition, setActiveDefinition] = useState<BuiltinConnectorDefinition | null>(null);
+  const [activeConnector, setActiveConnector] = useState<Connector | null>(null);
+  const [fieldValues, setFieldValues] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
 
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const catalogItems = useMemo<CatalogConnectorItem[]>(() => {
+    const savedByProvider = new Map<string, Connector>();
+    for (const connector of savedConnectors) {
+      const providerId = extractProviderId(connector);
+      if (providerId && !savedByProvider.has(providerId)) {
+        savedByProvider.set(providerId, connector);
+      }
+    }
 
-  const [editingConnector, setEditingConnector] = useState<Connector | null>(null);
+    return BUILTIN_CONNECTOR_CATALOG.map((definition) => ({
+      definition,
+      connector: savedByProvider.get(definition.id) ?? null,
+    }));
+  }, [savedConnectors]);
 
-  const [form, setForm] = useState<ConnectorFormState>(EMPTY_FORM);
-
-  const [connectingId, setConnectingId] = useState<string | null>(null);
-
-  const [connectionMessage, setConnectionMessage] = useState<string | null>(null);
-
-  const [connectionFailed, setConnectionFailed] = useState(false);
-
-  const filteredConnectors = useMemo(
-    () => connectors.filter((connector) => matchesFilter(connector, filter)),
-    [connectors, filter],
+  const connectedCount = useMemo(
+    () => catalogItems.filter((item) => item.connector?.status === "connected").length,
+    [catalogItems],
   );
 
-  const formReady =
-    form.name.trim().length > 0 &&
-    (form.method !== "mcp" ||
-      (form.transport === "stdio"
-        ? form.command.trim().length > 0
-        : /^https?:\/\//.test(form.url)));
+  const filteredItems = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
 
-  const handleAddConnectorClick = () => {
-    setEditingConnector(null);
-    setForm(EMPTY_FORM);
-    setDialogOpen(true);
+    return catalogItems.filter(({ definition, connector }) => {
+      if (filter === "connected" && connector?.status !== "connected") return false;
+      if (filter !== "all" && filter !== "connected" && definition.category !== filter) {
+        return false;
+      }
+      if (!keyword) return true;
+
+      return (
+        definition.name.toLowerCase().includes(keyword) ||
+        definition.description.toLowerCase().includes(keyword) ||
+        definition.capabilities.some((cap) => cap.toLowerCase().includes(keyword))
+      );
+    });
+  }, [catalogItems, filter, search]);
+
+  const canSubmit = useMemo(() => {
+    if (!activeDefinition) return false;
+    const existingFields = readConnectorFields(activeConnector);
+
+    return activeDefinition.fields.every((field) => {
+      if (!field.required) return true;
+      const entered = (fieldValues[field.key] ?? "").trim();
+      if (entered.length > 0) return true;
+
+      return Boolean(field.secret && activeConnector && existingFields[field.key]);
+    });
+  }, [activeConnector, activeDefinition, fieldValues]);
+
+  const handleOpenConfigure = (
+    definition: BuiltinConnectorDefinition,
+    connector: Connector | null,
+  ) => {
+    const savedFields = readConnectorFields(connector);
+    const initialValues: Record<string, string> = {};
+    for (const field of definition.fields) {
+      initialValues[field.key] = field.secret ? "" : (savedFields[field.key] ?? "");
+    }
+    setActiveDefinition(definition);
+    setActiveConnector(connector);
+    setFieldValues(initialValues);
   };
 
-  const handleManageConnector = (connector: Connector) => {
-    setEditingConnector(connector);
-    setForm(toFormState(connector));
-    setDialogOpen(true);
+  const handleDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      setActiveDefinition(null);
+      setActiveConnector(null);
+      setFieldValues({});
+    }
   };
 
-  const handleFilterButtonClick = (nextFilter: ConnectorFilter) => () => setFilter(nextFilter);
+  const handleFieldChange = (key: string, value: string) => {
+    setFieldValues((current) => ({ ...current, [key]: value }));
+  };
 
-  const handleDialogOpenChange = (open: boolean) => setDialogOpen(open);
+  const handleFilterClick = (nextFilter: ConnectorFilter) => () => setFilter(nextFilter);
+  const handleSearchChange = (value: string) => setSearch(value);
+  const handleClearSearch = () => setSearch("");
 
-  const handleDialogCancelClick = () => setDialogOpen(false);
+  const handleSave = async () => {
+    if (!activeDefinition || !canSubmit) return;
+    setSaving(true);
+    const existingFields = readConnectorFields(activeConnector);
+    const mergedFields: Record<string, string> = {};
+    for (const field of activeDefinition.fields) {
+      const entered = (fieldValues[field.key] ?? "").trim();
+      if (entered.length > 0) {
+        mergedFields[field.key] = entered;
+      } else if (field.secret && existingFields[field.key]) {
+        mergedFields[field.key] = existingFields[field.key];
+      }
+    }
 
-  const handleConnectConnector = async (connectorId: string) => {
-    setConnectingId(connectorId);
-    setConnectionMessage(null);
-    const dataProvider = getDataProvider();
+    const payload = {
+      name: activeDefinition.name,
+      method: "direct-api" as const,
+      status: "connected" as const,
+      scopes: activeDefinition.scopes,
+      config: {
+        providerId: activeDefinition.id,
+        fields: mergedFields,
+      },
+    };
+
     const result = await ResultAsync.fromPromise(
-      dataProvider.custom!<Connector>({
-        method: "post",
-        payload: { id: connectorId },
-        url: "connectors/connect",
-      }),
-      toError,
+      activeConnector
+        ? updateConnector({
+            resource: ResourceName.connectors,
+            id: activeConnector.id,
+            values: payload,
+          })
+        : createConnector({
+            resource: ResourceName.connectors,
+            values: payload,
+          }),
+      (error) => (error instanceof Error ? error : new Error("保存连接器配置失败")),
     );
 
+    setSaving(false);
     if (result.isErr()) {
-      setConnectionFailed(true);
-      setConnectionMessage(result.error.message);
-    } else {
-      setConnectionFailed(false);
-      setConnectionMessage(t("connectors.testSuccess"));
-    }
-    await connectorsQuery.refetch();
-    setConnectingId(null);
-  };
-
-  const handleSaveConnectorClick = async () => {
-    const commonValues = {
-      name: form.name.trim(),
-      scopes: form.scopes.trim() || null,
-    };
-
-    if (editingConnector) {
-      const initialForm = toFormState(editingConnector);
-      const methodChanged = form.method !== editingConnector.method;
-      const configChanged =
-        methodChanged ||
-        form.transport !== initialForm.transport ||
-        form.command.trim() !== initialForm.command.trim() ||
-        form.args.trim() !== initialForm.args.trim() ||
-        form.url.trim() !== initialForm.url.trim();
-      const values = {
-        ...commonValues,
-        ...(methodChanged ? { method: form.method } : {}),
-        ...(configChanged ? { config: toConnectorConfig(form, editingConnector.config) } : {}),
-      };
-
-      await updateConnector({
-        resource: ResourceName.connectors,
-        id: editingConnector.id,
-        values,
+      toastStore.getState().addToast({
+        type: "error",
+        title: `连接 ${activeDefinition.name} 失败`,
+        description: result.error.message,
       });
-    } else {
-      await createConnector({
-        resource: ResourceName.connectors,
-        values: {
-          ...commonValues,
-          config: toConnectorConfig(form),
-          method: form.method,
-          status: "needs_setup" as const,
-        },
-      });
+
+      return;
     }
 
+    toastStore.getState().addToast({
+      type: "success",
+      title: activeConnector
+        ? `已更新 ${activeDefinition.name} 连接配置`
+        : `已连接 ${activeDefinition.name}`,
+    });
     await connectorsQuery.refetch();
-    setDialogOpen(false);
-    setEditingConnector(null);
-    setForm(EMPTY_FORM);
+    handleDialogOpenChange(false);
   };
 
-  const handleFieldChange =
-    (field: keyof ConnectorFormState) => (event: ChangeEvent<HTMLInputElement>) => {
-      setForm((current) => ({ ...current, [field]: event.target.value }));
-    };
+  const handleDisconnect = async () => {
+    if (!activeDefinition || !activeConnector) return;
+    setDisconnecting(true);
+    const result = await ResultAsync.fromPromise(
+      deleteConnector({
+        resource: ResourceName.connectors,
+        id: activeConnector.id,
+      }),
+      (error) => (error instanceof Error ? error : new Error("断开连接失败")),
+    );
+    setDisconnecting(false);
+    if (result.isErr()) {
+      toastStore.getState().addToast({
+        type: "error",
+        title: `断开 ${activeDefinition.name} 失败`,
+        description: result.error.message,
+      });
+
+      return;
+    }
+
+    toastStore.getState().addToast({
+      type: "success",
+      title: `已断开 ${activeDefinition.name}`,
+    });
+    await connectorsQuery.refetch();
+    handleDialogOpenChange(false);
+  };
 
   return {
     t,
     connectorsQuery,
-    connectors,
+    catalogItems,
+    connectedCount,
+    filteredItems,
     filter,
-    dialogOpen,
-    editingConnector,
-    form,
-    setForm,
-    connectingId,
-    connectionMessage,
-    connectionFailed,
-    filteredConnectors,
-    formReady,
-    handleAddConnectorClick,
-    handleManageConnector,
-    handleFilterButtonClick,
+    search,
+    activeDefinition,
+    activeConnector,
+    fieldValues,
+    saving,
+    disconnecting,
+    canSubmit,
+    handleOpenConfigure,
     handleDialogOpenChange,
-    handleDialogCancelClick,
-    handleConnectConnector,
-    handleSaveConnectorClick,
     handleFieldChange,
+    handleFilterClick,
+    handleSearchChange,
+    handleClearSearch,
+    handleSave,
+    handleDisconnect,
   };
 };

@@ -131,9 +131,6 @@ describe("domain tRPC routers", () => {
     await expect(caller.pipelineAssets.getMany()).resolves.toEqual([]);
     await expect(caller.workspaces.getMany()).resolves.toEqual([]);
     await expect(caller.routines.getMany()).resolves.toEqual([]);
-    await expect(caller.routines.runNow({ id: "routine-1" })).rejects.toMatchObject({
-      code: "PRECONDITION_FAILED",
-    });
     await expect(authedCaller.connectors.connect({ id: "connector-1" })).resolves.toEqual({
       id: "connector-1",
     });
@@ -215,29 +212,6 @@ describe("domain tRPC routers", () => {
     expect(workspace).toMatchObject({ name: "Inbox", description: "" });
     expect(workspace.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(mocks.workspacesCreate).toHaveBeenCalledWith(workspace);
-  });
-
-  it("rejects registered legacy execution procedures without invoking services", async () => {
-    const caller = domainRouter.createCaller({ session: { user: { id: "user-1" } } });
-    const calls = [
-      () => caller.pipelines.run({ id: "pipeline-1" }),
-      () => caller.pipelines.cancel({ jobId: "job-1" }),
-      () => caller.operations.run({ operationId: "op-1" }),
-      () => caller.routines.runNow({ id: "routine-1" }),
-      () => caller.jobs.create({ id: "job-1" }),
-      () => caller.jobs.updateStatus({ id: "job-1", status: "running" }),
-      () => caller.jobs.pause({ jobId: "job-1" }),
-      () => caller.jobs.resume({ jobId: "job-1" }),
-      () => caller.jobs.cancel({ jobId: "job-1" }),
-    ];
-    for (const call of calls) {
-      await expect(call()).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
-    }
-    expect(mocks.pipelineStartRun).not.toHaveBeenCalled();
-    expect(mocks.jobCancelRun).not.toHaveBeenCalled();
-    expect(mocks.jobPauseRun).not.toHaveBeenCalled();
-    expect(mocks.jobResumeRun).not.toHaveBeenCalled();
-    expect(mocks.routinesRunNow).not.toHaveBeenCalled();
   });
 
   it("filters pipeline routines by enabled status", async () => {

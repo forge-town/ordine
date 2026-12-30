@@ -55,4 +55,18 @@ describe("node runtime selection", () => {
     store.getState().handleOperationRuntimeChange("node", "bad runtime id");
     expect(store.getState().nodes[0]?.data).toBe(before);
   });
+  it("selects an Agent and binds its base runtimeConfigId while clearing legacy agentRuntime", () => {
+    const store = makeStore();
+    store.getState().handleOperationAgentChange("node", "agent-reviewer", "local-claude-code");
+    expect(store.getState().nodes[0]?.data).toMatchObject({
+      agentId: "agent-reviewer",
+      agentRuntime: undefined,
+      executionOverrides: {
+        runtimeConfigId: "local-claude-code",
+        model: "explicit-model",
+        reasoningEffort: "high",
+        firstOutputTimeoutMs: 0,
+      },
+    });
+  });
 });

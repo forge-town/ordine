@@ -10,8 +10,7 @@ export type {
   McpConnectorInjectionProvider,
 } from "./types";
 
-const supportsImageAttachments = (agent: AgentRunOptions["agent"]) =>
-  agent === "mastra" || agent === "pi-agent";
+const supportsImageAttachments = (agent: AgentRunOptions["agent"]) => agent === "pi-agent";
 
 const rejectUnsupportedAttachments = (opts: AgentRunOptions) => {
   const hasImageAttachments = opts.attachments?.some((attachment) => attachment.kind === "image");

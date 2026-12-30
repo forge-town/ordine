@@ -4,7 +4,7 @@ export type McpApiClient = ExecutionApiClient;
 export type McpToolDefinition = ExecutionAction;
 export const ORDINE_MCP_TOOLS: readonly McpToolDefinition[] = EXECUTION_ACTIONS.map((action) => ({
   ...action,
-  name: `ordine.v2.${action.name}`,
+  name: `ordine.${action.name}`,
 }));
 export const findMcpTool = (name: string) => ORDINE_MCP_TOOLS.find((tool) => tool.name === name);
 export const publicMcpTools = () =>

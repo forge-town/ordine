@@ -6,6 +6,7 @@ import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { Textarea } from "@repo/ui/textarea";
 import { selectSelectedNode, useCanvasPageStore } from "../_store";
+import { useSelectableAgents } from "../utils/useSelectableAgents";
 import { useSelectableLocalRuntimes } from "../utils/useSelectableLocalRuntimes";
 import type { OperationFormSaveHandle } from "./canvasExecutorConfig";
 import { fieldId } from "./nodePropertyLabels";
@@ -27,6 +28,8 @@ export const useNodeProperties = () => {
     store,
     (state) => state.handleOperationRuntimeChange,
   );
+
+  const handleOperationAgentChange = useStore(store, (state) => state.handleOperationAgentChange);
 
   const handleOperationMaxLoopChange = useStore(
     store,
@@ -59,6 +62,7 @@ export const useNodeProperties = () => {
   };
 
   const runtimes = useSelectableLocalRuntimes();
+  const agents = useSelectableAgents();
 
   useEffect(() => {
     if (
@@ -210,6 +214,7 @@ export const useNodeProperties = () => {
     t,
     selectedNode,
     handleOperationRuntimeChange,
+    handleOperationAgentChange,
     handleOperationMaxLoopChange,
     handleNodeAddExcludedPath,
     handleNodeRemoveExcludedPath,
@@ -219,6 +224,7 @@ export const useNodeProperties = () => {
     isSavingPanel,
     handlePanelClick,
     runtimes,
+    agents,
     data,
     handleUpdateNodeData,
     handleLabelChange,

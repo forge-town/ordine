@@ -16,12 +16,12 @@ import { useStore } from "zustand";
 import type { PipelineAppConfig, PipelineAppEntry, PipelineAppField } from "@repo/schemas";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/tabs";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/select";
 import { Textarea } from "@repo/ui/textarea";
 import { cn } from "@repo/ui/lib/utils";
-import { useAgentExecutionChoice } from "../../../components/AgentExecutionPicker";
 import { ExecutionRequestCard } from "../../../components/ExecutionRequest/ExecutionRequestCard";
 import { useCanvasPageStore } from "../_store";
 import { extractAppWorkflowSteps } from "../utils/pipelineAppConfig";
@@ -44,7 +44,6 @@ export const PackagedAppRunner = ({
   onOpenConfigure: handleOpenConfigure,
 }: PackagedAppRunnerProps) => {
   const store = useCanvasPageStore();
-  const pipelineId = useStore(store, (s) => s.pipelineId);
   const nodes = useStore(store, (s) => s.nodes);
   const edges = useStore(store, (s) => s.edges);
   const isRunning = useStore(store, (s) => s.isRunning);
@@ -57,11 +56,6 @@ export const PackagedAppRunner = ({
   const handleReceiveExecutionReceipt = useStore(store, (s) => s.receiveExecutionReceipt);
   const handleReceiveExecutionJob = useStore(store, (s) => s.receiveExecutionJob);
   const setNodeRunStatuses = useStore(store, (s) => s.setNodeRunStatuses);
-
-  const { choice: executionChoice, explicitOverrides } = useAgentExecutionChoice({
-    scope: "run",
-    runScopeId: pipelineId,
-  });
 
   const entries: PipelineAppEntry[] =
     config.entries.length > 0
@@ -135,7 +129,7 @@ export const PackagedAppRunner = ({
     }
 
     if (nodes.length > 0) {
-      await handleRunTest(explicitOverrides ?? executionChoice);
+      await handleRunTest();
     }
   };
 
@@ -157,6 +151,10 @@ export const PackagedAppRunner = ({
       }
     }
     setNodeRunStatuses({ ...nodeRunStatuses, [nodeId]: "queued" });
+  };
+
+  const handleEntryTabChange = (next: string | null) => {
+    if (next) handleSelectEntry(String(next));
   };
 
   return (
@@ -196,31 +194,20 @@ export const PackagedAppRunner = ({
         {/* Input form */}
         <section className="rounded-xl border border-border bg-surface p-5 lg:col-span-7">
           {entries.length > 1 ? (
-            <div className="mb-4 flex flex-wrap gap-1.5 border-b border-border pb-3" role="tablist">
-              {entries.map((entry) => {
-                const isActive = entry.id === activeEntry.id;
-
-                return (
-                  <Button
-                    key={entry.id}
-                    aria-selected={isActive}
-                    className={cn(
-                      "h-7 rounded-lg px-3 text-xs",
-                      isActive
-                        ? "bg-foreground text-background hover:bg-foreground/90 hover:text-background"
-                        : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
-                    )}
-                    data-testid={`packaged-app-entry-${entry.id}`}
-                    role="tab"
-                    size="sm"
-                    type="button"
-                    variant="ghost"
-                    onClick={() => handleSelectEntry(entry.id)}
-                  >
-                    {entry.label}
-                  </Button>
-                );
-              })}
+            <div className="mb-4 border-b border-border pb-3">
+              <Tabs value={activeEntry.id} onValueChange={handleEntryTabChange}>
+                <TabsList className="flex-wrap">
+                  {entries.map((entry) => (
+                    <TabsTrigger
+                      key={entry.id}
+                      data-testid={`packaged-app-entry-${entry.id}`}
+                      value={entry.id}
+                    >
+                      {entry.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </div>
           ) : null}
 

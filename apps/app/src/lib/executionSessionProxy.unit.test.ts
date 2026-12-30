@@ -32,7 +32,7 @@ describe("execution session proxy", () => {
     "rejects session %s before reading credentials or forwarding",
     async (userId, status) => {
       const { proxy, fetcher, readToken } = setup(userId);
-      const response = await proxy(new Request(`${origin}/api/v2/readiness`));
+      const response = await proxy(new Request(`${origin}/api/execution/readiness`));
       expect(response.status).toBe(status);
       expect(readToken).not.toHaveBeenCalled();
       expect(fetcher).not.toHaveBeenCalled();
@@ -44,7 +44,7 @@ describe("execution session proxy", () => {
     async (source) => {
       const { proxy, fetcher } = setup();
       const response = await proxy(
-        new Request(`${origin}/api/v2/approvals/test/approve`, {
+        new Request(`${origin}/api/execution/approvals/test/approve`, {
           method: "POST",
           headers: source ? { Origin: source } : {},
           body: "{}",
@@ -58,7 +58,7 @@ describe("execution session proxy", () => {
   it("forwards an owner request with server credentials and preserves binary ranges", async () => {
     const { proxy, fetcher } = setup();
     const response = await proxy(
-      new Request(`${origin}/api/v2/artifacts/example/content?offset=0`, {
+      new Request(`${origin}/api/execution/artifacts/example/content?offset=0`, {
         headers: {
           Cookie: "session=private",
           Authorization: "Bearer attacker",
@@ -68,12 +68,13 @@ describe("execution session proxy", () => {
       }),
     );
     const [url, init] = fetcher.mock.calls[0]!;
-    expect(String(url)).toBe("http://127.0.0.1:61943/api/v2/artifacts/example/content?offset=0");
+    expect(String(url)).toBe(
+      "http://127.0.0.1:61943/api/execution/artifacts/example/content?offset=0",
+    );
     const headers = new Headers(init!.headers);
     expect(headers.get("X-Desktop-Token")).toBe(token);
     expect(headers.get("Authorization")).toBeNull();
     expect(headers.get("Cookie")).toBeNull();
-    expect(headers.get("X-Ordine-Api-Version")).toBe("2");
     expect(headers.get("Range")).toBe("bytes=0-7");
     expect(response.status).toBe(206);
     expect(response.headers.get("Content-Range")).toBe("bytes 0-7/8");
@@ -84,7 +85,7 @@ describe("execution session proxy", () => {
   it("forwards the exact approved body without redirecting", async () => {
     const { proxy, fetcher } = setup();
     await proxy(
-      new Request(`${origin}/api/v2/approvals/test/approve`, {
+      new Request(`${origin}/api/execution/approvals/test/approve`, {
         method: "POST",
         headers: { Origin: origin, "Content-Type": "application/json" },
         body: '{"preparedHash":"exact-content"}',

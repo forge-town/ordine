@@ -36,9 +36,6 @@ describe("capability skill discovery", () => {
       "opencode",
       "kimi-code",
     ]);
-    expect(
-      roots.flatMap((root) => root.consumers).some((consumer) => consumer.source === "mastra"),
-    ).toBe(false);
   });
 
   it("scans a shared root once and assigns flat files only to runtimes that support them", async () => {

@@ -380,7 +380,7 @@ describe("createPipelineAgentSessionsService", () => {
   });
   it("does not pass the global default model to an explicitly selected runtime", async () => {
     mockSettingsDao.get.mockResolvedValueOnce({
-      defaultAgentRuntime: "mastra",
+      defaultAgentRuntime: "pi-agent",
       defaultApiKey: "test-key",
       defaultModel: "kimi-for-coding/k2p6",
     });

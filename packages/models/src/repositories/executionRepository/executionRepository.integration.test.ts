@@ -25,7 +25,7 @@ const repository = createExecutionRepository(drizzle(sql) as DbConnection);
 const migrationPath = join(
   import.meta.dirname,
   "../../../../..",
-  "apps/create/migrations-v2/0001_execution.sql",
+  "apps/create/migrations-execution/0001_execution.sql",
 );
 
 const seed = async (approval = false, fixture = executionFixture(approval)) => {

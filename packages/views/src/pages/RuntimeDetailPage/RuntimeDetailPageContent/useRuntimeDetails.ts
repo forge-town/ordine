@@ -9,18 +9,26 @@ import {
   type AgentRuntimeConfig,
   type LocalExecutionCapabilities,
 } from "@repo/schemas";
+import { notifyExecutionJobsChanged } from "../../../execution/executionActivity";
 import { usePlatform } from "../../../platform";
 import { toastStore } from "../../../store/toastStore";
 import { type McpSetupResult } from "./runtimeSetupTypes";
 
-export const useRuntimeDetails = () => {
+export interface UseRuntimeDetailsOptions {
+  runtimeIdOverride?: string;
+  onBack?: () => void;
+  onEdit?: () => void;
+}
+
+export const useRuntimeDetails = (options: UseRuntimeDetailsOptions = {}) => {
   const { t } = useTranslation();
 
   const navigate = useNavigate();
 
   const platform = usePlatform();
 
-  const { runtimeId } = useParams({ strict: false }) as { runtimeId: string };
+  const routeParams = useParams({ strict: false }) as { runtimeId?: string };
+  const runtimeId = options.runtimeIdOverride ?? routeParams.runtimeId ?? "";
 
   const { result, query: runtimeQuery } = useOne<AgentRuntimeConfig>({
     resource: "agentRuntimes",
@@ -132,8 +140,13 @@ export const useRuntimeDetails = () => {
   );
 
   const handleEdit = useCallback(() => {
+    if (options.onEdit) {
+      options.onEdit();
+
+      return;
+    }
     navigate({ to: "/runtimes/$runtimeId/edit", params: { runtimeId } });
-  }, [navigate, runtimeId]);
+  }, [navigate, options, runtimeId]);
 
   const handleDeleteBlur = useCallback(() => {
     setDeleteConfirm(false);
@@ -179,6 +192,47 @@ export const useRuntimeDetails = () => {
     [runtime, runtimeQuery, updateRuntime],
   );
 
+  const handleEnvChange = useCallback(
+    async (env: Record<string, string>) => {
+      if (!runtime || runtime.connection.mode !== "local") return;
+      const outcome = await ResultAsync.fromPromise(
+        updateRuntime({
+          resource: "agentRuntimes",
+          id: runtime.id,
+          values: {
+            name: runtime.name,
+            type: runtime.type,
+            connection: {
+              ...runtime.connection,
+              env,
+            },
+          },
+          successNotification: false,
+          errorNotification: false,
+        }),
+        (cause) => (cause instanceof Error ? cause.message : "保存环境变量失败"),
+      );
+      outcome.match(
+        () => {
+          toastStore.getState().addToast({
+            type: "success",
+            title: "已保存运行时环境变量",
+          });
+          notifyExecutionJobsChanged();
+          void runtimeQuery.refetch?.();
+        },
+        (message) => {
+          toastStore.getState().addToast({
+            type: "error",
+            title: "保存环境变量失败",
+            description: message,
+          });
+        },
+      );
+    },
+    [runtime, runtimeQuery, updateRuntime],
+  );
+
   const handleDeleteClick = useCallback(() => {
     if (!deleteConfirm) {
       setDeleteConfirm(true);
@@ -188,9 +242,18 @@ export const useRuntimeDetails = () => {
     if (!runtime || deleteMutation.isPending) return;
     deleteRuntime(
       { resource: "agentRuntimes", id: runtime.id },
-      { onSuccess: () => void navigate({ to: "/runtimes" }) },
+      {
+        onSuccess: () => {
+          if (options.onBack) {
+            options.onBack();
+
+            return;
+          }
+          void navigate({ to: "/runtimes" });
+        },
+      },
     );
-  }, [deleteConfirm, runtime, deleteRuntime, deleteMutation.isPending, navigate]);
+  }, [deleteConfirm, runtime, deleteRuntime, deleteMutation.isPending, navigate, options]);
 
   return {
     t,
@@ -213,6 +276,7 @@ export const useRuntimeDetails = () => {
     runMcpAction,
     handleEdit,
     handleCapabilitiesChange,
+    handleEnvChange,
     isSavingCapabilities: updateMutation.isPending,
     handleDeleteBlur,
     handleDeleteClick,

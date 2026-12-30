@@ -22,7 +22,7 @@ export const ExecutionActorLimitsSchema = z.strictObject({
     .number()
     .int()
     .positive()
-    .max(16 * 1024 * 1024)
+    .max(64 * 1024 * 1024)
     .default(1024 * 1024),
   maxStderrBytes: z
     .number()
@@ -34,7 +34,7 @@ export const ExecutionActorLimitsSchema = z.strictObject({
     .number()
     .int()
     .positive()
-    .max(32 * 1024 * 1024)
+    .max(96 * 1024 * 1024)
     .default(1280 * 1024),
   maxInputBytes: z
     .number()

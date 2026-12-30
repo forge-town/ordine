@@ -6,7 +6,7 @@ export const settingsTable = pgTable("settings", {
   defaultAgentRuntime: text("default_agent_runtime")
     .$type<DefaultAgentRuntime>()
     .notNull()
-    .default("mastra"),
+    .default("codex"),
   defaultAgentRuntimeConfigId: text("default_agent_runtime_config_id"),
   agentRuntimePreferences: jsonb("agent_runtime_preferences")
     .$type<AgentRuntimePreferences>()

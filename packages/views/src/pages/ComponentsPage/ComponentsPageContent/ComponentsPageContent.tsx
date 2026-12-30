@@ -12,10 +12,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@repo/ui/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/tabs";
 import type { Operation, PipelineAsset } from "@repo/schemas";
 import { PageHeader } from "../../../components/PageHeader";
 import { PageLoadingState } from "../../../components/PageLoadingState";
-import { Chip, Icon, SearchInput } from "../../../components/primitives";
+import { Icon, SearchInput } from "../../../components/primitives";
 import { ResourceName } from "../../../constants";
 import { ComponentCard, type ComponentCardItem, type ComponentCategory } from "../ComponentCard";
 import { ComponentEditor } from "../ComponentEditor";
@@ -104,7 +105,11 @@ export const ComponentsPageContent = () => {
   const handleFindClick = () => setFindOpen(true);
   const handleNewOperationClick = () => void navigate({ to: "/pipelines/operations/new" });
   const handleDistillSkillClick = () => void navigate({ to: "/distillations" });
-  const handleCategoryClick = (category: ActiveCategory) => () => setActive(category);
+  const handleCategoryChange = (next: string | null) => {
+    if (next && CATEGORIES.includes(next as ActiveCategory)) {
+      setActive(next as ActiveCategory);
+    }
+  };
   const handleSearchChange = (value: string) => setSearch(value);
   const handleSearchClear = () => setSearch("");
   const handleEditorOpenChange = (open: boolean) => {
@@ -174,10 +179,23 @@ export const ComponentsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
+          actions={
+            <>
+              <Button size="sm" variant="ghost" onClick={handleFindClick}>
+                <Search className="h-3.5 w-3.5" />
+                {t("components.findForMe.title")}
+              </Button>
+              <Button size="sm" onClick={handleNewOperationClick}>
+                <Plus className="h-3.5 w-3.5" />
+                {t("components.newComponent")}
+              </Button>
+            </>
+          }
           icon={<Icon className="text-muted-foreground" icon={Boxes} size={18} />}
+          sub="集中浏览输入、操作、输出与沉淀的流水线技能组件。"
           title={t("components.title")}
         />
-        <PageLoadingState variant="grid" />
+        <PageLoadingState variant="components" />
       </div>
     );
   }
@@ -210,28 +228,28 @@ export const ComponentsPageContent = () => {
           </>
         }
         icon={<Icon className="text-muted-foreground" icon={Boxes} size={18} />}
+        sub="集中浏览输入、操作、输出与沉淀的流水线技能组件。"
         title={t("components.title")}
       />
 
       <div
-        className="flex shrink-0 flex-col gap-2 px-4 py-4 sm:px-7 lg:flex-row lg:items-center"
+        className="flex shrink-0 flex-col gap-3 px-4 py-3 sm:px-7 lg:flex-row lg:items-center lg:justify-between"
         data-testid="components-toolbar"
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
-          {CATEGORIES.map((category) => (
-            <Chip
-              key={category}
-              active={active === category}
-              className="shrink-0"
-              count={counts[category]}
-              onClick={handleCategoryClick(category)}
-            >
-              {t(`components.categories.${category}`)}
-            </Chip>
-          ))}
-        </div>
+        <Tabs className="min-w-0" value={active} onValueChange={handleCategoryChange}>
+          <TabsList className="max-w-full flex-nowrap overflow-x-auto no-bar">
+            {CATEGORIES.map((category) => (
+              <TabsTrigger key={category} className="shrink-0 whitespace-nowrap" value={category}>
+                <span>{t(`components.categories.${category}`)}</span>
+                <span className="font-mono text-[10px] tabular-nums opacity-65">
+                  {counts[category]}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <SearchInput
-          className="w-full shrink-0 lg:ml-auto lg:w-60"
+          className="w-full shrink-0 lg:w-60"
           clearLabel={t("common.clearSearch")}
           label={t("components.searchLabel")}
           placeholder={t("components.searchPlaceholder")}

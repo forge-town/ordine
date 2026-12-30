@@ -22,7 +22,22 @@ vi.mock("@refinedev/core", async (importOriginal) => ({
                 connection: { mode: "local" },
               },
             ]
-          : [],
+          : resource === "agents"
+            ? [
+                {
+                  id: "agent-reviewer",
+                  name: "资深审稿员",
+                  description: "严格审查",
+                  defaultRuntime: "claude-code",
+                  defaultModel: null,
+                  systemPrompt: "以严苛审稿人身份逐条检查。",
+                  capabilities: [],
+                  allowedTools: [],
+                  allowedSkillIds: [],
+                  tags: [],
+                },
+              ]
+            : [],
     },
   }),
 }));
@@ -245,6 +260,26 @@ describe("CanvasNodePropertiesPanel", () => {
         executionOverrides: { runtimeConfigId: "runtime-claude" },
         agentRuntime: undefined,
       }),
+    );
+  });
+
+  it("allows choosing an Agent and displays its base runtime and systemPrompt hijack summary", async () => {
+    const user = userEvent.setup();
+    const store = renderPanel(operationNode);
+
+    await user.click(screen.getByRole("combobox", { name: "Runtime" }));
+    await user.click(await screen.findByRole("option", { name: /资深审稿员/ }));
+
+    expect(store.getState().nodes[0]?.data).toEqual(
+      expect.objectContaining({
+        agentId: "agent-reviewer",
+        agentRuntime: undefined,
+        executionOverrides: { runtimeConfigId: "local-claude-code" },
+      }),
+    );
+    expect(screen.getByTestId("node-selected-agent-summary")).toHaveTextContent("Claude Code");
+    expect(screen.getByTestId("node-selected-agent-summary")).toHaveTextContent(
+      "以严苛审稿人身份逐条检查。",
     );
   });
 

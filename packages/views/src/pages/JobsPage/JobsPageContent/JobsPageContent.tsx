@@ -137,10 +137,27 @@ export const JobsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
+          actions={
+            <>
+              <Button
+                className="flex items-center gap-1.5"
+                size="sm"
+                variant="outline"
+                onClick={handleNewRoutineClick}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {t("jobs.newRoutine")}
+              </Button>
+              <Button className="flex items-center gap-1.5" size="sm" onClick={handleNewRunClick}>
+                <Play className="h-3.5 w-3.5" />
+                {t("jobs.newRun")}
+              </Button>
+            </>
+          }
           icon={<Icon className="text-muted-foreground" icon={ListChecks} size={18} />}
           title={t("jobs.title")}
         />
-        <PageLoadingState variant="list" />
+        <PageLoadingState variant="jobs" />
       </div>
     );
   }

@@ -6,6 +6,7 @@
   "exports": {
     "./AppLayout": "./src/components/AppLayout.tsx",
     "./AppSidebar": "./src/components/AppSidebar.tsx",
+    "./AppStatusBar": "./src/components/AppStatusBar/index.ts",
     "./NotificationCenter": "./src/components/NotificationCenter/index.ts",
     "./ScheduleEditor": "./src/components/ScheduleEditor/index.ts",
     "./SearchPipelineDialog": "./src/components/SearchPipelineDialog.tsx",
@@ -43,7 +44,6 @@
     "./SettingsPage": "./src/pages/SettingsPage/index.ts",
     "./PluginsPage": "./src/pages/PluginsPage/index.ts",
     "./SchedulePage": "./src/pages/SchedulePage/index.ts",
-    "./ConversationsPage": "./src/pages/ConversationsPage/index.ts",
     "./LoginPage": "./src/pages/LoginPage/index.ts",
     "./SignUpPage": "./src/pages/SignUpPage/index.ts",
     "./PipelinesPage": "./src/pages/PipelinesPage/index.ts",
@@ -51,6 +51,7 @@
     "./PageHeader": "./src/components/PageHeader/index.ts",
     "./PageLoadingState": "./src/components/PageLoadingState/index.ts",
     "./PageState": "./src/components/PageState/index.ts",
+    "./AppErrorBoundary": "./src/components/AppErrorBoundary/index.ts",
     "./ToastContainer": "./src/components/ToastContainer.tsx",
     "./platform": "./src/platform/index.ts",
     "./auth": "./src/auth/index.ts",
@@ -95,6 +96,7 @@
     "react-i18next": "^17.0.2",
     "react-markdown": "^10.1.0",
     "recharts": "^2.15.3",
+    "remark-gfm": "^4.0.1",
     "simple-icons": "^16.14.0",
     "zod": "^4.3.6",
     "zustand": "^5.0.5"

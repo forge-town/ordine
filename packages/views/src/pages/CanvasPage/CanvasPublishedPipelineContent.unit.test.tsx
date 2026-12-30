@@ -5,7 +5,7 @@ import { newPipeline } from "../ExecutionWorkspacePage/_store/store";
 import { CanvasPublishedPipelineContent } from "./CanvasPublishedPipelineContent";
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 vi.mock("@refinedev/core", () => ({
-  useDataProvider: () => () => ({ getApiUrl: () => "http://canvas.test/api/v2" }),
+  useDataProvider: () => () => ({ getApiUrl: () => "http://canvas.test/api/execution" }),
   useCreate: () => ({ mutateAsync }),
 }));
 vi.mock("../../components/GlobalAgentControl", () => ({

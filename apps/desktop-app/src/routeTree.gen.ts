@@ -20,7 +20,6 @@ import { Route as DistillationStudioRouteImport } from "./routes/distillation-st
 import { Route as ConnectorsRouteImport } from "./routes/connectors";
 import { Route as ComponentsRouteImport } from "./routes/components";
 import { Route as CanvasRouteImport } from "./routes/canvas";
-import { Route as AssistantRouteImport } from "./routes/assistant";
 import { Route as IndexRouteImport } from "./routes/index";
 import { Route as RuntimesIndexRouteImport } from "./routes/runtimes.index";
 import { Route as PipelinesIndexRouteImport } from "./routes/pipelines/index";
@@ -94,11 +93,6 @@ const ComponentsRoute = ComponentsRouteImport.update({
 const CanvasRoute = CanvasRouteImport.update({
   id: "/canvas",
   path: "/canvas",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const AssistantRoute = AssistantRouteImport.update({
-  id: "/assistant",
-  path: "/assistant",
   getParentRoute: () => rootRouteImport,
 } as any);
 const IndexRoute = IndexRouteImport.update({
@@ -201,7 +195,6 @@ const PipelinesOperationsOperationIdEditRoute =
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
-  "/assistant": typeof AssistantRoute;
   "/canvas": typeof CanvasRoute;
   "/components": typeof ComponentsRoute;
   "/connectors": typeof ConnectorsRoute;
@@ -234,7 +227,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
-  "/assistant": typeof AssistantRoute;
   "/canvas": typeof CanvasRoute;
   "/components": typeof ComponentsRoute;
   "/connectors": typeof ConnectorsRoute;
@@ -266,7 +258,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/": typeof IndexRoute;
-  "/assistant": typeof AssistantRoute;
   "/canvas": typeof CanvasRoute;
   "/components": typeof ComponentsRoute;
   "/connectors": typeof ConnectorsRoute;
@@ -301,7 +292,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | "/"
-    | "/assistant"
     | "/canvas"
     | "/components"
     | "/connectors"
@@ -334,7 +324,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
-    | "/assistant"
     | "/canvas"
     | "/components"
     | "/connectors"
@@ -365,7 +354,6 @@ export interface FileRouteTypes {
   id:
     | "__root__"
     | "/"
-    | "/assistant"
     | "/canvas"
     | "/components"
     | "/connectors"
@@ -399,7 +387,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
-  AssistantRoute: typeof AssistantRoute;
   CanvasRoute: typeof CanvasRoute;
   ComponentsRoute: typeof ComponentsRoute;
   ConnectorsRoute: typeof ConnectorsRoute;
@@ -495,13 +482,6 @@ declare module "@tanstack/react-router" {
       path: "/canvas";
       fullPath: "/canvas";
       preLoaderRoute: typeof CanvasRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/assistant": {
-      id: "/assistant";
-      path: "/assistant";
-      fullPath: "/assistant";
-      preLoaderRoute: typeof AssistantRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/": {
@@ -696,7 +676,6 @@ const PipelinesRouteWithChildren = PipelinesRoute._addFileChildren(PipelinesRout
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AssistantRoute: AssistantRoute,
   CanvasRoute: CanvasRoute,
   ComponentsRoute: ComponentsRoute,
   ConnectorsRoute: ConnectorsRoute,

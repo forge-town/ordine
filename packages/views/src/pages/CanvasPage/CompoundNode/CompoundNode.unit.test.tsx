@@ -88,14 +88,14 @@ describe("CompoundNode", () => {
     expect(screen.getByDisplayValue("Review Group")).toBeInTheDocument();
     expect(screen.getByText("2 nodes")).toBeInTheDocument();
     expect(screen.getByTestId("target-handle")).toHaveClass(
-      "before:h-3",
-      "before:w-3",
+      "before:h-2.5",
+      "before:w-2.5",
       "before:border-border-strong",
       "before:bg-surface",
     );
     expect(screen.getByTestId("source-handle")).toHaveClass(
-      "before:h-3",
-      "before:w-3",
+      "before:h-2.5",
+      "before:w-2.5",
       "before:border-border-strong",
       "before:bg-surface",
     );

@@ -4,7 +4,7 @@ import { Copy, Settings2, Sparkles, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { NodeRunStatus } from "@repo/schemas";
 import { cn } from "@repo/ui/lib/utils";
-import { NodeCardFrame, type NodeCardFrameProps } from "./NodeCardFrame";
+import { NodeCardFrame, type NodeCardFrameProps, type NodeCardVariant } from "./NodeCardFrame";
 import { NodeCardPorts } from "./NodeCardPorts";
 
 export interface NodeCardProps extends NodeCardFrameProps {
@@ -85,6 +85,14 @@ const statusDot: Record<NodeRunStatus, { className: string; pulse?: boolean }> =
   waitingForUser: { className: "bg-warning", pulse: true },
 };
 
+const cardWidthByVariant: Record<NodeCardVariant, string> = {
+  default: "w-[236px]",
+  resource: "w-[236px]",
+  operation: "w-[248px]",
+  trigger: "w-[224px]",
+  terminal: "w-[224px]",
+};
+
 export const NodeCard = memo(
   ({
     leftActivePortCount,
@@ -104,6 +112,8 @@ export const NodeCard = memo(
     compact = false,
     selected,
     theme,
+    variant = "default",
+    summary,
     icon,
     label,
     detail,
@@ -136,8 +146,9 @@ export const NodeCard = memo(
     return (
       <div
         ref={wrapperRef}
-        className="canvas-node-pop group/node-card relative w-[236px]"
+        className={cn("canvas-node-pop group/node-card relative", cardWidthByVariant[variant])}
         data-card-mode={compact ? "compact" : "expanded"}
+        data-node-variant={variant}
         data-selected={selected ? "true" : "false"}
         data-testid="canvas-v2-node-shell-root"
         data-theme={theme}
@@ -173,7 +184,7 @@ export const NodeCard = memo(
             data-testid="canvas-node-actions-wrapper"
           >
             <div
-              className="flex items-center gap-0.5 rounded-lg bg-surface px-1 py-0.5 ring-1 ring-border"
+              className="flex items-center gap-0.5 rounded-full bg-surface/95 px-1.5 py-0.5 ring-1 ring-border backdrop-blur-sm"
               data-testid="canvas-node-actions"
             >
               {handleConfigure ? (
@@ -258,7 +269,9 @@ export const NodeCard = memo(
           label={label}
           runStatus={runStatus}
           selected={selected}
+          summary={summary}
           theme={theme}
+          variant={variant}
           onLabelChange={handleLabelChange}
         >
           {compact ? undefined : children}

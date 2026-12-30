@@ -33,17 +33,21 @@ afterEach(async () => {
 });
 
 describe("desktop token file", () => {
-  it("sends the execution API version only for v2 paths", async () => {
+  it("sends requests cleanly without requiring legacy API version headers", async () => {
     vi.stubEnv("ORDINE_AGENT_API_TOKEN", "a".repeat(32));
-    const versions: Array<string | null> = [];
-    globalThis.fetch = vi.fn(async (_url, init) => {
-      versions.push(new Headers(init?.headers).get("X-Ordine-Api-Version"));
+    const paths: string[] = [];
+    globalThis.fetch = vi.fn(async (url) => {
+      paths.push(new URL(String(url)).pathname);
       return new Response("{}");
     }) as typeof fetch;
-    await api.get("/api/v2/readiness");
-    await api.post("/api/v2/run-requests", {});
+    await api.get("/api/execution/readiness");
+    await api.post("/api/execution/run-requests", {});
     await api.get("/api/skills");
-    expect(versions).toEqual(["2", "2", null]);
+    expect(paths).toEqual([
+      "/api/execution/readiness",
+      "/api/execution/run-requests",
+      "/api/skills",
+    ]);
   });
   it("reads the token again for every MCP-backed API request", async () => {
     vi.stubEnv("ORDINE_AUTH_MODE", "desktop");
@@ -59,9 +63,9 @@ describe("desktop token file", () => {
     }) as typeof fetch;
 
     await writeFile(tokenFile, "a".repeat(64), "utf8");
-    await api.get("/api/v2/jobs");
+    await api.get("/api/execution/jobs");
     await writeFile(tokenFile, "b".repeat(64), "utf8");
-    await api.get("/api/v2/jobs");
+    await api.get("/api/execution/jobs");
 
     expect(tokens).toEqual(["a".repeat(64), "b".repeat(64)]);
   });
@@ -208,7 +212,7 @@ describe("desktop token file", () => {
           { status: 409 },
         ),
     ) as typeof fetch;
-    const result = await api.post("/api/v2/run-requests", {});
+    const result = await api.post("/api/execution/run-requests", {});
     expect(result).toMatchObject({
       ok: false,
       status: 409,
@@ -223,7 +227,7 @@ describe("desktop token file", () => {
     expect(JSON.stringify(result)).not.toContain(token);
     for (const body of ["null", "[]", "{invalid"]) {
       globalThis.fetch = vi.fn(async () => new Response(body, { status: 500 })) as typeof fetch;
-      expect(await api.get("/api/v2/jobs")).toMatchObject({
+      expect(await api.get("/api/execution/jobs")).toMatchObject({
         ok: false,
         code: "API_HTTP_ERROR",
         status: 500,
@@ -235,7 +239,7 @@ describe("desktop token file", () => {
     const fetcher = vi.fn();
     globalThis.fetch = fetcher;
     expect(
-      await api.post("/api/v2/run-requests", { value: "x".repeat(12 * 1024 * 1024) }),
+      await api.post("/api/execution/run-requests", { value: "x".repeat(12 * 1024 * 1024) }),
     ).toMatchObject({ ok: false, code: "API_REQUEST_INVALID" });
     expect(fetcher).not.toHaveBeenCalled();
   });

@@ -8,16 +8,6 @@ import { createCanvasPageStore, CanvasPageStoreContext } from "../_store";
 import { CanvasTopChrome } from "./CanvasTopChrome";
 
 const handleSaveMock = vi.hoisted(() => vi.fn());
-const executionPickerMocks = vi.hoisted(() => ({
-  choice: {
-    runtimeConfigId: "local-codex",
-    model: "gpt-5.6-luna",
-    reasoningEffort: "xhigh",
-    speed: "priority",
-  },
-  persistChoice: vi.fn(),
-  selectRuntime: vi.fn(),
-}));
 
 vi.mock("@refinedev/core", async (importOriginal) => ({
   ...(await importOriginal<typeof RefineCore>()),
@@ -26,22 +16,6 @@ vi.mock("@refinedev/core", async (importOriginal) => ({
 
 vi.mock("../useCanvasWorkspacePersistence", () => ({
   useCanvasWorkspacePersistence: () => ({ handleSave: handleSaveMock, isPending: false }),
-}));
-
-vi.mock("../../../components/AgentExecutionPicker", () => ({
-  AgentExecutionPicker: () => (
-    <button data-testid="agent-execution-picker-trigger" type="button">
-      模型
-    </button>
-  ),
-  useAgentExecutionChoice: () => ({
-    catalog: [],
-    choice: executionPickerMocks.choice,
-    explicitOverrides: null,
-    isLoading: false,
-    persistChoice: executionPickerMocks.persistChoice,
-    selectRuntime: executionPickerMocks.selectRuntime,
-  }),
 }));
 
 const renderTopChrome = () => {
@@ -62,13 +36,13 @@ describe("CanvasTopChrome", () => {
 
     expect(screen.getByTestId("canvas-top-chrome")).toHaveClass(
       "flex",
-      "h-12",
+      "h-[38px]",
       "shrink-0",
       "items-center",
       "justify-between",
       "border-b",
-      "border-border",
-      "bg-surface",
+      "border-border/70",
+      "bg-background",
     );
     expect(screen.getByTestId("canvas-component-panel-toggle")).toBeInTheDocument();
     expect(screen.getByTestId("canvas-title-desktop")).toHaveClass("min-w-0", "max-w-64", "flex-1");
@@ -84,18 +58,15 @@ describe("CanvasTopChrome", () => {
       "max-[480px]:w-16",
     );
     const stateLegendTrigger = screen.getByTestId("canvas-v2-state-legend-trigger");
-    const executionPicker = screen.getByTestId("canvas-v2-execution-picker");
     const runButton = screen.getByTestId("canvas-v2-run");
     expect(stateLegendTrigger).toBeInTheDocument();
-    expect(executionPicker).toHaveTextContent("模型");
+    expect(screen.queryByTestId("canvas-v2-execution-picker")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("canvas-execution-console-toggle")).not.toBeInTheDocument();
     expect(stateLegendTrigger).toHaveClass("max-[480px]:px-2");
     expect(runButton).toHaveClass("max-[480px]:px-2");
     expect(stateLegendTrigger.querySelector("span")).toHaveClass("max-[480px]:sr-only");
     expect(runButton.querySelector("span")).toHaveClass("max-[480px]:sr-only");
-    expect(stateLegendTrigger.compareDocumentPosition(executionPicker)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(executionPicker.compareDocumentPosition(runButton)).toBe(
+    expect(stateLegendTrigger.compareDocumentPosition(runButton)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(screen.getByRole("button", { name: /Save|保存/i })).toBeInTheDocument();
@@ -139,7 +110,7 @@ describe("CanvasTopChrome", () => {
     const runButton = screen.getByRole("button", { name: /Run|运行/i });
     expect(runButton).toBeEnabled();
     await user.click(runButton);
-    expect(handleRunTest).toHaveBeenCalledWith(executionPickerMocks.choice);
+    expect(handleRunTest).toHaveBeenCalledWith();
 
     act(() => {
       store.setState({ isRunning: true });
@@ -173,15 +144,15 @@ describe("CanvasTopChrome", () => {
 
     const agentButton = screen.getByTestId("canvas-v2-agent-reopen");
     expect(agentButton).toBeInTheDocument();
-    expect(agentButton).toHaveAttribute("aria-pressed", "true");
-
-    await user.click(agentButton);
-    expect(store.getState().agentPanel.isOpen).toBe(false);
-    expect(agentButton).toBeInTheDocument();
     expect(agentButton).toHaveAttribute("aria-pressed", "false");
 
     await user.click(agentButton);
     expect(store.getState().agentPanel.isOpen).toBe(true);
+    expect(agentButton).toBeInTheDocument();
     expect(agentButton).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(agentButton);
+    expect(store.getState().agentPanel.isOpen).toBe(false);
+    expect(agentButton).toHaveAttribute("aria-pressed", "false");
   });
 });

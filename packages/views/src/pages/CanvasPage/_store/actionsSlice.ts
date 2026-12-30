@@ -18,8 +18,9 @@ import { getCanvasDataProvider } from "../../../lib/canvasDataProvider";
 import { toastStore } from "../../../store/toastStore";
 import { ResultAsync } from "neverthrow";
 import i18n from "i18next";
-import type { ReactFlowInstance, OnConnectStartParams } from "@xyflow/react";
+import type { ReactFlowInstance, OnConnectStartParams, FitViewOptions } from "@xyflow/react";
 import type { FinalConnectionState, XYPosition } from "@xyflow/system";
+import { CANVAS_FIT_VIEW_OPTIONS } from "../utils/canvasViewport";
 import {
   CONNECTION_MENU_NODE_OFFSET,
   NODE_CONTEXT_CONNECT_OFFSET,
@@ -170,7 +171,7 @@ export interface ActionsSlice {
   _nodeDragStartPositions: Map<string, XYPosition>;
   exportCanvas: () => void;
   importCanvas: (data: CanvasImportPayload) => void;
-  fitView: (options?: { padding?: number }) => void;
+  fitView: (options?: FitViewOptions<PipelineNode>) => void;
   screenToFlowPosition: (pos: XYPosition) => XYPosition;
   handleFitView: () => void;
   handleZoomIn: () => void;
@@ -243,6 +244,11 @@ export interface ActionsSlice {
   // Operation node actions
   handleOperationLabelChange: (nodeId: string, label: string) => void;
   handleOperationRuntimeChange: (nodeId: string, runtimeConfigId: string | null) => void;
+  handleOperationAgentChange: (
+    nodeId: string,
+    agentId: string,
+    runtimeConfigId?: string | null,
+  ) => void;
   handleOperationLoopToggle: (nodeId: string) => void;
   handleOperationMaxLoopChange: (nodeId: string, value: number) => void;
   handleOperationConditionChange: (nodeId: string, prompt: string) => void;
@@ -322,7 +328,7 @@ export const createActionsSlice = (
   fitView: () => {},
   screenToFlowPosition: (pos) => pos,
   handleFitView: () => {
-    get().fitView({ padding: 0.1 });
+    get().fitView(CANVAS_FIT_VIEW_OPTIONS);
   },
   // TODO: Imp
   handleZoomIn: () => {},
@@ -434,7 +440,7 @@ export const createActionsSlice = (
 
   handleFlowInit: (instance) => {
     set({
-      fitView: (options?: { padding?: number }) => instance.fitView(options),
+      fitView: (options?: FitViewOptions<PipelineNode>) => instance.fitView(options),
       screenToFlowPosition: (pos) => instance.screenToFlowPosition(pos),
       handleZoomIn: () => instance.zoomIn(),
       handleZoomOut: () => instance.zoomOut(),
@@ -968,6 +974,27 @@ export const createActionsSlice = (
       agentId: undefined,
       agentRuntime: undefined,
       executionOverrides: parsed.data,
+    });
+    set({ operationAgentDropdownNodeId: null });
+  },
+
+  handleOperationAgentChange: (nodeId, agentId, runtimeConfigId) => {
+    const trimmedAgentId = agentId.trim();
+    if (!trimmedAgentId) return;
+    const node = get().nodes.find((item) => item.id === nodeId);
+    if (!node || node.data.nodeType !== "operation") return;
+    const { runtimeConfigId: _previousRuntime, ...otherOverrides } =
+      node.data.executionOverrides ?? {};
+    const nextOverridesInput = runtimeConfigId
+      ? { ...otherOverrides, runtimeConfigId }
+      : otherOverrides;
+    const hasOverrides = Object.keys(nextOverridesInput).length > 0;
+    const parsed = hasOverrides ? NodeExecutionOverridesSchema.safeParse(nextOverridesInput) : null;
+    if (parsed && !parsed.success) return;
+    get().updateNodeData(nodeId, {
+      agentId: trimmedAgentId,
+      agentRuntime: undefined,
+      executionOverrides: parsed?.success ? parsed.data : undefined,
     });
     set({ operationAgentDropdownNodeId: null });
   },

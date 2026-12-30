@@ -596,7 +596,7 @@ export const doctorMcpTarget = async ({
     operation: "doctor",
     status: healthy ? "healthy" : "drifted",
     message: healthy
-      ? `${registrationMessage} initialize, tools/list, workspace policy, execution v2 readiness, and ordine.v2.jobs.list all succeeded. Runtime availability is reported separately.`
+      ? `${registrationMessage} initialize, tools/list, workspace policy, execution readiness, and ordine.jobs.list all succeeded. Runtime availability is reported separately.`
       : `${registrationMessage} MCP doctor failed at ${protocol.failureLayer ?? "unknown_layer"}: ${protocol.message ?? "unknown layer"}`,
     ...(configPath ? { configPath } : {}),
     evidence: {

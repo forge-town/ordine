@@ -51,7 +51,6 @@ interface CanvasStoryProps {
   nodes?: PipelineNode[];
   edges?: PipelineEdge[];
   isQuickAddOpen?: boolean;
-  isConsoleOpen?: boolean;
   isTestRunning?: boolean;
   selectedNodeId?: string | null;
 }
@@ -60,7 +59,6 @@ const CanvasStory = ({
   nodes = [],
   edges = [],
   isQuickAddOpen = false,
-  isConsoleOpen = false,
   isTestRunning = false,
   selectedNodeId = null,
 }: CanvasStoryProps) => {
@@ -70,10 +68,9 @@ const CanvasStory = ({
     storeRef.current = createCanvasPageStore(nodes, edges, "story-pipeline", "Story Pipeline");
     storeRef.current.setState({
       isQuickAddOpen,
-      isConsoleOpen,
       isTestRunning,
       selectedNodeId,
-      activeJobId: isConsoleOpen ? "job-story" : null,
+      activeJobId: isTestRunning ? "job-story" : null,
       runningNodeId: isTestRunning ? "review-op" : null,
       nodeRunStatuses: isTestRunning ? { "review-op": "running" } : {},
     });
@@ -154,18 +151,17 @@ export const ConnectedNodes: Story = {
   },
 };
 
-export const RunningWithConsole: Story = {
+export const RunningCanvas: Story = {
   args: {
     nodes: [sourceNode, operationNode],
     edges: [connectedEdge],
-    isConsoleOpen: true,
     isTestRunning: true,
     selectedNodeId: "review-op",
   },
   parameters: {
     docs: {
       description: {
-        story: "Run-state scenario with the console open and the active operation marked running.",
+        story: "Run-state scenario with the active operation marked running.",
       },
     },
   },

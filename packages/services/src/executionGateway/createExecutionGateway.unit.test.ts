@@ -141,7 +141,7 @@ describe("execution gateway request recovery", () => {
   it("returns the validated v2 job result", async () => {
     const fixture = gatewayFixture();
     fixture.hooks.before = (call) =>
-      call.path === "/api/v2/jobs/job/result"
+      call.path === "/api/execution/jobs/job/result"
         ? json({ jobId: "job", state: "succeeded", outputs: {}, artifacts: [], warnings: [] })
         : undefined;
     const result = await fixture.gateway.getJobResult("job");

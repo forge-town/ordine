@@ -12,13 +12,20 @@ const CachedAgentRuntimeCatalogSchema = z.object({
 
 type CatalogStorage = Pick<Storage, "getItem" | "setItem">;
 
+export const getRuntimeCatalogScopeKey = (remoteWorkspaceId?: string | null): string =>
+  remoteWorkspaceId ? `remote:${remoteWorkspaceId}` : "local";
+
+const resolveCacheKey = (scopeKey?: string): string =>
+  scopeKey ? `${AGENT_RUNTIME_CATALOG_CACHE_KEY}:${scopeKey}` : AGENT_RUNTIME_CATALOG_CACHE_KEY;
+
 export const readAgentRuntimeCatalogCache = (
   storage: CatalogStorage | null = browserStorage,
   now = Date.now(),
+  scopeKey?: string,
 ): AgentRuntimeCatalogEntry[] => {
   if (!storage) return [];
   const stored = Result.fromThrowable(
-    () => storage.getItem(AGENT_RUNTIME_CATALOG_CACHE_KEY),
+    () => storage.getItem(resolveCacheKey(scopeKey)),
     () => null,
   )();
   if (stored.isErr() || !stored.value) return [];
@@ -40,11 +47,11 @@ export const writeAgentRuntimeCatalogCache = (
   catalog: readonly AgentRuntimeCatalogEntry[],
   storage: CatalogStorage | null = browserStorage,
   now = Date.now(),
+  scopeKey?: string,
 ): void => {
   if (!storage) return;
   Result.fromThrowable(
-    () =>
-      storage.setItem(AGENT_RUNTIME_CATALOG_CACHE_KEY, JSON.stringify({ savedAt: now, catalog })),
+    () => storage.setItem(resolveCacheKey(scopeKey), JSON.stringify({ savedAt: now, catalog })),
     () => null,
   )();
 };

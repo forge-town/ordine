@@ -38,10 +38,17 @@ export const DistillationsPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
+          actions={
+            <Link className={buttonVariants({ size: "sm" })} to="/distillation-studio">
+              <Plus className="h-4 w-4" />
+              {t("distillations.openStudio")}
+            </Link>
+          }
           icon={<FlaskConical className="h-4 w-4 text-primary" />}
+          sub="从历史运行与经验中提炼可复用的知识与技能模板。"
           title={t("distillations.title")}
         />
-        <PageLoadingState variant="list" />
+        <PageLoadingState variant="grid" />
       </div>
     );
   }
@@ -56,6 +63,7 @@ export const DistillationsPageContent = () => {
           </Link>
         }
         icon={<FlaskConical className="h-4 w-4 text-primary" />}
+        sub="从历史运行与经验中提炼可复用的知识与技能模板。"
         title={t("distillations.title")}
       />
 

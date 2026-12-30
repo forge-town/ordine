@@ -27,7 +27,7 @@ const jobs = createExecutionJobRepository(db);
 const migrationPath = join(
   import.meta.dirname,
   "../../../../..",
-  "apps/create/migrations-v2/0001_execution.sql",
+  "apps/create/migrations-execution/0001_execution.sql",
 );
 
 const prepareJob = async (

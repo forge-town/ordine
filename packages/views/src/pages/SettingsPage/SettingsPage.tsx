@@ -13,12 +13,12 @@ const loadInitialSettings = (): Partial<AppSettings> | undefined => {
   return result.isOk() ? result.value : undefined;
 };
 
-export const SettingsPage = ({ actions }: { actions?: ReactNode }) => {
+export const SettingsPage = ({ accountFooter }: { accountFooter?: ReactNode }) => {
   const [settings] = useState(loadInitialSettings);
 
   return (
     <SettingsPageStoreProvider initialSettings={settings}>
-      <SettingsPageContent actions={actions} />
+      <SettingsPageContent accountFooter={accountFooter} />
     </SettingsPageStoreProvider>
   );
 };

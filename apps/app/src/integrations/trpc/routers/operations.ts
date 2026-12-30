@@ -1,4 +1,3 @@
-import { legacyExecutionDisabled } from "./legacyExecutionDisabled";
 import { z } from "zod/v4";
 import { authedProcedure, publicProcedure, router } from "../init";
 import { operationsService, operationExecutionPublisher } from "../services";
@@ -67,6 +66,4 @@ export const operationsRouter = router({
   delete: publicProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input }) => unwrapResult(await operationsService.delete(input.id))),
-
-  run: publicProcedure.input(z.unknown().optional()).mutation(legacyExecutionDisabled),
 });

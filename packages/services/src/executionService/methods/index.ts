@@ -14,6 +14,7 @@ export * from "./getArtifact";
 export * from "./readArtifact";
 export * from "./importInput";
 export * from "./controlJob";
+export * from "./retryJobStep";
 export * from "./ackCheckpoint";
 export * from "./approve";
 export * from "./reject";

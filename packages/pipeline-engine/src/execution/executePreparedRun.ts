@@ -54,6 +54,11 @@ export type ExecutePreparedRunOptions = {
     node: RuntimeNode,
     state: ExecutionNodeState,
   ) => Promise<Result<void, ExecutionError>>;
+  initialOutputsByNode?: ReadonlyMap<string, ExecutionPortValues>;
+  onNodeReused?: (
+    node: RuntimeNode,
+    outputs: ExecutionPortValues,
+  ) => Promise<Result<void, ExecutionError>>;
 };
 export type PreparedRunExecutionResult = { outputs: ExecutionPortValues; warnings: string[] };
 
@@ -298,6 +303,16 @@ const executeCompiled = async (
     const worker = async () => {
       while (!signal.aborted && scheduler.hardFailure === undefined && queue.next < level.length) {
         const node = level[queue.next++]!;
+        const reusedOutputs = options.initialOutputsByNode?.get(node.id);
+        if (reusedOutputs !== undefined) {
+          const recorded =
+            options.onNodeReused === undefined
+              ? await state(node, "succeeded")
+              : await callback(() => options.onNodeReused!(node, reusedOutputs), "onNodeReused");
+          if (recorded.isErr()) failHard(recorded.error);
+          else outputsByNode.set(node.id, reusedOutputs);
+          continue;
+        }
         const result = await ResultAsync.fromPromise(runNode(node), () =>
           executionError("ENGINE_FAILED", "Node execution failed unexpectedly", {
             stage: "execution",

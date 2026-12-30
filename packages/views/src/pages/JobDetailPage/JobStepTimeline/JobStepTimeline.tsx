@@ -10,12 +10,17 @@ import {
   Copy,
   FileOutput,
   Loader2,
+  Maximize2,
+  RotateCcw,
   Sparkles,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@repo/ui/dialog";
 import { cn } from "@repo/ui/lib/utils";
+import { HtmlPreviewFrame, parseHtmlReply } from "../../../components/HtmlPreviewFrame";
+import { MarkdownContent } from "../../../components/MarkdownContent";
 import { toastStore } from "../../../store/toastStore";
 import {
   formatDurationMs,
@@ -25,7 +30,10 @@ import {
 } from "../jobDetailUtils";
 
 export interface JobStepTimelineProps {
+  canRetryStep?: boolean;
+  retryingNodeId?: string | null;
   steps: readonly JobStepEntry[];
+  onRetryStep?: (nodeId: string, stepLabel: string) => void;
 }
 
 const STEP_STATE_LABELS: Record<JobStepState, string> = {
@@ -71,12 +79,31 @@ const renderStepNodeIcon = (state: JobStepState) => {
   return <Circle className="size-3.5 text-muted-foreground/45" />;
 };
 
-export const JobStepTimeline = ({ steps }: JobStepTimelineProps) => {
+export const JobStepTimeline = ({
+  canRetryStep = false,
+  retryingNodeId = null,
+  steps,
+  onRetryStep: handleRetryStep,
+}: JobStepTimelineProps) => {
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
+  const [viewModeMap, setViewModeMap] = useState<Record<string, "rendered" | "raw">>({});
+  const [expandedHtml, setExpandedHtml] = useState<{ label: string; html: string } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleToggleStep = (nodeId: string, currentlyOpen: boolean) => {
     setCollapsedMap((prev) => ({ ...prev, [nodeId]: currentlyOpen }));
+  };
+
+  const handleSelectViewMode = (nodeId: string, mode: "rendered" | "raw") => {
+    setViewModeMap((prev) => ({ ...prev, [nodeId]: mode }));
+  };
+
+  const handleExpandHtml = (label: string, html: string) => {
+    setExpandedHtml({ label, html });
+  };
+
+  const handleExpandedHtmlOpenChange = (open: boolean) => {
+    if (!open) setExpandedHtml(null);
   };
 
   const handleCopyReply = (nodeId: string, text: string) => {
@@ -114,6 +141,16 @@ export const JobStepTimeline = ({ steps }: JobStepTimelineProps) => {
       <ol className="relative space-y-3">
         {steps.map((step, index) => {
           const isLast = index === steps.length - 1;
+          const isStepFailed =
+            step.state === "failed" || step.state === "timed_out" || step.state === "interrupted";
+          const isRetryableStep =
+            canRetryStep &&
+            Boolean(handleRetryStep) &&
+            (isStepFailed ||
+              step.state === "cancelled" ||
+              step.state === "skipped" ||
+              step.state === "succeeded");
+          const isRetryingThisStep = retryingNodeId === step.nodeId;
           const hasRichContent = Boolean(
             step.replyText || step.errorMessage || step.events.length > 0,
           );
@@ -121,6 +158,9 @@ export const JobStepTimeline = ({ steps }: JobStepTimelineProps) => {
             step.state === "running" || step.state === "failed" || Boolean(step.replyText);
           const isOpen =
             collapsedMap[step.nodeId] === undefined ? defaultOpen : !collapsedMap[step.nodeId];
+          const handleStepRetryClick = () => {
+            handleRetryStep?.(step.nodeId, step.label);
+          };
 
           return (
             <li
@@ -165,56 +205,113 @@ export const JobStepTimeline = ({ steps }: JobStepTimelineProps) => {
                       : "border-border",
                 )}
               >
-                <Button
-                  unstyled
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/50"
-                  type="button"
-                  onClick={() => handleToggleStep(step.nodeId, isOpen)}
-                >
-                  <span className="font-mono text-[11px] font-medium tabular-nums text-muted-foreground">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-[13.5px] font-semibold text-foreground">
-                        {step.label}
-                      </span>
-                      {step.nodeType === "output" ? (
-                        <Badge className="gap-1 text-[10px]" variant="outline">
-                          <FileOutput className="size-2.5" />
-                          产物写入
-                        </Badge>
-                      ) : null}
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10.5px] font-medium",
-                          STEP_STATE_BADGE_CLASSES[step.state],
-                        )}
-                      >
-                        {STEP_STATE_LABELS[step.state]}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[10.5px] text-muted-foreground">
-                      <span>{step.nodeId}</span>
-                      {step.startedAt ? <span>开始 {formatShortTime(step.startedAt)}</span> : null}
-                      {step.finishedAt ? (
-                        <span>结束 {formatShortTime(step.finishedAt)}</span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2.5">
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {formatDurationMs(step.durationMs)}
+                <div className="group/step-header flex w-full items-center transition-colors hover:bg-surface-2/50">
+                  <Button
+                    unstyled
+                    className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 text-left"
+                    type="button"
+                    onClick={() => handleToggleStep(step.nodeId, isOpen)}
+                  >
+                    <span className="font-mono text-[11px] font-medium tabular-nums text-muted-foreground">
+                      {String(index + 1).padStart(2, "0")}
                     </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[13.5px] font-semibold text-foreground">
+                          {step.label}
+                        </span>
+                        {step.nodeType === "output" ? (
+                          <Badge className="gap-1 text-[10px]" variant="outline">
+                            <FileOutput className="size-2.5" />
+                            产物写入
+                          </Badge>
+                        ) : null}
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10.5px] font-medium",
+                            STEP_STATE_BADGE_CLASSES[step.state],
+                          )}
+                        >
+                          {STEP_STATE_LABELS[step.state]}
+                        </span>
+                        {step.reused ? (
+                          <span className="inline-flex items-center rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+                            已复用
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[10.5px] text-muted-foreground">
+                        <span>{step.nodeId}</span>
+                        {step.startedAt ? (
+                          <span>开始 {formatShortTime(step.startedAt)}</span>
+                        ) : null}
+                        {step.finishedAt ? (
+                          <span>结束 {formatShortTime(step.finishedAt)}</span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </Button>
+                  <div className="flex shrink-0 items-center gap-2 pr-4">
+                    {isRetryableStep ? (
+                      <div className="relative flex min-h-7 items-center justify-end">
+                        <span
+                          className={cn(
+                            "font-mono text-xs tabular-nums text-muted-foreground transition-opacity",
+                            isRetryingThisStep
+                              ? "opacity-0"
+                              : "group-hover/step-header:opacity-0 group-focus-within/step-header:opacity-0",
+                          )}
+                        >
+                          {step.reused ? "已复用" : formatDurationMs(step.durationMs)}
+                        </span>
+                        <Button
+                          className={cn(
+                            "absolute right-0 h-6 gap-1 whitespace-nowrap bg-surface px-2 text-[11px] transition-opacity active:translate-y-0!",
+                            isStepFailed
+                              ? "border-destructive/35 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
+                            isRetryingThisStep
+                              ? "opacity-100"
+                              : "opacity-0 group-hover/step-header:opacity-100 group-focus-within/step-header:opacity-100",
+                          )}
+                          data-testid={`job-step-retry-${step.nodeId}`}
+                          disabled={Boolean(retryingNodeId)}
+                          size="sm"
+                          title="保留已完成的前置步骤，从这一步继续执行"
+                          type="button"
+                          variant={isStepFailed ? "outline" : "ghost"}
+                          onClick={handleStepRetryClick}
+                        >
+                          {isRetryingThisStep ? (
+                            <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
+                          ) : (
+                            <RotateCcw className="size-3" />
+                          )}
+                          <span>{isRetryingThisStep ? "恢复中..." : "从此步重试"}</span>
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                        {step.reused ? "已复用" : formatDurationMs(step.durationMs)}
+                      </span>
+                    )}
                     {hasRichContent ? (
-                      isOpen ? (
-                        <ChevronDown className="size-4 text-muted-foreground" />
-                      ) : (
-                        <ChevronRight className="size-4 text-muted-foreground" />
-                      )
+                      <Button
+                        unstyled
+                        aria-label={isOpen ? "收起步骤详情" : "展开步骤详情"}
+                        className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
+                        type="button"
+                        onClick={() => handleToggleStep(step.nodeId, isOpen)}
+                      >
+                        {isOpen ? (
+                          <ChevronDown className="size-4" />
+                        ) : (
+                          <ChevronRight className="size-4" />
+                        )}
+                      </Button>
                     ) : null}
                   </div>
-                </Button>
+                </div>
 
                 {isOpen && hasRichContent ? (
                   <div className="space-y-3 border-t border-border/70 bg-surface-2/30 px-4 py-3.5">
@@ -227,35 +324,141 @@ export const JobStepTimeline = ({ steps }: JobStepTimelineProps) => {
                         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words leading-5">
                           {step.errorMessage}
                         </p>
+                        {isRetryableStep ? (
+                          <Button
+                            className="h-6 shrink-0 gap-1 border-destructive/35 px-2 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            disabled={Boolean(retryingNodeId)}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                            onClick={handleStepRetryClick}
+                          >
+                            {isRetryingThisStep ? (
+                              <Loader2 className="size-3 animate-spin motion-reduce:animate-none" />
+                            ) : (
+                              <RotateCcw className="size-3" />
+                            )}
+                            <span>{isRetryingThisStep ? "恢复中..." : "从此步重试"}</span>
+                          </Button>
+                        ) : null}
                       </div>
                     ) : null}
 
-                    {step.replyText ? (
-                      <div className="overflow-hidden rounded-lg border border-border bg-background">
-                        <div className="flex items-center justify-between border-b border-border/70 bg-surface-2/50 px-3 py-1.5">
-                          <span className="text-[11px] font-medium text-muted-foreground">
-                            步骤输出内容
-                          </span>
-                          <Button
-                            className="h-6 gap-1 px-2 text-[11px]"
-                            size="sm"
-                            type="button"
-                            variant="ghost"
-                            onClick={() => handleCopyReply(step.nodeId, step.replyText)}
-                          >
-                            {copiedId === step.nodeId ? (
-                              <Check className="size-3 text-emerald-600" />
-                            ) : (
-                              <Copy className="size-3" />
-                            )}
-                            <span>{copiedId === step.nodeId ? "已复制" : "复制"}</span>
-                          </Button>
-                        </div>
-                        <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words px-3.5 py-3 font-mono text-[12px] leading-relaxed text-foreground">
-                          {step.replyText}
-                        </pre>
-                      </div>
-                    ) : null}
+                    {step.replyText
+                      ? (() => {
+                          const parsedHtml = parseHtmlReply(step.replyText);
+                          const htmlDocument = parsedHtml?.html ?? null;
+                          const viewMode = viewModeMap[step.nodeId] ?? "rendered";
+
+                          return (
+                            <div className="overflow-hidden rounded-lg border border-border bg-background">
+                              <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-surface-2/50 px-3 py-1.5">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[11px] font-medium text-muted-foreground">
+                                    步骤输出内容
+                                  </span>
+                                  {htmlDocument ? (
+                                    <Badge className="font-mono text-[10px]" variant="secondary">
+                                      HTML
+                                    </Badge>
+                                  ) : null}
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <div className="inline-flex items-center rounded-md border border-border/70 bg-background p-0.5">
+                                    <Button
+                                      unstyled
+                                      className={cn(
+                                        "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
+                                        viewMode === "rendered"
+                                          ? "bg-surface-2 text-foreground"
+                                          : "text-muted-foreground hover:text-foreground",
+                                      )}
+                                      type="button"
+                                      onClick={() => handleSelectViewMode(step.nodeId, "rendered")}
+                                    >
+                                      {htmlDocument ? "HTML 预览" : "渲染"}
+                                    </Button>
+                                    <Button
+                                      unstyled
+                                      className={cn(
+                                        "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
+                                        viewMode === "raw"
+                                          ? "bg-surface-2 text-foreground"
+                                          : "text-muted-foreground hover:text-foreground",
+                                      )}
+                                      type="button"
+                                      onClick={() => handleSelectViewMode(step.nodeId, "raw")}
+                                    >
+                                      {htmlDocument ? "源码" : "原文"}
+                                    </Button>
+                                  </div>
+                                  {htmlDocument ? (
+                                    <Button
+                                      className="h-6 gap-1 px-2 text-[11px]"
+                                      size="sm"
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={() => handleExpandHtml(step.label, htmlDocument)}
+                                    >
+                                      <Maximize2 className="size-3" />
+                                      <span>全屏</span>
+                                    </Button>
+                                  ) : null}
+                                  <Button
+                                    className="h-6 gap-1 px-2 text-[11px]"
+                                    size="sm"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() =>
+                                      handleCopyReply(step.nodeId, htmlDocument ?? step.replyText)
+                                    }
+                                  >
+                                    {copiedId === step.nodeId ? (
+                                      <Check className="size-3 text-emerald-600" />
+                                    ) : (
+                                      <Copy className="size-3" />
+                                    )}
+                                    <span>{copiedId === step.nodeId ? "已复制" : "复制"}</span>
+                                  </Button>
+                                </div>
+                              </div>
+                              {viewMode === "rendered" && htmlDocument ? (
+                                <div>
+                                  {parsedHtml?.preamble ? (
+                                    <div className="border-b border-border/60 bg-surface-2/25 px-3.5 py-2 text-xs text-muted-foreground">
+                                      <MarkdownContent
+                                        className="text-xs text-muted-foreground"
+                                        content={parsedHtml.preamble}
+                                      />
+                                    </div>
+                                  ) : null}
+                                  <HtmlPreviewFrame
+                                    className="h-[460px]"
+                                    html={htmlDocument}
+                                    title={step.label}
+                                  />
+                                  {parsedHtml?.epilogue ? (
+                                    <div className="border-t border-border/60 bg-surface-2/25 px-3.5 py-2 text-xs text-muted-foreground">
+                                      <MarkdownContent
+                                        className="text-xs text-muted-foreground"
+                                        content={parsedHtml.epilogue}
+                                      />
+                                    </div>
+                                  ) : null}
+                                </div>
+                              ) : viewMode === "rendered" ? (
+                                <div className="max-h-[420px] overflow-auto px-4 py-3.5">
+                                  <MarkdownContent content={step.replyText} />
+                                </div>
+                              ) : (
+                                <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words px-3.5 py-3 font-mono text-[12px] leading-relaxed text-foreground">
+                                  {step.replyText}
+                                </pre>
+                              )}
+                            </div>
+                          );
+                        })()
+                      : null}
 
                     {step.events.length > 0 ? (
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -284,6 +487,25 @@ export const JobStepTimeline = ({ steps }: JobStepTimelineProps) => {
           );
         })}
       </ol>
+
+      <Dialog open={expandedHtml !== null} onOpenChange={handleExpandedHtmlOpenChange}>
+        <DialogContent className="flex h-[85vh] max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+          <DialogHeader className="border-b border-border/70 px-4 py-3 pr-12">
+            <DialogTitle className="truncate text-sm font-semibold">
+              {expandedHtml?.label ?? "HTML 预览"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 bg-white">
+            {expandedHtml ? (
+              <HtmlPreviewFrame
+                className="h-full"
+                html={expandedHtml.html}
+                title={expandedHtml.label}
+              />
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };

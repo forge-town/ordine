@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ExecutionOverrides } from "@repo/schemas";
+import { RuntimeIcon } from "../RuntimesPage/RuntimeIcon";
 import { useWorkspaceData } from "./useWorkspaceData";
 import { ChoiceField } from "./ChoiceField";
 import { TextField } from "./TextField";
@@ -69,12 +70,15 @@ export const ExecutionOptionsEditor = ({
       {agent && (
         <div className="grid gap-3 sm:grid-cols-2">
           <ChoiceField
-            label={t("executionUi.runtimeEnvironment")}
+            label={t("executionUi.runtime")}
             options={[
               { value: "inherit", label: t("executionUi.inheritDefaults") },
               ...runtimes.result.data.map((entry) => ({
                 value: entry.config.id,
                 label: `${entry.config.name} · r${entry.revision}`,
+                icon: (
+                  <RuntimeIcon ariaHidden className="size-3.5 shrink-0" type={entry.config.type} />
+                ),
                 disabled:
                   entry.config.connection.mode !== "local" ||
                   entry.config.compatibility?.supportLevel === "unsupported",

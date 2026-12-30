@@ -1,5 +1,8 @@
+import { createHash } from "node:crypto";
 import {
   ExecutionArtifactNameSchema,
+  getLocalAgentRuntimeId,
+  type AgentRuntime,
   type InputPort,
   type Operation,
   type PipelineData,
@@ -29,6 +32,54 @@ export interface LoadedSkillDocument {
   directory?: string;
   filePath?: string;
 }
+
+export interface AuthoringAgentSummary {
+  id: string;
+  name: string;
+  defaultRuntime?: AgentRuntime | null;
+  systemPrompt?: string | null;
+}
+
+const sanitizeIdentifierPart = (value: string): string =>
+  value.replaceAll(/[^A-Za-z0-9._:-]/gu, "-").replaceAll(/^-+/gu, "");
+
+const deriveAgentOperationId = (operationId: string, agentId: string): string => {
+  const safeOp = sanitizeIdentifierPart(operationId) || "op";
+  const safeAgent = sanitizeIdentifierPart(agentId) || "agent";
+  const direct = `${safeOp}:agent:${safeAgent}`;
+  if (direct.length <= 200) return direct;
+  const hash = createHash("sha256").update(`${operationId}\0${agentId}`).digest("hex").slice(0, 16);
+
+  return `${safeOp.slice(0, 170)}:agent:${hash}`;
+};
+
+const applyAgentHijackToOperation = (
+  operation: Operation,
+  agent: AuthoringAgentSummary,
+  derivedId: string,
+): Operation => {
+  const executor = operation.config.executor;
+  const agentSystemPrompt = agent.systemPrompt?.trim();
+  if (!executor || executor.type !== "agent" || !agentSystemPrompt) {
+    return operation;
+  }
+
+  const mergedSystemPrompt = [agentSystemPrompt, executor.systemPrompt?.trim()]
+    .filter(Boolean)
+    .join("\n\n");
+
+  return {
+    ...operation,
+    id: derivedId,
+    config: {
+      ...operation.config,
+      executor: {
+        ...executor,
+        systemPrompt: mergedSystemPrompt,
+      },
+    },
+  };
+};
 
 const UNSUPPORTED_EDGE_KEYS = ["condition", "transform", "qualityGate", "dataContract"] as const;
 
@@ -218,26 +269,38 @@ export const normalizeAuthoringCanvas = (input: {
   operations: readonly Operation[];
   skills?: readonly AuthoringSkillSummary[];
   skillDocuments?: ReadonlyMap<string, LoadedSkillDocument>;
+  agents?: readonly AuthoringAgentSummary[];
 }): { pipeline: PipelineData; operations: Operation[] } => {
   const skills = input.skills ?? [];
   const skillDocuments = input.skillDocuments;
+  const agentsById = new Map((input.agents ?? []).map((agent) => [agent.id, agent]));
   const operationNodes = input.pipeline.nodes.filter((node) => node.data.nodeType === "operation");
   const hasDirectPromptToOutput = input.pipeline.edges.some((edge) => {
     const source = input.pipeline.nodes.find((node) => node.id === edge.source);
     const target = input.pipeline.nodes.find((node) => node.id === edge.target);
 
     return (
-      (source?.data.nodeType === "prompt" ||
+      (source?.data.nodeType === "start" ||
+        source?.data.nodeType === "prompt" ||
         source?.data.nodeType === "folder" ||
         source?.data.nodeType === "file" ||
         source?.data.nodeType === "github-project") &&
-      target?.data.nodeType === "output-local-path"
+      (target?.data.nodeType === "output-local-path" || target?.data.nodeType === "end")
     );
   });
 
   if (operationNodes.length === 0 && !hasDirectPromptToOutput) {
     throw new CanvasCompilationError("请至少添加一个操作节点后再运行。");
   }
+
+  const normalizedOperationsMap = new Map<string, Operation>(
+    input.operations.map((operation) => [
+      operation.id,
+      normalizeDefaultOperationOutputs(
+        normalizeOperationExecutor(operation, skills, skillDocuments),
+      ),
+    ]),
+  );
 
   const normalizedNodes: PipelineNode[] = input.pipeline.nodes.map((node) => {
     const formattedInput = formatObjectInputPrompt(node);
@@ -278,14 +341,58 @@ export const normalizeAuthoringCanvas = (input: {
       }
     }
 
-    if (node.data.nodeType === "operation" && node.data.checkpoint) {
-      return {
-        ...node,
-        data: {
-          ...node.data,
-          checkpoint: false,
-        },
-      };
+    if (node.data.nodeType === "operation") {
+      const baseData = node.data.checkpoint ? { ...node.data, checkpoint: false } : node.data;
+      if (baseData.agentId) {
+        const agent = agentsById.get(baseData.agentId);
+        if (!agent) {
+          throw new CanvasCompilationError(
+            `操作节点「${baseData.label}」引用的智能体（${baseData.agentId}）不存在，请重新选择智能体或运行时。`,
+          );
+        }
+        const resolvedRuntimeConfigId = agent.defaultRuntime
+          ? getLocalAgentRuntimeId(agent.defaultRuntime)
+          : baseData.executionOverrides?.runtimeConfigId;
+        const baseOperation = normalizedOperationsMap.get(baseData.operationId);
+        const needsPromptHijack = Boolean(
+          baseOperation?.config.executor?.type === "agent" && agent.systemPrompt?.trim(),
+        );
+        const targetOperationId =
+          needsPromptHijack && baseOperation
+            ? deriveAgentOperationId(baseOperation.id, agent.id)
+            : baseData.operationId;
+        if (needsPromptHijack && baseOperation && !normalizedOperationsMap.has(targetOperationId)) {
+          normalizedOperationsMap.set(
+            targetOperationId,
+            applyAgentHijackToOperation(baseOperation, agent, targetOperationId),
+          );
+        }
+
+        const {
+          agentId: _strippedAgentId,
+          agentRuntime: _strippedAgentRuntime,
+          ...cleanData
+        } = baseData;
+        const nextExecutionOverrides = resolvedRuntimeConfigId
+          ? { ...cleanData.executionOverrides, runtimeConfigId: resolvedRuntimeConfigId }
+          : cleanData.executionOverrides;
+
+        return {
+          ...node,
+          data: {
+            ...cleanData,
+            operationId: targetOperationId,
+            ...(nextExecutionOverrides ? { executionOverrides: nextExecutionOverrides } : {}),
+          },
+        };
+      }
+
+      if (baseData !== node.data) {
+        return {
+          ...node,
+          data: baseData,
+        };
+      }
     }
 
     if (node.data.nodeType === "output-local-path") {
@@ -314,22 +421,25 @@ export const normalizeAuthoringCanvas = (input: {
       }
     }
 
+    if (node.data.nodeType === "end") {
+      const hasIncoming = input.pipeline.edges.some((edge) => edge.target === node.id);
+      if (!hasIncoming) {
+        throw new CanvasCompilationError(
+          `结束节点「${node.data.label}」尚未连接到上游节点，请连线后再运行。`,
+        );
+      }
+    }
+
     return node;
   });
-
-  const normalizedOperationsMap = new Map<string, Operation>(
-    input.operations.map((operation) => [
-      operation.id,
-      normalizeDefaultOperationOutputs(
-        normalizeOperationExecutor(operation, skills, skillDocuments),
-      ),
-    ]),
-  );
 
   const nodeById = new Map(normalizedNodes.map((node) => [node.id, node]));
 
   const resolveSourceValueMime = (edge: PipelineEdge, sourcePortId: string): string => {
     const sourceNode = nodeById.get(edge.source);
+    if (sourceNode?.data.nodeType === "start") {
+      return sourceNode.data.payloadFormat === "json" ? "application/json" : "text/plain";
+    }
     if (sourceNode?.data.nodeType === "prompt") {
       return sourceNode.data.valueType === "json" ? "application/json" : "text/plain";
     }
@@ -349,15 +459,17 @@ export const normalizeAuthoringCanvas = (input: {
     if (!sourceNode || !targetNode) return edge;
 
     const sourcePortId =
-      sourceNode.data.nodeType === "prompt"
+      sourceNode.data.nodeType === "start" || sourceNode.data.nodeType === "prompt"
         ? "output"
-        : sourceNode.data.nodeType === "operation"
-          ? (stripHandlePrefix(edge.sourceHandle, "output:") ??
-            normalizedOperationsMap.get(sourceNode.data.operationId)?.config.outputs[0]?.id ??
-            "output")
-          : undefined;
+        : sourceNode.data.nodeType === "output-local-path"
+          ? "file"
+          : sourceNode.data.nodeType === "operation"
+            ? (stripHandlePrefix(edge.sourceHandle, "output:") ??
+              normalizedOperationsMap.get(sourceNode.data.operationId)?.config.outputs[0]?.id ??
+              "output")
+            : undefined;
     const targetPortId =
-      targetNode.data.nodeType === "output-local-path"
+      targetNode.data.nodeType === "output-local-path" || targetNode.data.nodeType === "end"
         ? "input"
         : targetNode.data.nodeType === "operation"
           ? (stripHandlePrefix(edge.targetHandle, "input:") ??
@@ -382,7 +494,7 @@ export const normalizeAuthoringCanvas = (input: {
   });
 
   const originalEmptyInputs = new Set(
-    input.operations
+    [...normalizedOperationsMap.values()]
       .filter((operation) => operation.config.inputs.length === 0)
       .map((operation) => operation.id),
   );
@@ -448,8 +560,6 @@ export const normalizeAuthoringCanvas = (input: {
       nodes: normalizedNodes,
       edges: finalEdges,
     },
-    operations: input.operations.map(
-      (operation) => normalizedOperationsMap.get(operation.id) ?? operation,
-    ),
+    operations: [...normalizedOperationsMap.values()],
   };
 };

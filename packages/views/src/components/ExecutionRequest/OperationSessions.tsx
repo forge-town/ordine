@@ -1,6 +1,8 @@
 import type { AgentReplay } from "./agentReplay";
 import { useTranslation } from "react-i18next";
 import type { OperationSession, ExecutionArtifact } from "@repo/schemas";
+import { HtmlPreviewFrame, parseHtmlReply } from "../HtmlPreviewFrame";
+import { MarkdownContent } from "../MarkdownContent";
 
 export const OperationSessions = ({
   replies,
@@ -107,16 +109,40 @@ export const OperationSessions = ({
                           {t("operationSessions.usage", reply.usage)}
                         </p>
                       )}
-                      {reply.messages.length > 0 && (
-                        <details className="mt-2">
-                          <summary className="cursor-pointer">
-                            {t("operationSessions.reply")}
-                          </summary>
-                          <div className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/60 p-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                            {reply.messages.join("\n\n")}
-                          </div>
-                        </details>
-                      )}
+                      {reply.messages.length > 0 &&
+                        (() => {
+                          const joined = reply.messages.join("\n\n");
+                          const parsedHtml = parseHtmlReply(joined);
+
+                          return (
+                            <details className="mt-2">
+                              <summary className="cursor-pointer">
+                                {t("operationSessions.reply")}
+                              </summary>
+                              {parsedHtml ? (
+                                <div className="mt-2 overflow-hidden rounded-md border border-border bg-background">
+                                  {parsedHtml.preamble ? (
+                                    <div className="border-b border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                                      <MarkdownContent
+                                        className="text-xs text-muted-foreground"
+                                        content={parsedHtml.preamble}
+                                      />
+                                    </div>
+                                  ) : null}
+                                  <HtmlPreviewFrame
+                                    className="h-80"
+                                    html={parsedHtml.html}
+                                    title={session.operationName}
+                                  />
+                                </div>
+                              ) : (
+                                <div className="mt-2 max-h-72 overflow-auto rounded-md bg-muted/60 p-3 [overflow-wrap:anywhere]">
+                                  <MarkdownContent className="text-xs" content={joined} />
+                                </div>
+                              )}
+                            </details>
+                          );
+                        })()}
                     </>
                   )}
                   {attempt.inputPorts.length > 0 && (

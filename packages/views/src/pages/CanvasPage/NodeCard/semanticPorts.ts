@@ -13,10 +13,16 @@ export const handoffFromConnection = (
 ): HandoffEdge | null => {
   const sourcePortId =
     portFromHandle("output", connection.sourceHandle) ??
-    (source.type === "prompt" && !connection.sourceHandle ? "output" : null);
+    ((source.type === "prompt" || source.type === "start") && !connection.sourceHandle
+      ? "output"
+      : source.type === "output-local-path" && !connection.sourceHandle
+        ? "file"
+        : null);
   const targetPortId =
     portFromHandle("input", connection.targetHandle) ??
-    (target.type === "output-local-path" && !connection.targetHandle ? "input" : null);
+    ((target.type === "output-local-path" || target.type === "end") && !connection.targetHandle
+      ? "input"
+      : null);
 
   return sourcePortId && targetPortId ? { kind: "handoff", sourcePortId, targetPortId } : null;
 };

@@ -3,12 +3,26 @@ import { ResultAsync } from "neverthrow";
 import { TRPCError } from "@trpc/server";
 import { getEnv } from "../integrations/env";
 import { createServerTrpcContext, serverTrpcRouter } from "../integrations/trpc";
+import { apiKeysStore, extractApiKeyHeader } from "../lib/apiKeysStore";
 
 type AgentCaller = ReturnType<typeof serverTrpcRouter.createCaller>;
 
 export const agentsRoutes = new Hono<{ Variables: { caller: AgentCaller } }>();
 
-const agentsContext = (headers: Headers) => {
+const agentsContext = async (headers: Headers) => {
+  const apiKey = extractApiKeyHeader(
+    headers.get("X-Ordine-Api-Key") ?? undefined,
+    headers.get("Authorization") ?? undefined,
+  );
+  if (apiKey && (await apiKeysStore.verifyKey(apiKey))) {
+    return {
+      agentApiAuth: {
+        configured: true,
+        authenticated: true,
+      },
+    };
+  }
+
   const env = getEnv();
   if (!env.DESKTOP_MODE) return createServerTrpcContext(headers);
 
@@ -40,7 +54,7 @@ const trpcErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Request failed";
 
 agentsRoutes.use("*", async (c, next) => {
-  const context = agentsContext(c.req.raw.headers);
+  const context = await agentsContext(c.req.raw.headers);
   const authState = context.agentApiAuth;
   if (!authState.configured) {
     return c.json({ error: "Agent API authentication is not configured" }, 500);

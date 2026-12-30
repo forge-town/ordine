@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { useCanvasPageStore, selectNodeRunState, selectNodePortCounts } from "../_store";
-import type { Operation } from "@repo/schemas";
+import { getLocalAgentRuntimeId, type Operation } from "@repo/schemas";
 import { useList } from "@refinedev/core";
 import { ResourceName } from "../../../constants";
 import { usePlatform } from "../../../platform";
 import { useNodeCardActions } from "../NodeCard";
+import { useSelectableAgents } from "../utils/useSelectableAgents";
 import { useSelectableLocalRuntimes } from "../utils/useSelectableLocalRuntimes";
 import { statusConfig, stopCanvasInteraction } from "./operationStatus";
 import { type OperationNodeProps } from "./OperationNode";
@@ -36,6 +37,7 @@ export const useOperationNode = (props: OperationNodeProps) => {
   const operations = operationsResult.data;
 
   const runtimes = useSelectableLocalRuntimes();
+  const agents = useSelectableAgents();
 
   const {
     isTestRunning,
@@ -44,6 +46,7 @@ export const useOperationNode = (props: OperationNodeProps) => {
     operationAgentDropdownNodeId,
     handleOperationLabelChange,
     handleOperationRuntimeChange,
+    handleOperationAgentChange,
     handleOperationLoopToggle,
     handleOperationMaxLoopChange,
     handleOperationConditionChange,
@@ -58,6 +61,7 @@ export const useOperationNode = (props: OperationNodeProps) => {
       operationAgentDropdownNodeId: s.operationAgentDropdownNodeId,
       handleOperationLabelChange: s.handleOperationLabelChange,
       handleOperationRuntimeChange: s.handleOperationRuntimeChange,
+      handleOperationAgentChange: s.handleOperationAgentChange,
       handleOperationLoopToggle: s.handleOperationLoopToggle,
       handleOperationMaxLoopChange: s.handleOperationMaxLoopChange,
       handleOperationConditionChange: s.handleOperationConditionChange,
@@ -99,18 +103,39 @@ export const useOperationNode = (props: OperationNodeProps) => {
 
   const outputPortIds = declaredOutputPortIds.length > 0 ? declaredOutputPortIds : ["output"];
 
-  const hasLegacyRuntime = Boolean(data.agentId || data.agentRuntime);
+  const selectedAgent = data.agentId
+    ? (agents.find((agent) => agent.id === data.agentId) ?? null)
+    : null;
+
+  const hasMissingAgent = Boolean(data.agentId && !selectedAgent);
+
+  const hasLegacyRuntime = Boolean(!data.agentId && data.agentRuntime);
 
   const selectedRuntimeId =
-    data.executionOverrides?.runtimeConfigId ?? (hasLegacyRuntime ? "" : (runtimes[0]?.id ?? ""));
+    data.executionOverrides?.runtimeConfigId ??
+    (data.agentId || hasLegacyRuntime ? "" : (runtimes[0]?.id ?? ""));
 
   const selectedRuntime = runtimes.find((runtime) => runtime.id === selectedRuntimeId);
 
+  const selectedExecutorValue = data.agentId
+    ? `agent:${data.agentId}`
+    : hasLegacyRuntime
+      ? "__legacy__"
+      : selectedRuntimeId
+        ? `runtime:${selectedRuntimeId}`
+        : "";
+
   useEffect(() => {
-    if (!hasLegacyRuntime && !data.executionOverrides?.runtimeConfigId && runtimes[0]) {
+    if (
+      !data.agentId &&
+      !hasLegacyRuntime &&
+      !data.executionOverrides?.runtimeConfigId &&
+      runtimes[0]
+    ) {
       handleOperationRuntimeChange(id, runtimes[0].id);
     }
   }, [
+    data.agentId,
     data.executionOverrides?.runtimeConfigId,
     handleOperationRuntimeChange,
     hasLegacyRuntime,
@@ -118,13 +143,17 @@ export const useOperationNode = (props: OperationNodeProps) => {
     runtimes,
   ]);
 
-  const selectedRuntimeLabel = hasLegacyRuntime
-    ? "旧 Agent 配置，请重新选择运行时"
-    : selectedRuntime
-      ? selectedRuntime.name
-      : selectedRuntimeId
-        ? `${selectedRuntimeId}（未找到）`
-        : "请选择本地运行时";
+  const selectedRuntimeLabel = selectedAgent
+    ? selectedAgent.name
+    : hasMissingAgent
+      ? `${data.agentId}（智能体未找到）`
+      : hasLegacyRuntime
+        ? "旧运行时配置，请重新选择"
+        : selectedRuntime
+          ? selectedRuntime.name
+          : selectedRuntimeId
+            ? `${selectedRuntimeId}（未找到）`
+            : "请选择运行时或智能体";
 
   const hasLlmContent = !!nodeLlmContent[id];
 
@@ -158,6 +187,22 @@ export const useOperationNode = (props: OperationNodeProps) => {
   };
 
   const handleAgentValueChange = (value: string | null) => {
+    if (!value) return;
+    if (value.startsWith("agent:")) {
+      const agentId = value.slice("agent:".length);
+      const agent = agents.find((item) => item.id === agentId);
+      const runtimeConfigId = agent?.defaultRuntime
+        ? getLocalAgentRuntimeId(agent.defaultRuntime)
+        : null;
+      handleOperationAgentChange(id, agentId, runtimeConfigId);
+
+      return;
+    }
+    if (value.startsWith("runtime:")) {
+      handleOperationRuntimeChange(id, value.slice("runtime:".length));
+
+      return;
+    }
     handleOperationRuntimeChange(id, value);
   };
 
@@ -174,6 +219,7 @@ export const useOperationNode = (props: OperationNodeProps) => {
     dimmed,
     nodeCardMode,
     runtimes,
+    agents,
     handleOperationMaxLoopChange,
     handleOperationConditionChange,
     leftActivePortCount,
@@ -194,6 +240,9 @@ export const useOperationNode = (props: OperationNodeProps) => {
     inputPortIds,
     outputPortIds,
     hasLegacyRuntime,
+    hasMissingAgent,
+    selectedAgent,
+    selectedExecutorValue,
     selectedRuntimeId,
     selectedRuntime,
     selectedRuntimeLabel,

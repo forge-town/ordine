@@ -4,6 +4,7 @@ import { ResultAsync } from "neverthrow";
 import { useTranslation } from "react-i18next";
 import { z } from "zod/v4";
 import { CanvasPage } from "@repo/views/CanvasPage";
+import { PageLoadingState } from "@repo/views/PageLoadingState";
 import { AppLayout } from "@/components/AppLayout";
 import { dataProvider } from "@/integrations/refine/dataProvider";
 import { useSession } from "@/integrations/better-auth-client";
@@ -58,9 +59,9 @@ const CanvasRouteComponent = () => {
 
   if (isPending) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground">{t("common.loading")}</p>
-      </div>
+      <AppLayout canvasMode>
+        <PageLoadingState className="h-full" variant="canvas" />
+      </AppLayout>
     );
   }
 

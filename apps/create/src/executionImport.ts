@@ -155,7 +155,7 @@ export const executionImportMain = async (args: string[]): Promise<number> => {
     return 1;
   };
   const migrationPath = fileURLToPath(
-    new URL("../migrations-v2/0001_execution.sql", import.meta.url),
+    new URL("../migrations-execution/0001_execution.sql", import.meta.url),
   );
   const migration = await ResultAsync.fromPromise(
     readFile(migrationPath),

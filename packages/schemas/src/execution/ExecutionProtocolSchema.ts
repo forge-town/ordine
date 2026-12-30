@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 
 export const ORDINE_EXECUTION_API_VERSION = 2;
-export const EXECUTION_INLINE_VALUE_MAX_BYTES = 256 * 1024;
+export const EXECUTION_INLINE_VALUE_MAX_BYTES = 4 * 1024 * 1024;
 export const EXECUTION_MAX_PORTS = 64;
 export const EXECUTION_MAX_VALUES_PER_PORT = 256;
 export const EXECUTION_MAX_JSON_DEPTH = 32;

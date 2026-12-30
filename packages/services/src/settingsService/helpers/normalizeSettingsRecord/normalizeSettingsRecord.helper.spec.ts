@@ -35,7 +35,7 @@ describe("createSettingsService", () => {
     const svc = createSettingsService({} as never);
     const result = await svc.get();
 
-    expect(result.defaultAgentRuntime).toBe("mastra");
+    expect(result.defaultAgentRuntime).toBe("codex");
   });
   it("normalizes Hermes out of workspace default runtime", async () => {
     mockDao.get.mockResolvedValueOnce({
@@ -49,6 +49,6 @@ describe("createSettingsService", () => {
     const svc = createSettingsService({} as never);
     const result = await svc.get();
 
-    expect(result.defaultAgentRuntime).toBe("mastra");
+    expect(result.defaultAgentRuntime).toBe("codex");
   });
 });

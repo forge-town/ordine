@@ -37,7 +37,6 @@ describe("capability config discovery", () => {
         path: join("/work/project", ".kimi-code", "mcp.json"),
       }),
     );
-    expect(candidates.some((candidate) => candidate.source === "mastra")).toBe(false);
     expect(candidates.some((candidate) => candidate.source === "pi-agent")).toBe(false);
   });
 

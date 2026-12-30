@@ -280,4 +280,164 @@ describe("normalizeAuthoringCanvas", () => {
       { kind: "text", value: "[Prompt] Requirements\nTarget audience and key selling points" },
     ]);
   });
+
+  it("lowers a node bound to an Agent by hijacking its base runtime and prepending systemPrompt", () => {
+    const pipeline = PipelineSchema.parse({
+      id: "pipe-agent-hijack",
+      name: "Agent Hijack Pipeline",
+      description: "",
+      sharedContext: "",
+      workspaceId: "default",
+      tags: [],
+      timeoutMs: null,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+      nodes: [
+        {
+          id: "op-vanilla",
+          type: "operation",
+          position: { x: 0, y: 0 },
+          data: {
+            nodeType: "operation",
+            label: "Vanilla Draft",
+            operationId: "op-draft",
+            operationName: "Draft",
+            status: "idle",
+            executionOverrides: { runtimeConfigId: "local-codex" },
+          },
+        },
+        {
+          id: "op-hijacked",
+          type: "operation",
+          position: { x: 260, y: 0 },
+          data: {
+            nodeType: "operation",
+            label: "Agent Review",
+            operationId: "op-draft",
+            operationName: "Draft",
+            status: "idle",
+            agentId: "agent-reviewer",
+          },
+        },
+      ],
+      edges: [
+        {
+          id: "e1",
+          source: "op-vanilla",
+          target: "op-hijacked",
+        },
+      ],
+    });
+    const operations = [
+      OperationSchema.parse({
+        id: "op-draft",
+        name: "Draft",
+        workspaceId: "default",
+        config: {
+          executor: {
+            type: "agent",
+            agentMode: "prompt",
+            prompt: "Write a draft.",
+            systemPrompt: "Keep it concise.",
+          },
+          inputs: [],
+          outputs: [],
+        },
+      }),
+    ];
+
+    const normalized = normalizeAuthoringCanvas({
+      pipeline,
+      operations,
+      agents: [
+        {
+          id: "agent-reviewer",
+          name: "Strict Reviewer",
+          defaultRuntime: "claude-code",
+          systemPrompt: "You are a strict principal reviewer.",
+        },
+      ],
+    });
+
+    const vanillaNode = normalized.pipeline.nodes.find((n) => n.id === "op-vanilla");
+    const hijackedNode = normalized.pipeline.nodes.find((n) => n.id === "op-hijacked");
+    expect(vanillaNode?.data.nodeType === "operation" && vanillaNode.data.operationId).toBe(
+      "op-draft",
+    );
+    expect(hijackedNode?.data.nodeType === "operation" && hijackedNode.data.operationId).toBe(
+      "op-draft:agent:agent-reviewer",
+    );
+    expect(
+      hijackedNode?.data.nodeType === "operation" &&
+        hijackedNode.data.executionOverrides?.runtimeConfigId,
+    ).toBe("local-claude-code");
+    expect(
+      hijackedNode?.data.nodeType === "operation" && hijackedNode.data.agentId,
+    ).toBeUndefined();
+
+    const compiled = compileCanvasExecution({
+      pipeline: normalized.pipeline,
+      operations: normalized.operations,
+      operationRevisions: {
+        "op-draft": 1,
+        "op-draft:agent:agent-reviewer": 1,
+      },
+    });
+    expect(compiled.success).toBe(true);
+    if (!compiled.success) return;
+
+    const vanillaOp = compiled.operations.find((op) => op.id === "op-draft");
+    const hijackedOp = compiled.operations.find((op) => op.id === "op-draft:agent:agent-reviewer");
+    expect(vanillaOp?.executor.kind === "agent" && vanillaOp.executor.systemPrompt).toBe(
+      "Keep it concise.",
+    );
+    expect(hijackedOp?.executor.kind === "agent" && hijackedOp.executor.systemPrompt).toBe(
+      "You are a strict principal reviewer.\n\nKeep it concise.",
+    );
+  });
+
+  it("rejects compilation when a node references a missing Agent", () => {
+    const pipeline = PipelineSchema.parse({
+      id: "pipe-missing-agent",
+      name: "Missing Agent Pipeline",
+      description: "",
+      sharedContext: "",
+      workspaceId: "default",
+      tags: [],
+      timeoutMs: null,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+      nodes: [
+        {
+          id: "op-1",
+          type: "operation",
+          position: { x: 0, y: 0 },
+          data: {
+            nodeType: "operation",
+            label: "Missing Agent Step",
+            operationId: "op-draft",
+            operationName: "Draft",
+            status: "idle",
+            agentId: "agent-deleted",
+          },
+        },
+      ],
+      edges: [],
+    });
+    const operations = [
+      OperationSchema.parse({
+        id: "op-draft",
+        name: "Draft",
+        config: {
+          executor: { type: "agent", agentMode: "prompt", prompt: "Write a draft." },
+          inputs: [],
+          outputs: [],
+        },
+      }),
+    ];
+
+    expect(() => normalizeAuthoringCanvas({ pipeline, operations, agents: [] })).toThrow(
+      /智能体.*不存在/,
+    );
+  });
 });

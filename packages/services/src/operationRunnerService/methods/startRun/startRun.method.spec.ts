@@ -16,7 +16,7 @@ const mockJobsDao = {
 const mockSettingsDao = {
   get: vi.fn().mockResolvedValue({
     id: "default",
-    defaultAgentRuntime: "mastra",
+    defaultAgentRuntime: "codex",
     defaultApiKey: null,
     defaultModel: null,
     defaultOutputPath: null,

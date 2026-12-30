@@ -45,7 +45,11 @@ export const AgentsPageContent = () => {
   if (agentsQuery?.isError && !agentsQuery.data) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader icon={<Bot className="h-4 w-4 text-primary" />} title={t("agents.title")} />
+        <PageHeader
+          icon={<Bot className="h-4 w-4 text-primary" />}
+          sub="基于底层运行时定制角色提示词与专属执行配置。"
+          title={t("agents.title")}
+        />
         <div className="flex min-h-0 flex-1 flex-col px-4 py-6 sm:px-7">
           <PageState
             action={
@@ -64,8 +68,22 @@ export const AgentsPageContent = () => {
   if (agentsQuery?.isLoading) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader icon={<Bot className="h-4 w-4 text-primary" />} title={t("agents.title")} />
-        <PageLoadingState variant="grid" />
+        <PageHeader
+          actions={
+            <Button
+              className="flex items-center gap-1.5"
+              size="sm"
+              onClick={handleAddAgentButtonClick}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("agents.create")}
+            </Button>
+          }
+          icon={<Bot className="h-4 w-4 text-primary" />}
+          sub="基于底层运行时定制角色提示词与专属执行配置。"
+          title={t("agents.title")}
+        />
+        <PageLoadingState variant="table" />
       </div>
     );
   }
@@ -83,12 +101,8 @@ export const AgentsPageContent = () => {
             {t("agents.create")}
           </Button>
         }
-        badge={
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-            {filtered.length}
-          </span>
-        }
         icon={<Bot className="h-4 w-4 text-primary" />}
+        sub="基于底层运行时定制角色提示词与专属执行配置。"
         title={t("agents.title")}
       />
 

@@ -1,8 +1,12 @@
+import { useEffect } from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CanvasPage } from "./CanvasPage";
 
-const { useOne } = vi.hoisted(() => ({ useOne: vi.fn() }));
+const { useOne, onCanvasContentMount } = vi.hoisted(() => ({
+  useOne: vi.fn(),
+  onCanvasContentMount: vi.fn(),
+}));
 vi.mock("@refinedev/core", () => ({ useOne }));
 vi.mock("../../components/CanvasLayout", () => ({
   CanvasLayout: ({ children }: { children: React.ReactNode }) => (
@@ -17,7 +21,13 @@ vi.mock("./_store", () => ({
 }));
 vi.mock("./AgentControlBridge", () => ({ CanvasAgentControlBridge: () => null }));
 vi.mock("./CanvasPageContent", () => ({
-  CanvasPageContent: () => <div data-testid="canvas-page-content" />,
+  CanvasPageContent: () => {
+    useEffect(() => {
+      onCanvasContentMount();
+    }, []);
+
+    return <div data-testid="canvas-page-content" />;
+  },
 }));
 vi.mock("./CanvasPublishedPipeline", () => ({
   CanvasPublishedPipeline: ({ id }: { id: string }) => (
@@ -25,7 +35,10 @@ vi.mock("./CanvasPublishedPipeline", () => ({
   ),
 }));
 
-beforeEach(() => useOne.mockReset());
+beforeEach(() => {
+  useOne.mockReset();
+  onCanvasContentMount.mockReset();
+});
 describe("CanvasPage authoring boundary", () => {
   it("keeps a new route in the original CanvasLayout", () => {
     useOne.mockReturnValue({ result: undefined, query: { isPending: true } });
@@ -76,5 +89,14 @@ describe("CanvasPage authoring boundary", () => {
     render(<CanvasPage id="canonical" />);
     expect(screen.getByText("无法读取作者草稿")).toBeInTheDocument();
     expect(screen.queryByTestId("published-fallback")).not.toBeInTheDocument();
+  });
+  it("remounts CanvasPageContent when switching between pipelines so each entry re-centers", () => {
+    useOne.mockReturnValue({ result: { id: "pipe-a" }, query: { isSuccess: true } });
+    const { rerender } = render(<CanvasPage id="pipe-a" />);
+    expect(onCanvasContentMount).toHaveBeenCalledTimes(1);
+
+    useOne.mockReturnValue({ result: { id: "pipe-b" }, query: { isSuccess: true } });
+    rerender(<CanvasPage id="pipe-b" />);
+    expect(onCanvasContentMount).toHaveBeenCalledTimes(2);
   });
 });

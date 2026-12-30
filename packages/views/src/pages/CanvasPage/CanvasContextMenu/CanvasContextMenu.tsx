@@ -2,6 +2,7 @@ import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import {
   ArrowRight,
   FileCode,
+  Flag,
   Folder,
   HardDrive,
   FolderOutput,
@@ -9,6 +10,7 @@ import {
   Group,
   GitBranch,
   MessageSquareText,
+  Play,
   Plus,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +33,8 @@ import { getNodeTypeLabel } from "../utils/nodeTypeMeta";
 import { buildStarterOperation, STARTER_OPERATION_TEMPLATES } from "../utils/starterOperations";
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
+  start: Play,
+  end: Flag,
   operation: Zap,
   compound: Group,
   condition: GitBranch,
@@ -42,7 +46,15 @@ const TYPE_ICONS: Record<string, React.ElementType> = {
   "output-local-path": HardDrive,
 };
 
-const OBJECT_TYPES: BuiltinNodeType[] = ["file", "folder", "github-project", "prompt"];
+const OBJECT_TYPES: BuiltinNodeType[] = [
+  "start",
+  "file",
+  "folder",
+  "github-project",
+  "prompt",
+  "output-local-path",
+  "end",
+];
 
 export const CanvasContextMenu = () => {
   const { t } = useTranslation();

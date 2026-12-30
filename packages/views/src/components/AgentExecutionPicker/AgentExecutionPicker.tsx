@@ -122,19 +122,20 @@ export const AgentExecutionPicker = ({
       >
         {isButtonTrigger ? (
           <>
-            <Bot className="size-3.5 shrink-0" />
+            {currentEntry ? (
+              <RuntimeIcon ariaHidden className="size-3.5 shrink-0" type={currentEntry.runtime} />
+            ) : (
+              <Bot className="size-3.5 shrink-0" />
+            )}
             <span className="max-[480px]:sr-only">{t("agentExecutionPicker.model")}</span>
           </>
         ) : (
           <>
-            <span
-              className={cn(
-                "size-1.5 shrink-0 rounded-full",
-                currentEntry?.availability === "launchable"
-                  ? "bg-success"
-                  : "bg-muted-foreground/45",
-              )}
-            />
+            {currentEntry ? (
+              <RuntimeIcon ariaHidden className="size-3.5 shrink-0" type={currentEntry.runtime} />
+            ) : (
+              <span className="size-1.5 shrink-0 rounded-full bg-muted-foreground/45" />
+            )}
             <span className="truncate font-medium">
               {isLoading
                 ? t("agentExecutionPicker.loading")

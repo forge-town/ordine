@@ -45,34 +45,35 @@ describe("ORDINE execution v2 MCP", () => {
     await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
     const tools = await client.listTools();
     expect(tools.tools.map((tool) => tool.name)).toEqual(ORDINE_MCP_TOOLS.map((tool) => tool.name));
-    expect(tools.tools.every((tool) => tool.name.startsWith("ordine.v2."))).toBe(true);
+    expect(tools.tools.every((tool) => tool.name.startsWith("ordine."))).toBe(true);
     expect(tools.tools.some((tool) => /approve|reject/.test(tool.name))).toBe(false);
     expect((await client.listResources()).resources).toHaveLength(2);
     expect(await client.readResource({ uri: "ordine://workspace/context" })).toMatchObject({
       contents: [{ text: expect.stringContaining('"apiVersion": 2') }],
     });
-    expect(
-      await client.callTool({ name: "ordine.v2.jobs.list", arguments: {} }),
-    ).not.toHaveProperty("isError", true);
-    expect(fakeApi.get).toHaveBeenCalledWith("/api/v2/jobs");
+    expect(await client.callTool({ name: "ordine.jobs.list", arguments: {} })).not.toHaveProperty(
+      "isError",
+      true,
+    );
+    expect(fakeApi.get).toHaveBeenCalledWith("/api/execution/jobs");
     await client.close();
     await server.close();
   });
   it("blocks writes under safe policy before calling the API", async () => {
-    expect(await call("ordine.v2.run_requests.submit", request, safe)).toMatchObject({
+    expect(await call("ordine.run_requests.submit", request, safe)).toMatchObject({
       result: { isError: true },
     });
     expect(fakeApi.post).not.toHaveBeenCalled();
   });
   it("returns awaiting approval immediately with recovery instructions and no poll or approval call", async () => {
-    const result = await call("ordine.v2.run_requests.submit", request);
+    const result = await call("ordine.run_requests.submit", request);
     expect(result).toMatchObject({
       result: {
         structuredContent: { ...pending, nextStep: expect.stringContaining("ORDINE App") },
       },
     });
     expect(fakeApi.post).toHaveBeenCalledOnce();
-    expect(fakeApi.post).toHaveBeenCalledWith("/api/v2/run-requests", {
+    expect(fakeApi.post).toHaveBeenCalledWith("/api/execution/run-requests", {
       ...request,
       inputs: {},
       executionOverrides: {},
@@ -86,7 +87,7 @@ describe("ORDINE execution v2 MCP", () => {
       { ...request, inputPath: "C:/guess.txt" },
       { ...request, apiVersion: 1 },
     ]) {
-      expect(await call("ordine.v2.run_requests.submit", input)).toMatchObject({
+      expect(await call("ordine.run_requests.submit", input)).toMatchObject({
         result: { isError: true },
       });
     }
@@ -97,8 +98,8 @@ describe("ORDINE execution v2 MCP", () => {
       "ordine.run_pipeline",
       "ordine.search",
       "ordine.create_resource",
-      "ordine.v2.run_requests.approve",
-      "ordine.v2.run_requests.reject",
+      "ordine.run_requests.approve",
+      "ordine.run_requests.reject",
     ]) {
       expect(
         await call(name, {}, { mode: "yolo", allowWrite: true, allowIrreversible: true }),
@@ -113,7 +114,7 @@ describe("ORDINE execution v2 MCP", () => {
       code: "API_NETWORK_ERROR",
       message: "timeout",
     });
-    expect(await call("ordine.v2.run_requests.submit", request)).toMatchObject({
+    expect(await call("ordine.run_requests.submit", request)).toMatchObject({
       result: {
         isError: true,
         content: [{ text: expect.stringContaining(`requestId=${requestId}`) }],
@@ -132,36 +133,43 @@ describe("ORDINE execution v2 MCP", () => {
         acceptedAt: "2026-09-08T12:00:00Z",
       },
     });
-    expect(await call("ordine.v2.run_requests.get", { requestId })).toMatchObject({
+    expect(await call("ordine.run_requests.get", { requestId })).toMatchObject({
       result: { structuredContent: { state: "accepted", jobId: "job-1" } },
     });
-    expect(fakeApi.get).toHaveBeenCalledWith(`/api/v2/run-requests/${requestId}`);
+    expect(fakeApi.get).toHaveBeenCalledWith(`/api/execution/run-requests/${requestId}`);
   });
   it("passes event cursors, control and checkpoint paths explicitly", async () => {
     fakeApi.post.mockResolvedValue({ ok: true, data: job });
-    await call("ordine.v2.jobs.events", { jobId: "job-1", afterSequence: 7, limit: 25 });
-    expect(fakeApi.get).toHaveBeenCalledWith("/api/v2/jobs/job-1/events?afterSequence=7&limit=25");
-    await call("ordine.v2.jobs.control", { jobId: "job-1", action: "pause" });
-    expect(fakeApi.post).toHaveBeenCalledWith("/api/v2/jobs/job-1/control", { action: "pause" });
-    await call("ordine.v2.jobs.checkpoint_ack", { jobId: "job-1", nodeId: "node-1" });
-    expect(fakeApi.post).toHaveBeenCalledWith("/api/v2/jobs/job-1/checkpoints/node-1/ack", {});
-    expect(
-      await call("ordine.v2.jobs.control", { jobId: "job-1", action: "approve" }),
-    ).toMatchObject({ result: { isError: true } });
+    await call("ordine.jobs.events", { jobId: "job-1", afterSequence: 7, limit: 25 });
+    expect(fakeApi.get).toHaveBeenCalledWith(
+      "/api/execution/jobs/job-1/events?afterSequence=7&limit=25",
+    );
+    await call("ordine.jobs.control", { jobId: "job-1", action: "pause" });
+    expect(fakeApi.post).toHaveBeenCalledWith("/api/execution/jobs/job-1/control", {
+      action: "pause",
+    });
+    await call("ordine.jobs.checkpoint_ack", { jobId: "job-1", nodeId: "node-1" });
+    expect(fakeApi.post).toHaveBeenCalledWith(
+      "/api/execution/jobs/job-1/checkpoints/node-1/ack",
+      {},
+    );
+    expect(await call("ordine.jobs.control", { jobId: "job-1", action: "approve" })).toMatchObject({
+      result: { isError: true },
+    });
   });
   it("delivers exact binary bytes as base64 and rejects oversized ranges", async () => {
     fakeApi.getBytes.mockResolvedValue({ ok: true, data: Uint8Array.from([0, 255, 128]) });
     expect(
-      await call("ordine.v2.artifacts.content", { id: "artifact-1", offset: 2, length: 3 }),
+      await call("ordine.artifacts.content", { id: "artifact-1", offset: 2, length: 3 }),
     ).toMatchObject({
       result: { structuredContent: { offset: 2, sizeBytes: 3, contentBase64: "AP+A" } },
     });
     expect(fakeApi.getBytes).toHaveBeenCalledWith(
-      "/api/v2/artifacts/artifact-1/content?offset=2&length=3",
+      "/api/execution/artifacts/artifact-1/content?offset=2&length=3",
     );
-    expect(
-      await call("ordine.v2.artifacts.content", { id: "artifact-1", length: 2 }),
-    ).toMatchObject({ result: { isError: true } });
+    expect(await call("ordine.artifacts.content", { id: "artifact-1", length: 2 })).toMatchObject({
+      result: { isError: true },
+    });
   });
   it("rejects artifact paths, invalid base64, oversized imports and invalid cursors", async () => {
     for (const input of [
@@ -170,16 +178,16 @@ describe("ORDINE execution v2 MCP", () => {
       { name: "x", contentBase64: Buffer.alloc(8 * 1024 * 1024 + 1).toString("base64") },
     ]) {
       expect(
-        await call("ordine.v2.input_assets.import", {
+        await call("ordine.input_assets.import", {
           importRequestId: requestId,
           mimeType: "text/plain",
           ...input,
         }),
       ).toMatchObject({ result: { isError: true } });
     }
-    expect(
-      await call("ordine.v2.jobs.events", { jobId: "../jobs", afterSequence: -1 }),
-    ).toMatchObject({ result: { isError: true } });
+    expect(await call("ordine.jobs.events", { jobId: "../jobs", afterSequence: -1 })).toMatchObject(
+      { result: { isError: true } },
+    );
     expect(fakeApi.post).not.toHaveBeenCalled();
     expect(fakeApi.get).not.toHaveBeenCalled();
   });

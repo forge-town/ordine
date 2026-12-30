@@ -12,7 +12,8 @@
   transition: padding-left 200ms ease-out;
 }
 
-[data-slot="sidebar-collapsed-trigger"] {
+[data-slot="sidebar-collapsed-trigger"],
+[data-slot="sidebar-collapsed-header-cap"] {
   display: none;
 }
 
@@ -50,10 +51,19 @@ html[data-titlebar="overlay"]:not([data-fullscreen="true"]) {
   }
 
   @media (min-width: 768px) {
-    [data-slot="sidebar"][data-state="collapsed"]
-      [data-slot="sidebar-titlebar"]
-      [data-slot="sidebar-trigger"] {
+    /* Cut the collapsed icon rail below the 38px top header so traffic lights sit on one unified white header surface. */
+    [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-container"] {
+      top: var(--window-inset);
+      height: calc(100svh - var(--window-inset) - var(--app-status-bar-height, 0px));
+    }
+
+    [data-slot="sidebar"][data-state="collapsed"] [data-slot="sidebar-titlebar"] {
       display: none;
+    }
+
+    [data-slot="sidebar-collapsed-header-cap"] {
+      display: block;
+      height: var(--window-inset);
     }
 
     [data-slot="sidebar-collapsed-trigger"] {
@@ -65,7 +75,7 @@ html[data-titlebar="overlay"]:not([data-fullscreen="true"]) {
     [data-slot="sidebar"][data-state="collapsed"]
       ~ [data-slot="sidebar-inset"]
       [data-slot="page-top-bar"] {
-      padding-left: 68px;
+      padding-left: 76px;
     }
 
     [data-slot="sidebar"][data-state="collapsed"]
@@ -73,6 +83,12 @@ html[data-titlebar="overlay"]:not([data-fullscreen="true"]) {
       [data-embedded-page="true"]
       [data-slot="page-top-bar"] {
       padding-left: 1.75rem;
+    }
+
+    [data-slot="sidebar"][data-state="collapsed"]
+      ~ [data-slot="sidebar-inset"]
+      [data-slot="settings-sidebar"] {
+      padding-top: var(--window-inset);
     }
   }
 }
@@ -85,7 +101,8 @@ html[data-titlebar="overlay"][data-fullscreen="true"] {
     padding-right: 10px;
   }
 
-  [data-slot="sidebar-collapsed-trigger"] {
+  [data-slot="sidebar-collapsed-trigger"],
+  [data-slot="sidebar-collapsed-header-cap"] {
     display: none;
   }
 }

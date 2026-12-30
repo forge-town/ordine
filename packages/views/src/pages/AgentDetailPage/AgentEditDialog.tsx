@@ -1,21 +1,19 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useInvalidate, useList, useUpdate } from "@refinedev/core";
+import { useInvalidate, useUpdate } from "@refinedev/core";
+import { Bot } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { type Agent, AGENT_RUNTIME_ENUM, type AgentRuntimeConfig } from "@repo/schemas";
+import type { Agent } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@repo/ui/form";
-import { Input } from "@repo/ui/input";
-import { cn } from "@repo/ui/lib/utils";
-import { Textarea } from "@repo/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/select";
+import { Form } from "@repo/ui/form";
 import { ResourceName } from "../../constants";
 import {
   agentFormSchema,
   type AgentFormValues,
   toAgentFormMutationValues,
 } from "../AgentsPage/_store";
+import { AgentFormFields } from "../AgentsPage/AgentFormDialog/AgentFormFields";
 
 interface AgentEditDialogProps {
   agent: Agent;
@@ -34,19 +32,10 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
       name: agent.name,
       description: agent.description ?? "",
       defaultRuntime: agent.defaultRuntime ?? "",
-      defaultModel: agent.defaultModel ?? "",
       systemPrompt: agent.systemPrompt ?? "",
       tags: agent.tags.join(", "),
     },
   });
-  const { result: runtimesResult } = useList<AgentRuntimeConfig>({
-    resource: ResourceName.agentRuntimes,
-  });
-  const selectedRuntime = runtimesResult.data.find(
-    (runtime) => runtime.type === form.watch("defaultRuntime"),
-  );
-  const modelOptions =
-    selectedRuntime?.connection.mode === "local" ? (selectedRuntime.connection.models ?? []) : [];
 
   const handleSubmit = async (values: AgentFormValues) => {
     await updateAgent({
@@ -67,152 +56,35 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{t("agents.editTitle")}</DialogTitle>
+      <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl md:max-w-3xl">
+        <DialogHeader className="flex-row items-center gap-3 border-b border-border/70 px-6 py-4">
+          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 ring-1 ring-border/80">
+            <Bot className="size-4.5 text-foreground/85" />
+          </div>
+          <div className="min-w-0 text-left">
+            <DialogTitle className="text-[15px] font-semibold tracking-tight">
+              {t("agents.editTitle")}
+            </DialogTitle>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              调整智能体的角色提示词、标签与默认运行时。
+            </p>
+          </div>
         </DialogHeader>
         <Form {...form}>
           <form
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
             onSubmit={form.handleSubmit(handleSubmit)}
           >
-            <div className="flex-1 space-y-4 overflow-y-auto pr-1">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("agents.form.name")}</FormLabel>
-                    <FormControl>
-                      <Input placeholder={t("agents.form.namePlaceholder")} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("agents.form.description")}</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder={t("agents.form.descriptionPlaceholder")} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="defaultRuntime"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("agents.form.defaultRuntime")}</FormLabel>
-                    <FormControl>
-                      <div className="grid grid-cols-2 gap-2">
-                        {Object.values(AGENT_RUNTIME_ENUM).map((runtime) => {
-                          const handleRuntimeChange = () => field.onChange(runtime);
-
-                          return (
-                            <Button
-                              key={runtime}
-                              className={cn(
-                                "justify-start",
-                                field.value === runtime && "border-primary bg-primary/5",
-                              )}
-                              type="button"
-                              variant="outline"
-                              onClick={handleRuntimeChange}
-                            >
-                              {runtime}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="systemPrompt"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("agents.form.systemPrompt")}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        className="font-mono"
-                        placeholder={t("agents.form.systemPromptPlaceholder")}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="defaultModel"
-                render={({ field }) => {
-                  const handleModelChange: NonNullable<
-                    React.ComponentProps<typeof Select>["onValueChange"]
-                  > = (value) => field.onChange(value === "__default__" ? "" : value);
-
-                  return (
-                    <FormItem>
-                      <FormLabel>{t("agents.form.defaultModel")}</FormLabel>
-                      <Select
-                        value={field.value || "__default__"}
-                        onValueChange={handleModelChange}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue
-                              placeholder={
-                                modelOptions.length > 0
-                                  ? t("agents.form.defaultModelPlaceholder")
-                                  : t("localAgents.modelsNotDetected")
-                              }
-                            />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="__default__">
-                            {t("agents.form.runtimeDefaultModel")}
-                          </SelectItem>
-                          {modelOptions.map((model) => (
-                            <SelectItem key={model.id} value={model.id}>
-                              {model.displayName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  );
-                }}
-              />
-              <FormField
-                control={form.control}
-                name="tags"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("agents.form.tags")}</FormLabel>
-                    <FormControl>
-                      <Input placeholder={t("agents.form.tagsPlaceholder")} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+              <AgentFormFields control={form.control} />
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleCancel}>
+            <DialogFooter className="border-t border-border/70 bg-surface-2/35 px-6 py-3.5">
+              <Button size="sm" type="button" variant="outline" onClick={handleCancel}>
                 {t("agents.form.cancel")}
               </Button>
-              <Button type="submit">{t("agents.form.save")}</Button>
+              <Button size="sm" type="submit">
+                {t("agents.form.save")}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

@@ -8,7 +8,6 @@ import {
   Save,
   Settings2,
   Square,
-  SquareTerminal,
   Workflow,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -16,10 +15,6 @@ import { useState } from "react";
 import { useStore } from "zustand";
 import { cn } from "@repo/ui/lib/utils";
 import { Button } from "@repo/ui/button";
-import {
-  AgentExecutionPicker,
-  useAgentExecutionChoice,
-} from "../../../components/AgentExecutionPicker";
 import { useCanvasPageStore } from "../_store";
 import { CanvasStatusBar } from "../CanvasStatusBar";
 import { useCanvasWorkspacePersistence } from "../useCanvasWorkspacePersistence";
@@ -45,18 +40,8 @@ export const CanvasTopChrome = () => {
   const activeJobId = useStore(store, (state) => state.activeJobId);
   const executionSubmission = useStore(store, (state) => state.executionSubmission);
   const executionJob = useStore(store, (state) => state.executionJob);
-  const executionError = useStore(store, (state) => state.executionError);
-  const toggleConsole = useStore(store, (state) => state.toggleConsole);
   const [isCancelling, setIsCancelling] = useState(false);
   const handleToggleAgentPanel = useStore(store, (state) => state.toggleAgentPanel);
-  const {
-    catalog,
-    choice: executionChoice,
-    explicitOverrides,
-    isLoading: isExecutionChoiceLoading,
-    persistChoice: handlePersistChoice,
-    selectRuntime: handleSelectRuntime,
-  } = useAgentExecutionChoice({ scope: "run", runScopeId: pipelineId });
   const { handleSave: handleSaveCanvas, isPending: isSavePending } =
     useCanvasWorkspacePersistence();
 
@@ -64,11 +49,6 @@ export const CanvasTopChrome = () => {
   const componentsToggleLabel = isComponentsOpen
     ? t("canvas.operationsPanel.collapse")
     : t("canvas.operationsPanel.expand");
-  const consoleLabel = t(
-    executionSubmission.request || executionError || isRunning
-      ? "canvas.runDetails"
-      : "canvas.runConsole.history",
-  );
   const requestPending =
     ["submitting", "uncertain", "awaiting_approval"].includes(executionSubmission.phase) ||
     (executionSubmission.phase === "accepted" && !executionJob);
@@ -103,19 +83,9 @@ export const CanvasTopChrome = () => {
       handleToggleSidebar();
     }
   };
-  const revealConsole = () => {
-    if (agentPanelIsOpen && globalThis.matchMedia?.("(max-width: 960px)").matches) {
-      handleToggleAgentPanel();
-    }
-  };
-  const handleToggleConsole = () => {
-    revealConsole();
-    toggleConsole();
-  };
   const handleRunClick = () => {
-    revealConsole();
     if (!isTestRunning) {
-      void handleRunTest(explicitOverrides ?? executionChoice);
+      void handleRunTest();
 
       return;
     }
@@ -242,31 +212,7 @@ export const CanvasTopChrome = () => {
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 max-[480px]:gap-1">
-        {(pipelineId || executionSubmission.request || executionError) && (
-          <Button
-            aria-label={consoleLabel}
-            className="size-7 rounded-md text-muted-foreground hover:text-foreground"
-            data-testid="canvas-execution-console-toggle"
-            size="icon-sm"
-            title={consoleLabel}
-            variant="ghost"
-            onClick={handleToggleConsole}
-          >
-            <SquareTerminal className="size-3.5" />
-          </Button>
-        )}
         <CanvasStatusBar />
-        <div data-testid="canvas-v2-execution-picker">
-          <AgentExecutionPicker
-            catalog={catalog}
-            choice={executionChoice}
-            disabled={isRunPending}
-            isLoading={isExecutionChoiceLoading}
-            triggerVariant="button"
-            onChange={handlePersistChoice}
-            onRuntimeChange={handleSelectRuntime}
-          />
-        </div>
         <Button
           aria-label={
             isCancelling

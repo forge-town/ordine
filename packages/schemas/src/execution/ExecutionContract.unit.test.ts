@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod/v4";
+import { EXECUTION_INLINE_VALUE_MAX_BYTES } from "./ExecutionProtocolSchema";
 import { RunRequestInputSchema, RunRequestReceiptSchema } from "./RunRequestSchema";
 import { ExecutionJobStateSchema } from "./ExecutionJobStateSchema";
 import { ExecutionPortValuesSchema, ExecutionValueSchema } from "./ExecutionValueSchema";
@@ -139,8 +140,11 @@ describe("execution contract", () => {
   });
 
   it("bounds inline values by UTF-8 bytes rather than only character count", () => {
+    const overByteLimitCharCount = Math.floor(EXECUTION_INLINE_VALUE_MAX_BYTES / 3) + 1;
+    expect(overByteLimitCharCount).toBeLessThan(EXECUTION_INLINE_VALUE_MAX_BYTES);
     expect(
-      ExecutionValueSchema.safeParse({ kind: "text", value: "中".repeat(100_000) }).success,
+      ExecutionValueSchema.safeParse({ kind: "text", value: "中".repeat(overByteLimitCharCount) })
+        .success,
     ).toBe(false);
   });
 

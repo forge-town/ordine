@@ -50,6 +50,18 @@ export const DecisionNode = ({ id, data, selected }: DecisionNodeProps) => {
   ) => updateNodeData(id, { label });
   const handleInteraction = stopCanvasInteraction;
 
+  const summary = (
+    <div className="flex items-center gap-1.5 rounded-lg bg-surface-2/75 px-2 py-1.5">
+      <span className="shrink-0 rounded bg-amber-500/12 px-1.5 py-0.5 text-[9.5px] font-medium leading-none text-amber-700 dark:text-amber-300">
+        {modeLabel}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[10.5px] text-muted-foreground">
+        {data.instruction?.trim() ||
+          t("nodes.decision.description", { defaultValue: "Pause for a human decision" })}
+      </span>
+    </div>
+  );
+
   return (
     <NodeCard
       leftHandle
@@ -57,10 +69,7 @@ export const DecisionNode = ({ id, data, selected }: DecisionNodeProps) => {
       actions={nodeCardActions}
       bodyClassName="space-y-2"
       compact={nodeCardMode === "compact"}
-      description={
-        data.description ??
-        t("nodes.decision.description", { defaultValue: "Pause for a human decision" })
-      }
+      description={data.description}
       detail={modeLabel}
       dimmed={dimmed}
       icon={ListChecks}
@@ -77,7 +86,9 @@ export const DecisionNode = ({ id, data, selected }: DecisionNodeProps) => {
       rightHandleCount={rightPortCount}
       runStatus={runStatus}
       selected={selected}
+      summary={summary}
       theme="amber"
+      variant="operation"
       onLabelChange={handleLabelChange}
     >
       <ChoiceSelect

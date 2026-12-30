@@ -23,9 +23,11 @@ import {
   ExecutionIdentifierSchema,
   ExecutionRequestIdSchema,
   ExecutionJobControlSchema,
+  ExecutionJobRetryStepSchema,
   SaveExecutionRuntimeConfigSchema,
   SaveExecutionWorkspaceSettingsSchema,
 } from "@repo/schemas";
+import { notifyExecutionJobsChanged } from "./executionActivity";
 
 export class ExecutionHttpError extends Error {
   constructor(
@@ -117,10 +119,9 @@ export const createExecutionDataProvider = (
     const sent = await ResultAsync.fromPromise(
       Promise.resolve().then(async () => {
         const headers = new Headers(await options.getHeaders());
-        headers.set("X-Ordine-Api-Version", "2");
         if (body !== undefined) headers.set("Content-Type", "application/json");
 
-        return (options.fetcher ?? fetch)(`${baseUrl}/api/v2${path}`, {
+        return (options.fetcher ?? fetch)(`${baseUrl}/api/execution${path}`, {
           method,
           headers,
           body: body === undefined ? undefined : JSON.stringify(body),
@@ -194,7 +195,7 @@ export const createExecutionDataProvider = (
   };
 
   return {
-    getApiUrl: () => `${baseUrl}/api/v2`,
+    getApiUrl: () => `${baseUrl}/api/execution`,
     getList: async ({ resource, meta }) => {
       if (resource === "operation-revisions") {
         const refs = z
@@ -231,12 +232,14 @@ export const createExecutionDataProvider = (
             z.object({ id: ExecutionIdentifierSchema }).parse(variables).id,
           )) as never,
         };
-      if (resource === "run-requests")
-        return {
-          data: RunRequestReceiptSchema.parse(
-            await request("/run-requests", "POST", RunRequestInputSchema.parse(variables)),
-          ) as never,
-        };
+      if (resource === "run-requests") {
+        const receipt = RunRequestReceiptSchema.parse(
+          await request("/run-requests", "POST", RunRequestInputSchema.parse(variables)),
+        );
+        notifyExecutionJobsChanged(receipt.state === "accepted" ? receipt.jobId : undefined);
+
+        return { data: receipt as never };
+      }
       if (resource === "input-assets")
         return {
           data: ExecutionInputAssetSchema.parse(
@@ -249,39 +252,60 @@ export const createExecutionDataProvider = (
           action: ExecutionJobControlSchema.shape.action,
         })
         .safeParse(variables);
-      if (resource === "job-control" && control.success)
-        return {
-          data: ExecutionJobSchema.parse(
-            await request(`/jobs/${identifier(control.data.jobId)}/control`, "POST", {
-              action: control.data.action,
-            }),
-          ) as never,
-        };
+      if (resource === "job-control" && control.success) {
+        const job = ExecutionJobSchema.parse(
+          await request(`/jobs/${identifier(control.data.jobId)}/control`, "POST", {
+            action: control.data.action,
+          }),
+        );
+        notifyExecutionJobsChanged();
+
+        return { data: job as never };
+      }
+      if (resource === "job-retry-step") {
+        const input = z
+          .object({
+            jobId: ExecutionIdentifierSchema,
+            nodeId: ExecutionJobRetryStepSchema.shape.nodeId,
+          })
+          .parse(variables);
+
+        const job = ExecutionJobSchema.parse(
+          await request(`/jobs/${identifier(input.jobId)}/retry-step`, "POST", {
+            nodeId: input.nodeId,
+          }),
+        );
+        notifyExecutionJobsChanged(job.id);
+
+        return { data: job as never };
+      }
       if (resource === "checkpoint-ack") {
         const input = z
           .object({ jobId: ExecutionIdentifierSchema, nodeId: ExecutionIdentifierSchema })
           .parse(variables);
 
-        return {
-          data: ExecutionJobSchema.parse(
-            await request(
-              `/jobs/${identifier(input.jobId)}/checkpoints/${identifier(input.nodeId)}/ack`,
-              "POST",
-              {},
-            ),
-          ) as never,
-        };
+        const job = ExecutionJobSchema.parse(
+          await request(
+            `/jobs/${identifier(input.jobId)}/checkpoints/${identifier(input.nodeId)}/ack`,
+            "POST",
+            {},
+          ),
+        );
+        notifyExecutionJobsChanged();
+
+        return { data: job as never };
       }
       if (resource === "approval-actions") {
         const input = z
           .object({ approvalId: ExecutionIdentifierSchema, action: z.enum(["approve", "reject"]) })
           .parse(variables);
 
-        return {
-          data: RunRequestReceiptSchema.parse(
-            await request(`/approvals/${identifier(input.approvalId)}/${input.action}`, "POST", {}),
-          ) as never,
-        };
+        const receipt = RunRequestReceiptSchema.parse(
+          await request(`/approvals/${identifier(input.approvalId)}/${input.action}`, "POST", {}),
+        );
+        notifyExecutionJobsChanged(receipt.state === "accepted" ? receipt.jobId : undefined);
+
+        return { data: receipt as never };
       }
       throw new ExecutionHttpError("不支持的执行动作", 400, "ACTION_UNSUPPORTED");
     },

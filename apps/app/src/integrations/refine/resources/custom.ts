@@ -1,8 +1,6 @@
 import { trpcClient } from "@/integrations/trpc/client";
 
 export const CustomEndpoint = {
-  pipelinesRun: "pipelines/run",
-  pipelinesCancel: "pipelines/cancel",
   pipelinesAnalyzeIntent: "pipelines/analyzeIntent",
   pipelinesGenerateStructure: "pipelines/generateStructure",
   pipelinesOptimizeFromDistillation: "pipelines/optimizeFromDistillation",
@@ -12,17 +10,14 @@ export const CustomEndpoint = {
   pipelineAssetsGetUsageCount: "pipelineAssets/getUsageCount",
   pipelineAssetsIncrementRunStats: "pipelineAssets/incrementRunStats",
   pipelineAssetsDistillFromPipeline: "pipelineAssets/distillFromPipeline",
-  routinesRunNow: "routines/runNow",
   routinesOccurrences: "routines/occurrences",
+  usageAnalytics: "usage/analytics",
   usageSummary: "usage/summary",
   usageDailyTokenSeries: "usage/dailyTokenSeries",
   usageByPipeline: "usage/byPipeline",
   usageByAgent: "usage/byAgent",
   jobsAnalysis: "jobs/analysis",
   jobsTraces: "jobs/traces",
-  jobsPause: "jobs/pause",
-  jobsCancel: "jobs/cancel",
-  jobsResume: "jobs/resume",
   jobsAgentRuns: "jobs/agentRuns",
   jobsAgentRunSpans: "jobs/agentRunSpans",
   refinementsStart: "refinements/start",
@@ -32,7 +27,6 @@ export const CustomEndpoint = {
   agentRuntimesRescanCatalog: "agentRuntimes/rescanCatalog",
   agentRuntimesSyncAll: "agentRuntimes/syncAll",
   agentRuntimesScanAndSync: "agentRuntimes/scanAndSync",
-  operationsRun: "operations/run",
   skillsPreviewImport: "skills/previewImport",
   skillsImportCandidates: "skills/importCandidates",
 } as const;
@@ -49,10 +43,6 @@ export const customEndpoints: Record<string, CustomHandler> = {
     trpcClient.pipelines.publishExecution.mutate(
       payload as Input<typeof trpcClient.pipelines.publishExecution.mutate>,
     ),
-  [CustomEndpoint.pipelinesRun]: (payload) =>
-    trpcClient.pipelines.run.mutate(payload as Input<typeof trpcClient.pipelines.run.mutate>),
-  [CustomEndpoint.pipelinesCancel]: (payload) =>
-    trpcClient.pipelines.cancel.mutate(payload as Input<typeof trpcClient.pipelines.cancel.mutate>),
   [CustomEndpoint.pipelinesAnalyzeIntent]: (payload) =>
     trpcClient.pipelines.analyzeIntent.mutate(
       payload as Input<typeof trpcClient.pipelines.analyzeIntent.mutate>,
@@ -86,11 +76,13 @@ export const customEndpoints: Record<string, CustomHandler> = {
     trpcClient.pipelineAssets.distillFromPipeline.mutate(
       payload as Input<typeof trpcClient.pipelineAssets.distillFromPipeline.mutate>,
     ),
-  [CustomEndpoint.routinesRunNow]: (payload) =>
-    trpcClient.routines.runNow.mutate(payload as Input<typeof trpcClient.routines.runNow.mutate>),
   [CustomEndpoint.routinesOccurrences]: (payload) =>
     trpcClient.routines.getOccurrences.query(
       payload as Input<typeof trpcClient.routines.getOccurrences.query>,
+    ),
+  [CustomEndpoint.usageAnalytics]: (payload) =>
+    trpcClient.usage.getAnalytics.query(
+      payload as Input<typeof trpcClient.usage.getAnalytics.query>,
     ),
   [CustomEndpoint.usageSummary]: (payload) =>
     trpcClient.usage.getSummary.query(payload as Input<typeof trpcClient.usage.getSummary.query>),
@@ -125,12 +117,6 @@ export const customEndpoints: Record<string, CustomHandler> = {
 
     return { traces: await trpcClient.jobs.getTraces.query({ jobId }) };
   },
-  [CustomEndpoint.jobsPause]: (payload) =>
-    trpcClient.jobs.pause.mutate(payload as Input<typeof trpcClient.jobs.pause.mutate>),
-  [CustomEndpoint.jobsCancel]: (payload) =>
-    trpcClient.jobs.cancel.mutate(payload as Input<typeof trpcClient.jobs.cancel.mutate>),
-  [CustomEndpoint.jobsResume]: (payload) =>
-    trpcClient.jobs.resume.mutate(payload as Input<typeof trpcClient.jobs.resume.mutate>),
   [CustomEndpoint.jobsAgentRuns]: async (payload) => {
     const { jobId } = payload as { jobId: string };
 
@@ -158,8 +144,6 @@ export const customEndpoints: Record<string, CustomHandler> = {
       payload as Input<typeof trpcClient.agentRuntimes.syncAll.mutate>,
     ),
   [CustomEndpoint.agentRuntimesScanAndSync]: () => trpcClient.agentRuntimes.scanAndSync.mutate(),
-  [CustomEndpoint.operationsRun]: (payload) =>
-    trpcClient.operations.run.mutate(payload as Input<typeof trpcClient.operations.run.mutate>),
   [CustomEndpoint.skillsPreviewImport]: (payload) =>
     trpcClient.skills.previewImport.query(
       payload as Input<typeof trpcClient.skills.previewImport.query>,

@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const accessMock = vi.fn<(path: string, mode?: number) => Promise<void>>();
+const statMock =
+  vi.fn<(path: string) => Promise<{ isDirectory: () => boolean; isFile: () => boolean }>>();
 const probeRuntimeModelsMock = vi.fn();
 
 vi.mock("node:fs/promises", () => ({
   access: (path: string, mode?: number) => accessMock(path, mode),
+  stat: (path: string) => statMock(path),
 }));
 
 vi.mock("@repo/logger", () => ({
@@ -48,10 +51,12 @@ describe("scanRuntimes", () => {
     probeRuntimeModelsMock.mockReset();
     probeRuntimeModelsMock.mockResolvedValue(undefined);
     accessMock.mockReset();
+    statMock.mockReset();
     vi.stubEnv("ORDINE_EXTRA_RUNTIMES", "");
     // Default: filesystem probing finds nothing (keeps tests hermetic —
     // the real machine may actually have these binaries installed).
     accessMock.mockRejectedValue(new Error("ENOENT"));
+    statMock.mockRejectedValue(new Error("ENOENT"));
   });
 
   afterEach(() => {
@@ -164,7 +169,6 @@ describe("scanRuntimes", () => {
 
     expect(types).toContain("claude-code");
     expect(types).toContain("codex");
-    expect(types).toContain("mastra");
     expect(types).toContain("openclaw");
     expect(types).toContain("hermes");
     expect(types).toContain("pi-agent");

@@ -24,7 +24,7 @@ const makeApp = (
 ) => {
   const app = new Hono<ExecutionAuthEnv>();
   app.use(
-    "/api/v2/*",
+    "/api/execution/*",
     createExecutionAuthMiddleware({
       mode: "service",
       credentials: [
@@ -39,13 +39,16 @@ const makeApp = (
       ],
     }),
   );
-  app.get("/api/v2/readiness", createExecutionReadinessHandler({ ...options, ...overrides }));
+  app.get(
+    "/api/execution/readiness",
+    createExecutionReadinessHandler({ ...options, ...overrides }),
+  );
 
   return app;
 };
 const request = (app: ReturnType<typeof makeApp>) =>
-  app.request("/api/v2/readiness", {
-    headers: { Authorization: `Bearer ${token}`, "X-Ordine-Api-Version": "2" },
+  app.request("/api/execution/readiness", {
+    headers: { Authorization: `Bearer ${token}` },
   });
 
 describe("execution readiness", () => {
@@ -185,9 +188,7 @@ describe("execution readiness", () => {
   it("does not probe dependencies for unauthorized requests or invalid configuration", async () => {
     const probeDatabase = vi.fn(options.probeDatabase);
     const app = makeApp({ probeDatabase });
-    expect(
-      (await app.request("/api/v2/readiness", { headers: { "X-Ordine-Api-Version": "2" } })).status,
-    ).toBe(401);
+    expect((await app.request("/api/execution/readiness")).status).toBe(401);
     const invalid = await request(makeApp({ probeDatabase, instanceId: "invalid" }));
     expect(invalid.status).toBe(500);
     expect(ExecutionErrorSchema.parse((await invalid.json()).error).code).toBe(

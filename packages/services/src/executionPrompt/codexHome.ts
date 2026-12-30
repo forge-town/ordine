@@ -237,7 +237,16 @@ export const prepareCodexHome = async (
     }
   }
 
-  const environment: Record<string, string> = { ...profile.environment, CODEX_HOME: home };
+  const hostPath =
+    process.env.PATH ??
+    (process.platform === "darwin"
+      ? "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      : "/usr/local/bin:/usr/bin:/bin");
+  const environment: Record<string, string> = {
+    ...profile.environment,
+    ...(resolvedCaps.allowShellTools ? { PATH: hostPath } : {}),
+    CODEX_HOME: home,
+  };
 
   return {
     environment,

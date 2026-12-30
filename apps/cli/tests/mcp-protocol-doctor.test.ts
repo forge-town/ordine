@@ -7,7 +7,7 @@ const startApiServer = async (catalog: unknown, catalogStatus = 200) => {
   const headers: string[] = [];
   const httpServer = createServer((request, response) => {
     response.setHeader("Content-Type", "application/json");
-    if (request.url === "/api/v2/readiness") {
+    if (request.url === "/api/execution/readiness") {
       headers.push(request.headers.authorization ?? "");
       response.statusCode =
         request.headers.authorization === `Bearer ${"a".repeat(32)}` ? catalogStatus : 401;
@@ -183,7 +183,7 @@ describe("probeMcpProtocol", () => {
     const result = await probeMcpProtocol(
       fixtureSpec({
         ORDINE_API_URL: apiServer.apiUrl,
-        ORDINE_DOCTOR_FIXTURE_CALL_ERROR: "Failed to call ordine.v2.jobs.list: 401 Unauthorized",
+        ORDINE_DOCTOR_FIXTURE_CALL_ERROR: "Failed to call ordine.jobs.list: 401 Unauthorized",
       }),
     );
     await apiServer.close();

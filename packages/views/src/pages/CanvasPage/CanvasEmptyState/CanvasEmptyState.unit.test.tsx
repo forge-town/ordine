@@ -43,7 +43,13 @@ describe("CanvasEmptyState", () => {
   });
 
   it("leaves room for the open component panel on desktop", () => {
-    renderEmptyState();
+    const store = createCanvasPageStore();
+    store.setState({ isSidebarOpen: true, sidebarPanel: "components" });
+    render(
+      <CanvasPageStoreContext.Provider value={store}>
+        <CanvasEmptyState />
+      </CanvasPageStoreContext.Provider>,
+    );
 
     expect(screen.getByTestId("canvas-v2-empty-state")).toHaveClass("min-[1181px]:pl-[246px]");
   });

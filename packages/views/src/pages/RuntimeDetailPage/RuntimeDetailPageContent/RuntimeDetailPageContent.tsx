@@ -25,12 +25,27 @@ import { PageLoadingState } from "../../../components/PageLoadingState";
 import { AgentActivitySurface } from "../../../components/AgentActivity";
 import { RuntimeIcon } from "../../../pages/RuntimesPage/RuntimeIcon";
 import { RuntimeCapabilitiesCard } from "../RuntimeCapabilitiesCard";
+import { RuntimeEnvCard } from "../RuntimeEnvCard";
 import { InfoField } from "./InfoField";
 import { s } from "./runtimeSetupTypes";
 import { useRuntimeDetails } from "./useRuntimeDetails";
 
-export const RuntimeDetailPageContent = () => {
-  const runtimeDetails = useRuntimeDetails();
+export interface RuntimeDetailPageContentProps {
+  runtimeIdOverride?: string;
+  onBack?: () => void;
+  onEdit?: () => void;
+}
+
+export const RuntimeDetailPageContent = ({
+  runtimeIdOverride,
+  onBack: handleBack,
+  onEdit: handleEditOverride,
+}: RuntimeDetailPageContentProps = {}) => {
+  const runtimeDetails = useRuntimeDetails({
+    runtimeIdOverride,
+    onBack: handleBack,
+    onEdit: handleEditOverride,
+  });
   const {
     t,
     platform,
@@ -52,18 +67,21 @@ export const RuntimeDetailPageContent = () => {
     runMcpAction,
     handleEdit,
     handleCapabilitiesChange,
+    handleEnvChange,
     isSavingCapabilities,
     handleDeleteBlur,
     handleDeleteClick,
   } = runtimeDetails;
 
+  const backTo = handleBack ? undefined : "/runtimes";
   if (runtimeQuery.isLoading) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          backTo="/runtimes"
+          backTo={backTo}
           icon={<Server className="h-4 w-4 text-primary" />}
           title={t(`${s}.title`)}
+          onBack={handleBack}
         />
         <PageLoadingState variant="detail" />
       </div>
@@ -75,7 +93,7 @@ export const RuntimeDetailPageContent = () => {
   if (!runtime) {
     return (
       <div className="flex h-full flex-col overflow-hidden">
-        <PageHeader backTo="/runtimes" title={t(`${s}.title`)} />
+        <PageHeader backTo={backTo} title={t(`${s}.title`)} onBack={handleBack} />
         <div className="grid min-h-0 flex-1 place-items-center px-4 text-center">
           <div>
             <Server className="mx-auto size-8 text-muted-foreground/25" />
@@ -100,6 +118,16 @@ export const RuntimeDetailPageContent = () => {
   const handleCapabilitiesUpdate = (next: Parameters<typeof handleCapabilitiesChange>[0]) => {
     void handleCapabilitiesChange(next);
   };
+  const handleEnvUpdate = (next: Record<string, string>) => {
+    void handleEnvChange(next);
+  };
+  const redactedConnection =
+    runtime.connection.mode === "local" && runtime.connection.env
+      ? {
+          ...runtime.connection,
+          env: Object.fromEntries(Object.keys(runtime.connection.env).map((key) => [key, "***"])),
+        }
+      : runtime.connection;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -134,9 +162,10 @@ export const RuntimeDetailPageContent = () => {
             </Button>
           </div>
         }
-        backTo="/runtimes"
+        backTo={backTo}
         icon={<RuntimeIcon className="h-4 w-4" type={runtime.type} />}
         title={runtime.name || t(`${s}.unnamed`)}
+        onBack={handleBack}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
@@ -154,6 +183,13 @@ export const RuntimeDetailPageContent = () => {
 
           {runtime.connection.mode === "local" && (
             <>
+              <Separator />
+              <RuntimeEnvCard
+                disabled={isSavingCapabilities}
+                runtimeType={runtime.type}
+                value={runtime.connection.env}
+                onChange={handleEnvUpdate}
+              />
               <Separator />
               <RuntimeCapabilitiesCard
                 disabled={isSavingCapabilities}
@@ -192,7 +228,7 @@ export const RuntimeDetailPageContent = () => {
               {t(`${s}.metadata`)}
             </h3>
             <pre className="overflow-x-auto rounded-lg bg-surface-2/60 p-4 font-mono text-xs text-muted-foreground ring-1 ring-border">
-              {JSON.stringify(runtime.connection, null, 2)}
+              {JSON.stringify(redactedConnection, null, 2)}
             </pre>
           </div>
         </div>

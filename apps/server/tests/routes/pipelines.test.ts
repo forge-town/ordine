@@ -211,10 +211,9 @@ describe("pipelinesRoutes", () => {
     });
   });
 
-  it.each(["{}", "not-json"])("disables legacy runs before parsing %s", async (body) => {
+  it.each(["{}", "not-json"])("does not expose legacy runs for %s", async (body) => {
     const response = await makeApp().request("/pipelines/p1/run", { method: "POST", body });
-    expect(response.status).toBe(410);
-    expect(await response.json()).toMatchObject({ code: "NOT_SUPPORTED" });
+    expect(response.status).toBe(404);
     expect(mocks.getById).not.toHaveBeenCalled();
     expect(mocks.startRun).not.toHaveBeenCalled();
   });

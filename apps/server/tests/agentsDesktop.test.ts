@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type * as ApiKeysStoreModule from "../src/lib/apiKeysStore";
 import { agentsRoutes } from "../src/routes/agents";
 
 const env = vi.hoisted(() => ({
@@ -7,13 +8,24 @@ const env = vi.hoisted(() => ({
   ORDINE_AGENT_API_TOKEN: "a".repeat(32),
 }));
 const getAll = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+const verifyKey = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 
 vi.mock("../src/integrations/env", () => ({ getEnv: () => env }));
 vi.mock("../src/services", () => ({ agentsService: { getAll } }));
+vi.mock("../src/lib/apiKeysStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof ApiKeysStoreModule>();
+
+  return {
+    ...actual,
+    apiKeysStore: { ...actual.apiKeysStore, verifyKey },
+  };
+});
 
 describe("agent list credentials", () => {
   beforeEach(() => {
     getAll.mockClear();
+    verifyKey.mockReset();
+    verifyKey.mockResolvedValue(null);
     env.DESKTOP_MODE = true;
   });
 
@@ -32,7 +44,8 @@ describe("agent list credentials", () => {
       new Headers({ "X-Desktop-Token": "x".repeat(32) }),
       new Headers({ Authorization: `Bearer ${env.ORDINE_AGENT_API_TOKEN}` }),
     ]) {
-      expect((await agentsRoutes.request("/", { headers })).status).toBe(401);
+      const response = await agentsRoutes.request("/", { headers });
+      expect(response.status).toBe(401);
     }
     expect(getAll).not.toHaveBeenCalled();
   });
@@ -47,6 +60,20 @@ describe("agent list credentials", () => {
       headers: { Authorization: `Bearer ${env.ORDINE_AGENT_API_TOKEN}` },
     });
     expect(agent.status).toBe(200);
+    expect(getAll).toHaveBeenCalledOnce();
+  });
+
+  it("accepts verified Ordine API keys for remote workspace requests", async () => {
+    env.DESKTOP_MODE = false;
+    verifyKey.mockResolvedValueOnce({ id: "key-1", name: "remote" });
+
+    const remote = await agentsRoutes.request("/", {
+      headers: { "X-Ordine-Api-Key": "ord_valid_remote_key" },
+    });
+
+    expect(remote.status).toBe(200);
+    expect(await remote.json()).toEqual([]);
+    expect(verifyKey).toHaveBeenCalledWith("ord_valid_remote_key");
     expect(getAll).toHaveBeenCalledOnce();
   });
 });

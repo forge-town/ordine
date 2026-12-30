@@ -83,7 +83,7 @@ describe("Canvas v2 execution submission", () => {
       "New Flow",
     );
 
-    await unsaved.getState().handleRunTest({ runtimeConfigId: "local-codex" });
+    await unsaved.getState().handleRunTest();
 
     expect(draft.create).toHaveBeenCalledOnce();
     expect(unsaved.getState().pipelineId).toBeTruthy();
@@ -96,21 +96,13 @@ describe("Canvas v2 execution submission", () => {
     expect(execution.create).toHaveBeenCalledOnce();
   });
 
-  it("omits untouched global defaults and preserves a timeout-only zero override", async () => {
-    const untouched = createCanvasPageStore([], [], "draft", "Canvas");
-    await untouched.getState().handleRunTest(null);
-    expect(draft.custom).toHaveBeenNthCalledWith(1, {
+  it("publishes with empty pipeline-level executionOverrides so each node uses its own config", async () => {
+    const store = createCanvasPageStore([], [], "draft", "Canvas");
+    await store.getState().handleRunTest();
+    expect(draft.custom).toHaveBeenCalledWith({
       url: "execution/publish-canvas",
       method: "post",
       payload: { pipelineId: "draft", executionOverrides: {} },
-    });
-    sessionStorage.clear();
-    const explicit = createCanvasPageStore([], [], "draft", "Canvas");
-    await explicit.getState().handleRunTest({ firstOutputTimeoutSeconds: 0 });
-    expect(draft.custom).toHaveBeenNthCalledWith(2, {
-      url: "execution/publish-canvas",
-      method: "post",
-      payload: { pipelineId: "draft", executionOverrides: { firstOutputTimeoutMs: 0 } },
     });
   });
   it("allows a repaired retry after an explicit server validation rejection", async () => {
@@ -125,23 +117,16 @@ describe("Canvas v2 execution submission", () => {
     await store.getState().handleRunTest();
     expect(execution.create).toHaveBeenCalledTimes(2);
   });
-  it("saves the draft, publishes with milliseconds, and submits the exact returned revision/options once", async () => {
+  it("saves the draft, publishes cleanly, and submits the exact returned revision/options once", async () => {
     const store = createCanvasPageStore([], [], "draft", "Canvas");
-    await Promise.all([
-      store.getState().handleRunTest({
-        runtimeConfigId: "runtime",
-        model: "model",
-        firstOutputTimeoutSeconds: 0,
-      }),
-      store.getState().handleRunTest(),
-    ]);
+    await Promise.all([store.getState().handleRunTest(), store.getState().handleRunTest()]);
     expect(draft.update).toHaveBeenCalledOnce();
     expect(draft.custom).toHaveBeenCalledWith({
       url: "execution/publish-canvas",
       method: "post",
       payload: {
         pipelineId: "draft",
-        executionOverrides: { runtimeConfigId: "runtime", model: "model", firstOutputTimeoutMs: 0 },
+        executionOverrides: {},
       },
     });
     expect(execution.create).toHaveBeenCalledOnce();

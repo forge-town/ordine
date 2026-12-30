@@ -25,6 +25,27 @@ vi.mock("@refinedev/core", async (importOriginal) => ({
   ...(await importOriginal<typeof RefineCore>()),
   useCustom: () => ({ result: { data: [] }, query: { isLoading: false } }),
   useList: ({ resource }: { resource: string }) => {
+    if (resource === "agents") {
+      return {
+        result: {
+          data: [
+            {
+              id: "agent-reviewer",
+              name: "资深审稿员",
+              description: "严格审查输出质量",
+              defaultRuntime: "codex",
+              defaultModel: null,
+              systemPrompt: "始终以严格审稿人视角审查代码与文案。",
+              capabilities: [],
+              allowedTools: [],
+              allowedSkillIds: [],
+              tags: [],
+            },
+          ],
+        },
+      };
+    }
+
     if (resource === "agentRuntimes") {
       return {
         result: {
@@ -188,19 +209,21 @@ describe("OperationNode", () => {
     expect(parentClick).not.toHaveBeenCalled();
   });
 
-  it("shows legacy persona selection as requiring explicit runtime reselection", async () => {
+  it("shows missing Agent selection as requiring reselection and allows switching to a runtime", async () => {
     const user = userEvent.setup();
-    const staleData: OperationNodeData = { ...baseData, agentId: "agent-hermes" };
+    const staleData: OperationNodeData = { ...baseData, agentId: "agent-missing" };
     const store = renderOperationNode(staleData);
 
     const trigger = screen.getByRole("combobox", { name: "运行时" });
-    expect(trigger).toHaveTextContent("请重新选择运行时");
-    expect(store.getState().nodes[0]?.data).toMatchObject({ agentId: "agent-hermes" });
+    expect(trigger).toHaveTextContent("agent-missing（智能体未找到）");
+    expect(store.getState().nodes[0]?.data).toMatchObject({ agentId: "agent-missing" });
 
     await user.click(trigger);
 
-    const hermesOption = await screen.findByRole("option", { name: /请重新选择运行时/ });
-    expect(hermesOption).toHaveAttribute("aria-disabled", "true");
+    const missingOption = await screen.findByRole("option", {
+      name: /agent-missing（智能体未找到）/,
+    });
+    expect(missingOption).toHaveAttribute("aria-disabled", "true");
 
     await user.click(await screen.findByRole("option", { name: "Claude" }));
 
@@ -212,14 +235,25 @@ describe("OperationNode", () => {
     });
   });
 
-  it("lists saved runtime configurations rather than Agent personas", async () => {
+  it("lists both Agents and vanilla runtimes and lets the user bind an Agent to the node", async () => {
     const user = userEvent.setup();
-    renderOperationNode();
+    const store = renderOperationNode();
 
     await user.click(screen.getByRole("combobox", { name: "运行时" }));
 
+    expect(await screen.findByRole("option", { name: /资深审稿员/ })).toBeInTheDocument();
     expect(await screen.findByRole("option", { name: "Claude" })).toBeInTheDocument();
     expect(await screen.findByRole("option", { name: "Codex" })).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("option", { name: /资深审稿员/ }));
+
+    await waitFor(() => {
+      expect(store.getState().nodes[0]?.data).toMatchObject({
+        agentId: "agent-reviewer",
+        agentRuntime: undefined,
+        executionOverrides: { runtimeConfigId: "local-codex" },
+      });
+    });
   });
 
   it("updates loop settings without bubbling canvas interactions", async () => {

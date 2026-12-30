@@ -14,6 +14,8 @@ export const OperationNodeDataSchema = z.object({
   agentId: z.string().optional(),
   agentRuntime: AgentRuntimeSchema.optional(),
   executionOverrides: NodeExecutionOverridesSchema.optional(),
+  failurePolicy: z.enum(["required", "best_effort"]).optional(),
+  gateCriteria: z.string().max(4000).optional(),
   checkpoint: z.boolean().optional(),
   loopEnabled: z.boolean().optional(),
   maxLoopCount: z.number().int().min(1).max(20).optional(),

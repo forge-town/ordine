@@ -86,6 +86,17 @@ export const SchedulePageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
+          actions={
+            <Button
+              className="flex items-center gap-1.5"
+              data-testid="schedule-new-routine"
+              size="sm"
+              onClick={handleNewRoutineClick}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t("jobs.newRoutine")}
+            </Button>
+          }
           icon={<CalendarClock className="h-4 w-4 text-primary" />}
           title={t("schedule.title")}
         />

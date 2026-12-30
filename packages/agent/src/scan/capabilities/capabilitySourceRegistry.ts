@@ -6,7 +6,6 @@ export const RUNTIME_CAPABILITY_SUPPORT = {
   codex: { mcp: "supported", skills: "supported" },
   hermes: { mcp: "supported", skills: "supported" },
   "deepseek-harness": { mcp: "unsupported", skills: "unsupported" },
-  mastra: { mcp: "not_applicable", skills: "not_applicable" },
   "mistral-vibe": { mcp: "unsupported", skills: "unsupported" },
   openclaw: { mcp: "supported", skills: "supported" },
   "pi-agent": { mcp: "unsupported", skills: "supported" },
@@ -15,6 +14,7 @@ export const RUNTIME_CAPABILITY_SUPPORT = {
   "deepseek-reasonix": { mcp: "unsupported", skills: "unsupported" },
   kiro: { mcp: "unsupported", skills: "unsupported" },
   trae: { mcp: "unsupported", skills: "unsupported" },
+  zcode: { mcp: "unsupported", skills: "unsupported" },
 } as const satisfies Record<AgentRuntime, CapabilitySupport>;
 
 export const EXTRA_CAPABILITY_SOURCE_SUPPORT = {

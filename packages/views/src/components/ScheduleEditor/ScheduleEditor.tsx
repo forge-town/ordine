@@ -1,4 +1,5 @@
 import { ChoiceSelect } from "@repo/ui/select";
+import { Switch } from "@repo/ui/switch";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useCreate, useDelete, useUpdate } from "@refinedev/core";
 import { CalendarClock, Info, Trash2, X } from "lucide-react";
@@ -14,7 +15,6 @@ import {
   DialogTitle,
 } from "@repo/ui/dialog";
 import { Input } from "@repo/ui/input";
-import { cn } from "@repo/ui/lib/utils";
 import { ResourceName } from "../../constants";
 
 export type ScheduleEditorProps = {
@@ -196,26 +196,12 @@ export const ScheduleEditor = ({
               <DialogTitle className="truncate">{t("jobs.scheduleEditor.title")}</DialogTitle>
               <DialogDescription className="truncate text-xs">{pipelineName}</DialogDescription>
             </div>
-            <Button
-              unstyled
-              aria-checked={enabled}
+            <Switch
               aria-label={t("jobs.scheduleEditor.enabledToggle")}
-              className={cn(
-                "flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                enabled ? "bg-foreground" : "bg-surface-3",
-              )}
+              checked={enabled}
               data-testid="schedule-enabled-toggle"
-              role="switch"
-              type="button"
-              onClick={handleEnabledToggle}
-            >
-              <span
-                className={cn(
-                  "size-4 rounded-full bg-surface transition-transform",
-                  enabled && "translate-x-4",
-                )}
-              />
-            </Button>
+              onCheckedChange={handleEnabledToggle}
+            />
             <Button
               aria-label={t("jobs.scheduleEditor.close")}
               size="icon-sm"

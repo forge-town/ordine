@@ -6,9 +6,14 @@ import { unwrapResult } from "./result";
 const rangeSchema = z.object({
   from: z.coerce.date(),
   to: z.coerce.date(),
+  workspaceId: z.string().min(1).optional(),
 });
 
 export const usageRouter = router({
+  getAnalytics: publicProcedure
+    .input(rangeSchema)
+    .query(async ({ input }) => unwrapResult(await usageService.getAnalytics(input))),
+
   getSummary: publicProcedure
     .input(rangeSchema)
     .query(async ({ input }) => unwrapResult(await usageService.getSummary(input))),

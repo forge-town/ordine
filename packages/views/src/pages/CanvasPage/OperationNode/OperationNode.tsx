@@ -1,7 +1,7 @@
 import { Input } from "@repo/ui/input";
 import { Textarea } from "@repo/ui/textarea";
 import { Button } from "@repo/ui/button";
-import { Zap, Brain, Repeat } from "lucide-react";
+import { Zap, Bot, Brain, Repeat, ShieldCheck } from "lucide-react";
 import { cn } from "@repo/ui/lib/utils";
 import {
   Select,
@@ -9,10 +9,12 @@ import {
   SelectGroup,
   SelectItem,
   SelectLabel,
+  SelectSeparator,
   SelectTrigger,
 } from "@repo/ui/select";
 import type { OperationNodeData } from "@repo/schemas";
 import { AgentActivitySurface } from "../../../components/AgentActivity";
+import { getRuntimeDisplayMeta } from "../../AgentsPage/AgentFormDialog/runtimeDisplayMeta";
 import { RuntimeIcon } from "../../RuntimesPage/RuntimeIcon";
 import { NodeCard } from "../NodeCard";
 import { semanticConnectedMask } from "../NodeCard/semanticPorts";
@@ -34,6 +36,7 @@ export const OperationNode = (props: OperationNodeProps) => {
     dimmed,
     nodeCardMode,
     runtimes,
+    agents,
     handleOperationMaxLoopChange,
     handleOperationConditionChange,
     leftActivePortCount,
@@ -54,6 +57,9 @@ export const OperationNode = (props: OperationNodeProps) => {
     inputPortIds,
     outputPortIds,
     hasLegacyRuntime,
+    hasMissingAgent,
+    selectedAgent,
+    selectedExecutorValue,
     selectedRuntimeId,
     selectedRuntime,
     selectedRuntimeLabel,
@@ -69,6 +75,59 @@ export const OperationNode = (props: OperationNodeProps) => {
     handleLoopButtonClick,
   } = operationNode;
 
+  const showHeaderStatus = effectiveStatus !== "idle" && effectiveStatus !== "queued";
+
+  const summary = (
+    <div className="flex items-center justify-between gap-1.5 rounded-lg bg-surface-2/75 px-2 py-1.5">
+      <span className="flex min-w-0 items-center gap-1.5">
+        {selectedAgent ? (
+          <Bot className="size-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
+        ) : selectedRuntime ? (
+          <RuntimeIcon ariaHidden className="size-3.5 shrink-0" type={selectedRuntime.runtime} />
+        ) : (
+          <Brain className="size-3.5 shrink-0 text-muted-foreground" />
+        )}
+        <span className="truncate text-[11px] font-medium text-foreground/85">
+          {selectedAgent
+            ? selectedAgent.name
+            : selectedRuntime
+              ? selectedRuntime.name
+              : selectedRuntimeLabel}
+        </span>
+        {selectedAgent?.defaultRuntime ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-background/85 px-1 py-0.5 text-[9.5px] text-muted-foreground ring-1 ring-border/70">
+            <RuntimeIcon
+              ariaHidden
+              className="size-2.5 shrink-0"
+              type={selectedAgent.defaultRuntime}
+            />
+            <span>{getRuntimeDisplayMeta(selectedAgent.defaultRuntime).label}</span>
+          </span>
+        ) : null}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        {data.loopEnabled ? (
+          <span className="inline-flex items-center gap-0.5 rounded bg-background/90 px-1.5 py-0.5 text-[9.5px] font-medium tabular-nums text-muted-foreground ring-1 ring-border/70">
+            <Repeat className="size-2.5" />×{data.maxLoopCount ?? 3}
+          </span>
+        ) : null}
+        {data.failurePolicy === "best_effort" ? (
+          <span className="rounded bg-background/90 px-1.5 py-0.5 text-[9.5px] font-medium text-muted-foreground ring-1 ring-border/70">
+            跳过失败
+          </span>
+        ) : data.gateCriteria?.trim() ? (
+          <span
+            className="inline-flex items-center gap-0.5 rounded bg-violet-500/10 px-1.5 py-0.5 text-[9.5px] font-medium text-violet-700 dark:text-violet-300"
+            title={data.gateCriteria}
+          >
+            <ShieldCheck className="size-2.5" />
+            门禁
+          </span>
+        ) : null}
+      </span>
+    </div>
+  );
+
   return (
     <div
       className={cn("group relative w-fit overflow-visible", canInspect && "cursor-pointer")}
@@ -80,27 +139,27 @@ export const OperationNode = (props: OperationNodeProps) => {
         actions={nodeCardActions}
         bodyClassName="space-y-2"
         compact={nodeCardMode === "compact"}
-        description={operation?.description || t("nodes.operation.customDescription")}
+        description={operation?.description}
         detail={selectedRuntimeLabel}
         dimmed={dimmed}
         headerRight={
-          <div
-            className={cn(
-              "flex min-w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5",
-              effectiveStatus === "done" && "border-emerald-500/20 bg-emerald-500/10",
-              effectiveStatus === "failed" && "border-red-500/20 bg-red-500/10",
-              effectiveStatus === "running" && "border-blue-500/20 bg-blue-500/10",
-              effectiveStatus === "retrying" && "border-blue-500/20 bg-blue-500/10",
-              effectiveStatus === "waitingForUser" && "border-amber-500/20 bg-amber-500/10",
-              effectiveStatus === "skipped" && "border-border bg-surface-2",
-              effectiveStatus === "cancelled" && "border-amber-500/20 bg-amber-500/10",
-              (effectiveStatus === "idle" || effectiveStatus === "queued") &&
-                "border-border bg-surface-2",
-            )}
-          >
-            <StatusIcon className={cn("h-3 w-3 shrink-0", color)} />
-            <span className={cn("text-[10px] font-medium", color)}>{statusLabel}</span>
-          </div>
+          showHeaderStatus ? (
+            <div
+              className={cn(
+                "flex min-w-fit shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 ring-1",
+                effectiveStatus === "done" && "bg-emerald-500/10 ring-emerald-500/20",
+                effectiveStatus === "failed" && "bg-red-500/10 ring-red-500/20",
+                (effectiveStatus === "running" || effectiveStatus === "retrying") &&
+                  "bg-blue-500/10 ring-blue-500/20",
+                (effectiveStatus === "waitingForUser" || effectiveStatus === "cancelled") &&
+                  "bg-amber-500/10 ring-amber-500/20",
+                effectiveStatus === "skipped" && "bg-surface-2 ring-border",
+              )}
+            >
+              <StatusIcon className={cn("h-3 w-3 shrink-0", color)} />
+              <span className={cn("text-[10px] font-medium", color)}>{statusLabel}</span>
+            </div>
+          ) : undefined
         }
         icon={Zap}
         label={data.label || data.operationName}
@@ -118,7 +177,9 @@ export const OperationNode = (props: OperationNodeProps) => {
         rightPortIds={outputPortIds}
         runStatus={nodeRunStatus}
         selected={selected}
+        summary={summary}
         theme="violet"
+        variant="operation"
         onLabelChange={handleLabelChange}
       >
         {data.config && Object.keys(data.config).length > 0 && (
@@ -160,7 +221,7 @@ export const OperationNode = (props: OperationNodeProps) => {
           </p>
           <Select
             open={agentOpen}
-            value={hasLegacyRuntime ? "__legacy__" : selectedRuntimeId}
+            value={selectedExecutorValue}
             onOpenChange={handleAgentDropdownChange}
             onValueChange={handleAgentValueChange}
           >
@@ -169,7 +230,9 @@ export const OperationNode = (props: OperationNodeProps) => {
               className="nodrag nopan h-8 w-full min-w-0 px-2.5 text-xs"
             >
               <span className="flex min-w-0 items-center gap-1.5">
-                {selectedRuntime ? (
+                {selectedAgent ? (
+                  <Bot className="size-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
+                ) : selectedRuntime ? (
                   <RuntimeIcon
                     ariaHidden
                     className="size-3.5 shrink-0"
@@ -182,24 +245,55 @@ export const OperationNode = (props: OperationNodeProps) => {
             <SelectContent
               align="start"
               alignItemWithTrigger={false}
-              className="nodrag nopan min-w-44"
+              className="nodrag nopan min-w-52"
               sideOffset={6}
             >
+              {agents.length > 0 || hasMissingAgent ? (
+                <>
+                  <SelectGroup>
+                    <SelectLabel>智能体</SelectLabel>
+                    {hasMissingAgent && data.agentId ? (
+                      <SelectItem disabled value={`agent:${data.agentId}`}>
+                        {data.agentId}（智能体未找到）
+                      </SelectItem>
+                    ) : null}
+                    {agents.map((agent) => (
+                      <SelectItem key={agent.id} value={`agent:${agent.id}`}>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <Bot className="size-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
+                          <span className="truncate">{agent.name}</span>
+                          {agent.defaultRuntime ? (
+                            <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
+                              <RuntimeIcon
+                                ariaHidden
+                                className="size-3 shrink-0"
+                                type={agent.defaultRuntime}
+                              />
+                              <span>{getRuntimeDisplayMeta(agent.defaultRuntime).label}</span>
+                            </span>
+                          ) : null}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                  <SelectSeparator />
+                </>
+              ) : null}
               <SelectGroup>
-                <SelectLabel>{t("executionUi.runtime")}</SelectLabel>
+                <SelectLabel>原版运行时</SelectLabel>
                 {hasLegacyRuntime && (
                   <SelectItem disabled value="__legacy__">
                     {t("executionUi.selectARuntimeToReplaceTheLegacy")}
                   </SelectItem>
                 )}
-                {!hasLegacyRuntime && selectedRuntimeId && !selectedRuntime && (
-                  <SelectItem disabled value={selectedRuntimeId}>
+                {!data.agentId && !hasLegacyRuntime && selectedRuntimeId && !selectedRuntime && (
+                  <SelectItem disabled value={`runtime:${selectedRuntimeId}`}>
                     {selectedRuntimeId}
                     {t("executionUi.notFound")}
                   </SelectItem>
                 )}
                 {runtimes.map((runtime) => (
-                  <SelectItem key={runtime.id} value={runtime.id}>
+                  <SelectItem key={runtime.id} value={`runtime:${runtime.id}`}>
                     <span className="flex items-center gap-1.5">
                       <RuntimeIcon
                         ariaHidden

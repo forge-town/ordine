@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { ResultAsync } from "neverthrow";
 import { z } from "zod/v4";
 import {
+  AgentRuntimeSchema,
   ExecutionOverridesSchema,
   ExecutionPortValuesSchema,
   ExecutionIdentifierSchema,
@@ -29,6 +30,7 @@ import type { PublishExecutionConfiguration } from "./createExecutionConfigurati
 import {
   CanvasCompilationError,
   normalizeAuthoringCanvas,
+  type AuthoringAgentSummary,
   type AuthoringSkillSummary,
   type LoadedSkillDocument,
 } from "./normalizeAuthoringCanvas";
@@ -136,6 +138,7 @@ export const createCanvasExecutionPublisher = (options: {
   readPipeline: (id: string) => Promise<unknown>;
   readOperations: () => Promise<unknown>;
   readSkills?: () => Promise<unknown>;
+  readAgents?: () => Promise<unknown>;
   normalizeAuthoringCanvas?: boolean;
   publishConfiguration?: PublishExecutionConfiguration;
 }) => {
@@ -146,13 +149,15 @@ export const createCanvasExecutionPublisher = (options: {
     executionOverrides?: ExecutionOverrides;
   }) => {
     const input = PublishInputSchema.parse(rawInput);
-    const [rawPipeline, rawOperations, rawSkills, currentResult, headsResult] = await Promise.all([
-      options.readPipeline(input.pipelineId),
-      options.readOperations(),
-      options.readSkills ? options.readSkills() : Promise.resolve([]),
-      options.gateway.getPipeline(input.pipelineId),
-      options.gateway.listOperations(),
-    ]);
+    const [rawPipeline, rawOperations, rawSkills, rawAgents, currentResult, headsResult] =
+      await Promise.all([
+        options.readPipeline(input.pipelineId),
+        options.readOperations(),
+        options.readSkills ? options.readSkills() : Promise.resolve([]),
+        options.readAgents ? options.readAgents() : Promise.resolve([]),
+        options.gateway.getPipeline(input.pipelineId),
+        options.gateway.listOperations(),
+      ]);
     const pipeline = { ...PipelineSchema.parse(rawPipeline), ...(rawPipeline as PipelineData) };
     if (pipeline.id !== input.pipelineId) throw new Error("作者流程 ID 与发布目标不匹配。");
     if (!Array.isArray(rawOperations)) throw new Error("Operation 列表无法读取。");
@@ -202,6 +207,23 @@ export const createCanvasExecutionPublisher = (options: {
           ];
         })
       : [];
+    const agents: AuthoringAgentSummary[] = Array.isArray(rawAgents)
+      ? rawAgents.flatMap((entry) => {
+          if (!entry || typeof entry !== "object") return [];
+          const record = entry as Record<string, unknown>;
+          if (typeof record.id !== "string" || typeof record.name !== "string") return [];
+          const parsedRuntime = AgentRuntimeSchema.safeParse(record.defaultRuntime);
+
+          return [
+            {
+              id: record.id,
+              name: record.name,
+              defaultRuntime: parsedRuntime.success ? parsedRuntime.data : null,
+              systemPrompt: typeof record.systemPrompt === "string" ? record.systemPrompt : null,
+            },
+          ];
+        })
+      : [];
     const skillDocuments = options.normalizeAuthoringCanvas
       ? await loadSkillDocuments(rawNormalizedOperations, skills)
       : undefined;
@@ -211,6 +233,7 @@ export const createCanvasExecutionPublisher = (options: {
           operations: rawNormalizedOperations,
           skills,
           skillDocuments,
+          agents,
         })
       : { pipeline: { ...pipeline, timeoutMs: null }, operations: rawNormalizedOperations };
     const executionOverrides = ExecutionOverridesSchema.parse({

@@ -10,8 +10,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { event } from "./fixtures/execution";
 import { envSchema } from "../src/integrations/env/envSchema";
 
-const requests: Array<{ method: string; url: string; desktopToken?: string; version?: string }> =
-  [];
+const requests: Array<{ method: string; url: string; desktopToken?: string }> = [];
 
 const sendJson = (response: ServerResponse, status: number, body: unknown): void => {
   response.writeHead(status, { "content-type": "application/json" });
@@ -23,18 +22,17 @@ const handleRequest = (request: IncomingMessage, response: ServerResponse): void
     method: request.method ?? "GET",
     url: request.url ?? "/",
     desktopToken: request.headers["x-desktop-token"] as string | undefined,
-    version: request.headers["x-ordine-api-version"] as string | undefined,
   });
 
-  if (request.method === "GET" && request.url === "/api/v2/jobs") {
+  if (request.method === "GET" && request.url === "/api/execution/jobs") {
     sendJson(response, 200, []);
     return;
   }
-  if (request.method === "GET" && request.url === "/api/v2/pipelines") {
+  if (request.method === "GET" && request.url === "/api/execution/pipelines") {
     sendJson(response, 200, []);
     return;
   }
-  if (request.method === "POST" && request.url === "/api/v2/run-requests") {
+  if (request.method === "POST" && request.url === "/api/execution/run-requests") {
     let body = "";
     request.on("data", (chunk) => {
       body += String(chunk);
@@ -52,7 +50,7 @@ const handleRequest = (request: IncomingMessage, response: ServerResponse): void
     });
     return;
   }
-  if (request.method === "GET" && request.url?.startsWith("/api/v2/run-requests/")) {
+  if (request.method === "GET" && request.url?.startsWith("/api/execution/run-requests/")) {
     sendJson(response, 200, {
       apiVersion: 2,
       requestId: request.url.split("/").at(-1),
@@ -65,12 +63,12 @@ const handleRequest = (request: IncomingMessage, response: ServerResponse): void
   }
   if (
     request.method === "GET" &&
-    request.url === "/api/v2/jobs/job-1/events?afterSequence=7&limit=25"
+    request.url === "/api/execution/jobs/job-1/events?afterSequence=7&limit=25"
   ) {
     sendJson(response, 200, [event]);
     return;
   }
-  if (request.method === "GET" && request.url === "/api/v2/jobs/job-1/result") {
+  if (request.method === "GET" && request.url === "/api/execution/jobs/job-1/result") {
     sendJson(response, 503, {
       error: {
         code: "RESULT_UNAVAILABLE",
@@ -84,7 +82,7 @@ const handleRequest = (request: IncomingMessage, response: ServerResponse): void
   }
   if (
     request.method === "GET" &&
-    request.url === "/api/v2/artifacts/artifact-1/content?offset=0&length=3"
+    request.url === "/api/execution/artifacts/artifact-1/content?offset=0&length=3"
   ) {
     response.writeHead(200, { "content-type": "application/octet-stream" });
     response.end(Buffer.from([0, 255, 128]));
@@ -171,11 +169,11 @@ describe("Codex-facing CLI", () => {
     const client = new Client({ name: "v2-integration", version: "1" });
     await client.connect(transport);
     const tools = await client.listTools();
-    expect(tools.tools.every((tool) => tool.name.startsWith("ordine.v2."))).toBe(true);
+    expect(tools.tools.every((tool) => tool.name.startsWith("ordine."))).toBe(true);
     const before = requests.length;
     const requestId = "11111111-1111-4111-8111-111111111111";
     const submitted = await client.callTool({
-      name: "ordine.v2.run_requests.submit",
+      name: "ordine.run_requests.submit",
       arguments: { apiVersion: 2, requestId, pipelineId: "pipe-1", expectedRevision: 1 },
     });
     expect(submitted).toMatchObject({
@@ -187,24 +185,24 @@ describe("Codex-facing CLI", () => {
     });
     expect(requests.slice(before)).toHaveLength(1);
     expect(
-      await client.callTool({ name: "ordine.v2.run_requests.get", arguments: { requestId } }),
+      await client.callTool({ name: "ordine.run_requests.get", arguments: { requestId } }),
     ).toMatchObject({ structuredContent: { state: "accepted", jobId: "job-1" } });
-    expect(
-      await client.callTool({ name: "ordine.v2.jobs.list", arguments: {} }),
-    ).not.toHaveProperty("isError", true);
+    expect(await client.callTool({ name: "ordine.jobs.list", arguments: {} })).not.toHaveProperty(
+      "isError",
+      true,
+    );
     await client.close();
   });
 
-  it("lists v2 pipelines through real HTTP with auth and protocol header", async () => {
+  it("lists execution pipelines through real HTTP with auth header", async () => {
     const result = await runCli(["execution", "pipelines", "list"]);
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toBe("");
     expect(JSON.parse(result.stdout)).toEqual([]);
     expect(requests.at(-1)).toEqual({
       method: "GET",
-      url: "/api/v2/pipelines",
+      url: "/api/execution/pipelines",
       desktopToken: "test-desktop-token-that-is-long-enough",
-      version: "2",
     });
   });
   it("submits an explicit requestId once, returns immediately for App approval, and recovers", async () => {

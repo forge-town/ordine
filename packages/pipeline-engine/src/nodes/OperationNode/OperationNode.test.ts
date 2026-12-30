@@ -583,14 +583,14 @@ describe("executeOperationNode — agent override", () => {
       model: "gpt-operation",
     });
     const ops = new Map([["op-id", op]]);
-    const node = makeNode({ operationId: "op-id", agentRuntime: "mastra" });
+    const node = makeNode({ operationId: "op-id", agentRuntime: "codex" });
     const ctx = makeCtx(deps, ops);
 
     const result = await executeOperationNode(node, makeInput(), ctx);
 
     expect(result.outcome).toBe("completed");
     const call = (deps.runPrompt as ReturnType<typeof vi.fn>).mock.calls[0]![0];
-    expect(call.agent).toBe("mastra");
+    expect(call.agent).toBe("codex");
     expect(call).not.toHaveProperty("model");
   });
 
@@ -653,7 +653,7 @@ describe("executeOperationNode — agent override", () => {
       prompt: "Analyze",
     });
     const ops = new Map([["op-id", op]]);
-    const node = makeNode({ operationId: "op-id", agentId: "agent-1", agentRuntime: "mastra" });
+    const node = makeNode({ operationId: "op-id", agentId: "agent-1", agentRuntime: "codex" });
     const lookupAgent = vi.fn().mockResolvedValue({
       id: "agent-1",
       name: "Codex Agent",
@@ -678,7 +678,7 @@ describe("executeOperationNode — agent override", () => {
     const node = makeNode({
       operationId: "op-id",
       agentId: "missing-agent",
-      agentRuntime: "mastra",
+      agentRuntime: "codex",
     });
     const lookupAgent = vi.fn().mockResolvedValue(null);
     const ctx = makeCtx(deps, ops, { lookupAgent });
@@ -686,7 +686,7 @@ describe("executeOperationNode — agent override", () => {
     const result = await executeOperationNode(node, makeInput(), ctx);
 
     expect(result.outcome).toBe("completed");
-    expect(deps.runPrompt).toHaveBeenCalledWith(expect.objectContaining({ agent: "mastra" }));
+    expect(deps.runPrompt).toHaveBeenCalledWith(expect.objectContaining({ agent: "codex" }));
   });
 });
 

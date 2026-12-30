@@ -94,7 +94,7 @@ const verified = await ResultAsync.fromPromise(
     const scratch = await mkdtemp(join(tmpdir(), "ordine-r11-bootstrap-"));
     evidence.migrationScratch = scratch;
     const migration = await readFile(
-      new URL("../../../../apps/create/migrations-v2/0001_execution.sql", import.meta.url),
+      new URL("../../../../apps/create/migrations-execution/0001_execution.sql", import.meta.url),
       "utf8",
     );
     const changedPath = join(scratch, "changed.sql");

@@ -2,6 +2,14 @@ import type { BuiltinNodeType } from "@repo/schemas";
 import type { TFunction } from "i18next";
 
 const nodeTypeI18nKeys = {
+  start: {
+    label: "canvas.nodeTypes.start.label",
+    shortLabel: "canvas.nodeTypes.start.shortLabel",
+  },
+  end: {
+    label: "canvas.nodeTypes.end.label",
+    shortLabel: "canvas.nodeTypes.end.shortLabel",
+  },
   operation: {
     label: "canvas.nodeTypes.operation.label",
     shortLabel: "canvas.nodeTypes.operation.shortLabel",
@@ -41,6 +49,28 @@ const nodeTypeI18nKeys = {
 } as const satisfies Record<BuiltinNodeType, { label: string; shortLabel: string }>;
 
 export const nodeTypeMeta = {
+  start: {
+    label: "开始 / 触发器",
+    shortLabel: "Start",
+    border: "border-emerald-200",
+    selectedBorder: "border-emerald-500",
+    header: "bg-emerald-50",
+    headerText: "text-emerald-700",
+    iconBg: "bg-emerald-500",
+    handle: "!border-emerald-400",
+    plusBg: "bg-emerald-100 text-emerald-700 hover:bg-emerald-200",
+  },
+  end: {
+    label: "结束 / 交付",
+    shortLabel: "End",
+    border: "border-indigo-200",
+    selectedBorder: "border-indigo-500",
+    header: "bg-indigo-50",
+    headerText: "text-indigo-700",
+    iconBg: "bg-indigo-500",
+    handle: "!border-indigo-400",
+    plusBg: "bg-indigo-100 text-indigo-700 hover:bg-indigo-200",
+  },
   operation: {
     label: "Operation",
     shortLabel: "OP",

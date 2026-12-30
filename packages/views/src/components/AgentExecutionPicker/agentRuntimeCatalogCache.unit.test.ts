@@ -65,6 +65,14 @@ describe("agent runtime catalog browser cache", () => {
     storage.setItem("ordine.agent-runtime-catalog.v1", "not-json");
     expect(readAgentRuntimeCatalogCache(storage, 2000)).toEqual([]);
   });
+
+  it("isolates cached catalogs between local and remote workspace scopes", () => {
+    const storage = createStorage();
+    writeAgentRuntimeCatalogCache([catalogEntry], storage, 1000, "local");
+
+    expect(readAgentRuntimeCatalogCache(storage, 2000, "local")).toEqual([catalogEntry]);
+    expect(readAgentRuntimeCatalogCache(storage, 2000, "remote:hellomac-mini")).toEqual([]);
+  });
 });
 
 it("tolerates browser privacy settings that block the storage getter", () => {

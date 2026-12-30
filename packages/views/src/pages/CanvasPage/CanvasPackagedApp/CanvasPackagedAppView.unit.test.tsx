@@ -14,12 +14,6 @@ vi.mock("../useCanvasWorkspacePersistence", () => ({
   }),
 }));
 
-vi.mock("../../../components/AgentExecutionPicker", () => ({
-  useAgentExecutionChoice: () => ({
-    explicitOverrides: null,
-  }),
-}));
-
 const nodes: PipelineNode[] = [
   {
     id: "input-1",

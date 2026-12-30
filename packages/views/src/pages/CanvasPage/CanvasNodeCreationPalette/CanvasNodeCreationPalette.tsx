@@ -5,10 +5,12 @@ import { useList } from "@refinedev/core";
 import type { Operation, BuiltinNodeType } from "@repo/schemas";
 import {
   FileCode,
+  Flag,
   Folder,
   FolderOutput,
   HardDrive,
   MessageSquareText,
+  Play,
   Search,
   Plus,
   Zap,
@@ -23,9 +25,19 @@ import { useCanvasPageStore } from "../_store";
 import { getNodeMeta, getNodeTypeLabel, getNodeTypeShortLabel } from "../utils/nodeTypeMeta";
 import type { XYPosition } from "@xyflow/system";
 
-const QUICK_ADD_OBJECT_TYPES: BuiltinNodeType[] = ["file", "folder", "github-project", "prompt"];
+const QUICK_ADD_OBJECT_TYPES: BuiltinNodeType[] = [
+  "start",
+  "file",
+  "folder",
+  "github-project",
+  "prompt",
+  "output-local-path",
+  "end",
+];
 
 const TYPE_ICONS: Record<string, ElementType> = {
+  start: Play,
+  end: Flag,
   file: FileCode,
   folder: Folder,
   "github-project": SiGitHubIcon,

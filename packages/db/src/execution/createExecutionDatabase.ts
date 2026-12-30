@@ -101,7 +101,8 @@ const validateOptions = (options: CreateExecutionDatabaseOptions): string => {
 
 const readMigration = async (path?: string): Promise<{ sql: string; checksum: string }> => {
   const bytes = await readFile(
-    path ?? new URL("../../../../apps/create/migrations-v2/0001_execution.sql", import.meta.url),
+    path ??
+      new URL("../../../../apps/create/migrations-execution/0001_execution.sql", import.meta.url),
   );
   const sql = bytes.toString("utf8");
   const names = Array.from(sql.matchAll(/^\s*CREATE TABLE "(execution_[a-z_]+)"/gm), (m) => m[1]);

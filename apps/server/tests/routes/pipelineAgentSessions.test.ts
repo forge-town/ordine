@@ -243,7 +243,7 @@ describe("pipelineAgentSessionsRoutes", () => {
 
     const formData = new FormData();
     formData.append("file", new File(["hello world"], "brief.txt", { type: "text/plain" }));
-    formData.append("runtimeId", "runtime-mastra");
+    formData.append("runtimeId", "runtime-pi");
 
     const response = await makeApp().request("/pipeline-agent-sessions/session-1/attachments", {
       method: "POST",
@@ -264,7 +264,7 @@ describe("pipelineAgentSessionsRoutes", () => {
       expect.objectContaining({
         filename: "brief.txt",
         mimeType: "text/plain",
-        runtimeId: "runtime-mastra",
+        runtimeId: "runtime-pi",
       }),
     );
   });

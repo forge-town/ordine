@@ -1,10 +1,11 @@
 import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { GitBranch, Layers, Plus } from "lucide-react";
+import { LayoutGrid, Plus, Table2, Workflow } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ResultAsync } from "neverthrow";
 import { Button } from "@repo/ui/button";
+import { cn } from "@repo/ui/lib/utils";
 import { useCreate, useCustomMutation, useList } from "@refinedev/core";
 import {
   ExecutionOverridesSchema,
@@ -20,6 +21,7 @@ import {
 } from "@repo/schemas";
 import { useStore } from "zustand";
 import { ResourceName } from "../../../constants";
+import { registerOptimisticExecutionJob } from "../../../execution/executionActivity";
 import { PageLoadingState } from "../../../components/PageLoadingState";
 import { PageHeader } from "../../../components/PageHeader";
 import { ScheduleEditor } from "../../../components/ScheduleEditor";
@@ -28,6 +30,7 @@ import { useSelectableLocalRuntimes } from "../../CanvasPage/utils/useSelectable
 import { toastStore } from "../../../store/toastStore";
 import { usePipelinesPageStore } from "../_store";
 import { PipelineCard } from "../PipelineCard";
+import { PipelinesTable } from "../PipelinesTable";
 import { buildPipelineMetrics, filterPipelines } from "../pipelineMetrics";
 import { sidebarStore } from "../../../store/sidebarStore";
 
@@ -59,14 +62,13 @@ export const PipelinesPageContent = () => {
   });
   const store = usePipelinesPageStore();
   const search = useStore(store, (s) => s.search);
-  const selectedTags = useStore(store, (s) => s.selectedTags);
   const activeFilter = useStore(store, (s) => s.activeFilter);
+  const viewMode = useStore(store, (s) => s.viewMode);
   const currentWorkspaceId = useStore(sidebarStore, (s) => s.currentWorkspaceId);
   const handleSearchInputChange = useStore(store, (s) => s.handleSearchInputChange);
   const handleClearSearchButtonClick = useStore(store, (s) => s.handleClearSearchButtonClick);
-  const handleTagBadgeClick = useStore(store, (s) => s.handleTagBadgeClick);
-  const handleClearTagsButtonClick = useStore(store, (s) => s.handleClearTagsButtonClick);
   const handleFilterChange = useStore(store, (s) => s.handleFilterChange);
+  const handleViewModeChange = useStore(store, (s) => s.handleViewModeChange);
   const navigate = useNavigate();
   const { mutateAsync: createPipelineMutate } = useCreate();
   const { mutateAsync: publishCanvasMutate } = useCustomMutation({
@@ -89,16 +91,6 @@ export const PipelinesPageContent = () => {
     [assetsResult.data, jobsResult.data, pipelinesData, routinesResult.data],
   );
 
-  const allTags = useMemo(() => {
-    const items = pipelinesData ?? [];
-    const tagSet = new Set<string>();
-    for (const p of items) {
-      for (const tag of p.tags) tagSet.add(tag);
-    }
-
-    return [...tagSet].sort();
-  }, [pipelinesData]);
-
   const filterCounts = useMemo(() => {
     const items = pipelinesData ?? [];
 
@@ -119,11 +111,11 @@ export const PipelinesPageContent = () => {
       pipelines: pipelinesData ?? [],
       metricsByPipeline,
       search,
-      selectedTags,
+      selectedTags: [],
       currentWorkspaceId,
       activeFilter,
     });
-  }, [activeFilter, currentWorkspaceId, metricsByPipeline, pipelinesData, search, selectedTags]);
+  }, [activeFilter, currentWorkspaceId, metricsByPipeline, pipelinesData, search]);
 
   const handleCreate = async () => {
     const id = `pipeline-${Date.now()}`;
@@ -200,19 +192,32 @@ export const PipelinesPageContent = () => {
         });
         const initialReceipt = RunRequestReceiptSchema.parse(submission.data);
 
-        if (initialReceipt.state === "awaiting_approval") {
-          const approved = await createExecutionMutate({
-            dataProviderName: "execution",
-            resource: "approval-actions",
-            values: { approvalId: initialReceipt.approvalId, action: "approve" },
-            successNotification: false,
-            errorNotification: false,
-          });
+        const approvedResponse =
+          initialReceipt.state === "awaiting_approval"
+            ? await createExecutionMutate({
+                dataProviderName: "execution",
+                resource: "approval-actions",
+                values: { approvalId: initialReceipt.approvalId, action: "approve" },
+                successNotification: false,
+                errorNotification: false,
+              })
+            : null;
+        const finalReceipt = approvedResponse
+          ? RunRequestReceiptSchema.parse(approvedResponse.data)
+          : initialReceipt;
 
-          return RunRequestReceiptSchema.parse(approved.data);
+        if (finalReceipt.state === "accepted") {
+          registerOptimisticExecutionJob({
+            jobId: finalReceipt.jobId,
+            pipelineId: publishedPipeline.id,
+            pipelineName: pipeline.name,
+            pipelineRevision: publishedPipeline.revision,
+            requestId: request.requestId,
+            workspaceId: currentWorkspaceId,
+          });
         }
 
-        return initialReceipt;
+        return finalReceipt;
       })(),
       (error) => (error instanceof Error ? error.message : "启动流水线失败"),
     );
@@ -247,6 +252,11 @@ export const PipelinesPageContent = () => {
     );
   };
   const handleScheduleOpen = (pipelineId: string) => () => setSchedulePipelineId(pipelineId);
+  const handleTableSchedule =
+    routinesQuery?.isLoading || routinesQuery?.isError
+      ? undefined
+      : (pipelineId: string) => setSchedulePipelineId(pipelineId);
+  const handlePlayPipelineSync = (pipeline: PipelineData) => void handlePlayPipeline(pipeline);
   const handleScheduleClose = () => setSchedulePipelineId(null);
   const scheduledPipeline = pipelines.find((pipeline) => pipeline.id === schedulePipelineId);
   const scheduledRoutines = routinesResult.data.filter(
@@ -257,10 +267,16 @@ export const PipelinesPageContent = () => {
     return (
       <div className="flex h-full flex-col overflow-hidden">
         <PageHeader
-          icon={<GitBranch className="h-4 w-4 text-primary" />}
+          actions={
+            <Button className="flex items-center gap-1.5" size="sm" onClick={handleCreateClick}>
+              <Plus className="h-3.5 w-3.5" />
+              {t("pipelines.createNew")}
+            </Button>
+          }
+          icon={<Workflow className="h-4 w-4 text-primary" />}
           title={t("pipelines.title")}
         />
-        <PageLoadingState variant="grid" />
+        <PageLoadingState variant={viewMode === "table" ? "table" : "pipelines"} />
       </div>
     );
   }
@@ -274,32 +290,33 @@ export const PipelinesPageContent = () => {
             {t("pipelines.createNew")}
           </Button>
         }
-        icon={<GitBranch className="h-4 w-4 text-primary" />}
+        icon={<Workflow className="h-4 w-4 text-primary" />}
         title={t("pipelines.title")}
       />
 
       {/* Toolbar */}
-      <div className="flex shrink-0 flex-col gap-2 px-4 py-4 sm:px-7">
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            aria-label={t("pipelines.filters.label")}
-            className="flex min-w-0 flex-wrap items-center gap-1"
-            role="group"
-          >
-            {filterKeys.map((filter) => (
-              <Chip
-                key={filter}
-                active={activeFilter === filter}
-                className="whitespace-nowrap px-2 sm:px-3"
-                count={filterCounts[filter]}
-                onClick={() => handleFilterChange(filter)}
-              >
-                {t(`pipelines.filters.${filter}`)}
-              </Chip>
-            ))}
-          </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5 px-4 py-4 sm:px-7">
+        <div
+          aria-label={t("pipelines.filters.label")}
+          className="flex min-w-0 flex-wrap items-center gap-1"
+          role="group"
+        >
+          {filterKeys.map((filter) => (
+            <Chip
+              key={filter}
+              active={activeFilter === filter}
+              className="whitespace-nowrap px-2 sm:px-3"
+              count={filterCounts[filter]}
+              onClick={() => handleFilterChange(filter)}
+            >
+              {t(`pipelines.filters.${filter}`)}
+            </Chip>
+          ))}
+        </div>
+
+        <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
           <SearchInput
-            className="ml-auto w-full sm:w-60"
+            className="min-w-0 flex-1 sm:w-56 sm:flex-none"
             clearLabel={t("common.clearSearch")}
             label={t("common.search")}
             placeholder={t("pipelines.searchPlaceholder")}
@@ -307,38 +324,54 @@ export const PipelinesPageContent = () => {
             onChange={handleSearchInputChange}
             onClear={handleClearSearchButtonClick}
           />
-        </div>
-        {allTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1">
-            {selectedTags.length > 0 && (
-              <Button
-                className="mr-1 h-6 px-2 text-[11px]"
-                size="sm"
-                variant="ghost"
-                onClick={handleClearTagsButtonClick}
-              >
-                {t("common.clear")}
-              </Button>
-            )}
-            {allTags.map((tag) => (
-              <Chip
-                key={tag}
-                active={selectedTags.includes(tag)}
-                onClick={() => handleTagBadgeClick(tag)}
-              >
-                #{tag}
-              </Chip>
-            ))}
+          <div
+            aria-label="视图切换"
+            className="inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-surface-2/60 p-0.5"
+            data-testid="pipelines-view-toggle"
+            role="group"
+          >
+            <Button
+              unstyled
+              aria-pressed={viewMode === "table"}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                viewMode === "table"
+                  ? "bg-background text-foreground ring-1 ring-border/70"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+              data-testid="pipelines-view-table"
+              type="button"
+              onClick={() => handleViewModeChange("table")}
+            >
+              <Table2 className="size-3.5" />
+              <span>表格</span>
+            </Button>
+            <Button
+              unstyled
+              aria-pressed={viewMode === "card"}
+              className={cn(
+                "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                viewMode === "card"
+                  ? "bg-background text-foreground ring-1 ring-border/70"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+              data-testid="pipelines-view-card"
+              type="button"
+              onClick={() => handleViewModeChange("card")}
+            >
+              <LayoutGrid className="size-3.5" />
+              <span>卡片</span>
+            </Button>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Grid */}
+      {/* Content */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-px sm:px-7">
         {filtered.length === 0 ? (
           <div className="canvas-grid flex min-h-[340px] flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border-strong/75 px-6 py-12 text-center">
             <div className="flex size-13 items-center justify-center rounded-2xl border border-border bg-surface text-foreground/75">
-              <Layers className="h-5 w-5" />
+              <Workflow className="h-5 w-5" />
             </div>
             <p className="mt-4 text-[15px] font-semibold tracking-[-0.015em] text-foreground">
               {pipelines.length === 0 ? t("pipelines.noPipelines") : t("common.noResults")}
@@ -357,6 +390,14 @@ export const PipelinesPageContent = () => {
               </Button>
             ) : null}
           </div>
+        ) : viewMode === "table" ? (
+          <PipelinesTable
+            metricsByPipeline={metricsByPipeline}
+            pipelines={filtered}
+            playingPipelineId={playingPipelineId}
+            onPlay={handlePlayPipelineSync}
+            onSchedule={handleTableSchedule}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
             {filtered.map((p) => {

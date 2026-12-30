@@ -1,3 +1,4 @@
+export * from "./AgentInputAttachmentSchema";
 export * from "./SeveritySchema";
 export * from "./FindingSchema";
 export * from "./ChangeSchema";

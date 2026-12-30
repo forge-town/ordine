@@ -9,7 +9,6 @@ const navigationRoutes = [
   "/schedule",
   "/plugins",
   "/agents/",
-  "/assistant",
   "/settings",
 ] as const;
 

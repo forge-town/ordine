@@ -28,10 +28,10 @@ execFileSync(
 );
 
 // 2. Copy PostgreSQL migrations next to the bundled server.
-const migrationsTarget = resolve(RESOURCES_DIR, "migrations-v2");
+const migrationsTarget = resolve(RESOURCES_DIR, "migrations-execution");
 mkdirSync(migrationsTarget, { recursive: true });
 cpSync(
-  resolve(ROOT, "../create/migrations-v2/0001_execution.sql"),
+  resolve(ROOT, "../create/migrations-execution/0001_execution.sql"),
   resolve(migrationsTarget, "0001_execution.sql"),
 );
 // Product metadata uses a separate private schema and its own unchanged migration chain.

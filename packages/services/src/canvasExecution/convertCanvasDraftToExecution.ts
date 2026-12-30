@@ -408,6 +408,8 @@ export const convertCanvasDraftToExecution = ({
           operationId: node.data.operationId,
           revision: converted.get(node.data.operationId)!.revision,
         },
+        failurePolicy: node.data.failurePolicy ?? "required",
+        ...(node.data.gateCriteria?.trim() ? { gateCriteria: node.data.gateCriteria.trim() } : {}),
         checkpoint: node.data.checkpoint ?? false,
         executionOverrides: node.data.executionOverrides ?? {},
       })),

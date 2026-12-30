@@ -1,15 +1,16 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useList, useUpdate } from "@refinedev/core";
+import { FolderKanban } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import type { Workspace } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
+import { PageHeader } from "../../../../components/PageHeader";
 import { ResourceName } from "../../../../constants";
 import { useSidebarStore } from "../../../../store/sidebarStore";
 import { toastStore } from "../../../../store/toastStore";
-import { SectionHeader } from "../../SectionHeader";
 
 export const WorkspaceSection = () => {
   const { t } = useTranslation();
@@ -32,12 +33,15 @@ export const WorkspaceSection = () => {
 
   if (!workspace) {
     return (
-      <div className="space-y-5" data-testid="settings-workspace">
-        <SectionHeader
-          description={t("settings.workspace.description")}
+      <div className="flex h-full flex-col overflow-hidden" data-testid="settings-workspace">
+        <PageHeader
+          icon={<FolderKanban className="size-[18px] text-muted-foreground" />}
+          sub={t("settings.workspace.description")}
           title={t("settings.workspace.title")}
         />
-        <p className="text-xs text-muted-foreground">{t("settings.workspace.empty")}</p>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2 sm:px-7">
+          <p className="text-xs text-muted-foreground">{t("settings.workspace.empty")}</p>
+        </div>
       </div>
     );
   }
@@ -67,40 +71,48 @@ export const WorkspaceSection = () => {
   };
 
   return (
-    <div className="space-y-5" data-testid="settings-workspace">
-      <SectionHeader
-        description={t("settings.workspace.description")}
+    <div className="flex h-full flex-col overflow-hidden" data-testid="settings-workspace">
+      <PageHeader
+        actions={
+          <Button
+            data-testid="settings-workspace-save"
+            disabled={!name.trim()}
+            size="sm"
+            type="button"
+            onClick={handleSave}
+          >
+            {t("settings.workspace.save")}
+          </Button>
+        }
+        icon={<FolderKanban className="size-[18px] text-muted-foreground" />}
+        sub={t("settings.workspace.description")}
         title={t("settings.workspace.title")}
       />
-      <div className="space-y-1.5">
-        <Label htmlFor="settings-workspace-name">{t("settings.workspace.name")}</Label>
-        <Input
-          data-testid="settings-workspace-name"
-          id="settings-workspace-name"
-          value={name}
-          onChange={handleNameChange}
-        />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2 sm:px-7">
+        <div className="space-y-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-workspace-name">{t("settings.workspace.name")}</Label>
+            <Input
+              data-testid="settings-workspace-name"
+              id="settings-workspace-name"
+              value={name}
+              onChange={handleNameChange}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="settings-workspace-description">
+              {t("settings.workspace.descriptionLabel")}
+            </Label>
+            <Input
+              data-testid="settings-workspace-description"
+              id="settings-workspace-description"
+              placeholder={t("settings.workspace.descriptionPlaceholder")}
+              value={description}
+              onChange={handleDescriptionChange}
+            />
+          </div>
+        </div>
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="settings-workspace-description">
-          {t("settings.workspace.descriptionLabel")}
-        </Label>
-        <Input
-          data-testid="settings-workspace-description"
-          id="settings-workspace-description"
-          placeholder={t("settings.workspace.descriptionPlaceholder")}
-          value={description}
-          onChange={handleDescriptionChange}
-        />
-      </div>
-      <Button
-        data-testid="settings-workspace-save"
-        disabled={!name.trim()}
-        type="button"
-        onClick={handleSave}
-      >
-        {t("settings.workspace.save")}
-      </Button>
     </div>
   );
 };

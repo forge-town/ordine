@@ -90,9 +90,19 @@ export const SearchPipelineDialog = () => {
         <div className="max-h-[min(520px,70vh)] overflow-y-auto p-2">
           {normalizedQuery ? (
             pipelineQuery?.isLoading ? (
-              <div aria-label={t("common.loading")} className="space-y-2 p-2" role="status">
-                <Skeleton className="h-9 w-full" />
-                <Skeleton className="h-9 w-4/5" />
+              <div aria-label={t("common.loading")} className="space-y-1 py-1" role="status">
+                <div className="px-2 pb-1 pt-2">
+                  <Skeleton className="h-3 w-16" />
+                </div>
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="flex items-center gap-2 rounded-lg px-2.5 py-2">
+                    <Skeleton className="size-8 shrink-0 rounded-lg" />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <Skeleton className="h-3.5 w-36" />
+                      <Skeleton className="h-3 w-52 max-w-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : filtered.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
