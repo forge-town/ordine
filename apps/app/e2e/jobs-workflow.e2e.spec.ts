@@ -1,3 +1,4 @@
+import postgres from "postgres";
 import { expect } from "@playwright/test";
 import {
   test,
@@ -22,12 +23,10 @@ test.describe("Job execution workflow", () => {
     await page.getByRole("button", { name: "New Operation" }).first().click();
     await page.getByPlaceholder("e.g. Run ESLint").fill(operationName);
     await page
-      .getByPlaceholder("Briefly describe what this operation does")
+      .getByPlaceholder("Describe the task and how to verify the result")
       .fill("Produces deterministic output for the Job workflow");
     await page.getByRole("button", { name: "Script Execute a shell script" }).click();
-    await page
-      .getByPlaceholder("e.g. eslint src/ --fix")
-      .fill(`node -e "process.stdout.write('job-${runId}')"`);
+    await page.getByPlaceholder("e.g. eslint src/ --fix").fill(`printf '%s' 'job-${runId}'`);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page).toHaveURL(/\/pipelines\/operations\/op-[^/?]+$/);
     const operationId = page.url().split("/").at(-1);
@@ -40,6 +39,7 @@ test.describe("Job execution workflow", () => {
     expect(pipelineId).toBeTruthy();
     await renameCanvasPipeline(page, pipelineName);
 
+    await page.getByTestId("canvas-component-panel-toggle").click();
     const componentPanel = page.getByTestId("canvas-component-panel");
     const operationEntry = componentPanel.getByRole("button", { name: new RegExp(operationName) });
     await expect(operationEntry).toBeVisible();
@@ -51,21 +51,34 @@ test.describe("Job execution workflow", () => {
     await expect(runButton).toBeEnabled();
     await runButton.click();
     const runConsole = page.getByTestId("canvas-run-console");
-    await expect(runConsole).toBeVisible();
-    await expect(runConsole).toContainText(/done/i, { timeout: 30_000 });
-    await expect(runConsole).toContainText("Script output (21 chars)");
-
+    const approval = runConsole.getByTestId("execution-approval-card");
+    await expect(approval).toContainText(pipelineName, { timeout: 20_000 });
+    await approval.getByRole("button", { name: "Confirm run" }).click();
+    const job = runConsole.getByTestId("execution-job-card");
+    await expect(job).toContainText("Succeeded", { timeout: 30_000 });
+    await expect(job.getByTestId("operation-sessions")).toContainText("Outputs · result");
     await navigateAndWait(page, "/pipelines/jobs");
-    await page.getByPlaceholder("Search jobs…").fill(pipelineName);
     const row = page.getByTestId(/^jobs-table-row-/).filter({ hasText: pipelineName });
-    await expect(row).toHaveCount(1);
-    await expect(row).toContainText("Done");
-    await row.getByRole("button").first().click();
-    const drawer = page.getByTestId("job-detail-drawer");
-    await expect(drawer).toBeVisible();
-    await expect(drawer).toContainText(pipelineName);
-    await expect(drawer).toContainText("Script output (21 chars)");
-    await drawer.getByTestId("job-drawer-open-canvas").click();
+    await expect(row).toContainText(pipelineName);
+    await expect(row).toContainText(/Completed|Succeeded|成功|完成/, { timeout: 30_000 });
+    await row.getByText(pipelineName, { exact: true }).click();
+    await expect(page.getByTestId("job-step-timeline")).toContainText(operationName);
+    await page.reload();
+    await expect(page.getByTestId("job-step-timeline")).toContainText(operationName);
+    // This one-node graph has no pipeline output mapping. The value belongs to the step.
+    const jobId = page.url().split("/").at(-1);
+    if (!jobId) throw new Error("Missing Job ID");
+    const sql = postgres(
+      process.env.PLAYWRIGHT_DATABASE_URL ??
+        "postgresql://postgres:postgres@localhost:5432/ordine_playwright",
+      { max: 1 },
+    );
+    const outputs =
+      await sql`select outputs from playwright_execution.execution_node_attempts where job_id=${jobId} and state='succeeded'`.finally(
+        () => sql.end(),
+      );
+    expect(outputs).toEqual([{ outputs: { result: [{ kind: "text", value: `job-${runId}` }] } }]);
+    await page.getByTestId("job-detail-open-canvas").click();
     await expect(page).toHaveURL(new RegExp(`/canvas\\?id=${pipelineId}$`));
     await expectCanvasTitle(page, pipelineName);
     expectNoJSErrors(pageErrors);

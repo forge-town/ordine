@@ -1,9 +1,5 @@
-import { mkdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
 import { expect } from "@playwright/test";
-import { expectNoJSErrors, navigateAndWait, test } from "./fixtures";
-
-const evidenceDirectory = resolve(import.meta.dirname, "../../../.artifacts/cod-369-ui-20260823");
+import { mockAgentControlBootstrap, expectNoJSErrors, navigateAndWait, test } from "./fixtures";
 
 const expectNoHorizontalOverflow = async (page: Parameters<typeof navigateAndWait>[0]) => {
   const dimensions = await page.evaluate(() => ({
@@ -14,8 +10,8 @@ const expectNoHorizontalOverflow = async (page: Parameters<typeof navigateAndWai
 };
 
 test.describe("COD-369 local agent selection", () => {
-  test.beforeAll(async () => {
-    await mkdir(evidenceDirectory, { recursive: true });
+  test.beforeEach(async ({ page }) => {
+    await mockAgentControlBootstrap(page);
   });
 
   test("selects a CLI and custom model, then restores focus and preference", async ({
@@ -30,6 +26,7 @@ test.describe("COD-369 local agent selection", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await navigateAndWait(page, "/");
 
+    await page.getByTestId("agent-surface-open").click();
     const executionTrigger = page.getByTestId("agent-execution-picker-trigger");
     await expect(executionTrigger).toBeVisible({ timeout: 30_000 });
     await executionTrigger.click();
@@ -53,25 +50,30 @@ test.describe("COD-369 local agent selection", () => {
     await page.screenshot({
       animations: "disabled",
       fullPage: true,
-      path: join(evidenceDirectory, "home-desktop-light.png"),
+      path: testInfo.outputPath("home-desktop-light.png"),
     });
 
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(executionTrigger).toContainText("Codex", { timeout: 30_000 });
+    await page.getByTestId("agent-surface-open").click();
+    await expect(executionTrigger).toContainText(/codex/i, { timeout: 30_000 });
     await expect(executionTrigger).toContainText(customModel, { timeout: 30_000 });
     await expectNoHorizontalOverflow(page);
     expect(serverErrors, serverErrors.join("\n")).toEqual([]);
     expectNoJSErrors(pageErrors);
   });
 
-  test("keeps the picker usable on a dark mobile viewport", async ({ page, pageErrors }) => {
+  test("keeps the picker usable on a dark mobile viewport", async ({
+    page,
+    pageErrors,
+  }, testInfo) => {
     await navigateAndWait(page, "/settings");
     await page.getByTestId("settings-appearance-dark").click();
     await expect(page.locator("html")).toHaveClass(/dark/);
-    await page.getByRole("button", { name: "New Pipeline" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("link", { name: "Pipelines", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/pipelines$/);
     await page.setViewportSize({ width: 390, height: 844 });
 
+    await page.getByTestId("agent-surface-open").click();
     const executionTrigger = page.getByTestId("agent-execution-picker-trigger");
     await executionTrigger.click();
     const popover = page.getByTestId("agent-execution-picker-popover");
@@ -87,7 +89,7 @@ test.describe("COD-369 local agent selection", () => {
     await page.screenshot({
       animations: "disabled",
       fullPage: true,
-      path: join(evidenceDirectory, "home-mobile-dark.png"),
+      path: testInfo.outputPath("home-mobile-dark.png"),
     });
     expectNoJSErrors(pageErrors);
   });
@@ -95,7 +97,7 @@ test.describe("COD-369 local agent selection", () => {
   test("shows connection-test evidence layers before spending quota", async ({
     page,
     pageErrors,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await navigateAndWait(page, "/runtimes");
     const connectionTest = page.getByRole("button", { name: "Connection test" }).first();
@@ -112,7 +114,7 @@ test.describe("COD-369 local agent selection", () => {
     await page.screenshot({
       animations: "disabled",
       fullPage: true,
-      path: join(evidenceDirectory, "runtimes-tablet-connection-test.png"),
+      path: testInfo.outputPath("runtimes-tablet-connection-test.png"),
     });
     expectNoJSErrors(pageErrors);
   });

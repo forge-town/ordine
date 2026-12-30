@@ -51,13 +51,14 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
                 >
                   <AppSidebar />
                   <SidebarInset className="h-full min-h-0 min-w-0 overflow-hidden">
-                    <WorkspaceTabBar />
+                    <WorkspaceTabBar>
+                      <GlobalAgentSurface />
+                    </WorkspaceTabBar>
                     <div className="relative min-h-0 flex-1 overflow-auto">
                       <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
                         {children}
                       </AppErrorBoundary>
                     </div>
-                    <GlobalAgentSurface />
                   </SidebarInset>
                   <ToastContainer />
                   <SearchPipelineDialog />

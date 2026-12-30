@@ -14,6 +14,7 @@ import {
   OperationExecutorTypeSchema,
   AgentModeSchema,
   ScriptLanguageSchema,
+  ScriptOutputModeSchema,
   type OperationConfigInput,
 } from "@repo/schemas";
 
@@ -41,6 +42,7 @@ export const createFormSchema = z.object({
   promptText: z.string(),
   scriptCommand: z.string(),
   scriptLanguage: ScriptLanguageSchema,
+  scriptOutputMode: ScriptOutputModeSchema,
 });
 export const buildConfig = (values: CreateFormValues): OperationConfigInput => {
   if (values.executorType === "agent") {
@@ -68,7 +70,22 @@ export const buildConfig = (values: CreateFormValues): OperationConfigInput => {
       type: "script",
       command: values.scriptCommand,
       language: values.scriptLanguage,
+      outputMode: values.scriptOutputMode,
     },
+    outputs:
+      values.scriptOutputMode === "manifest"
+        ? []
+        : [
+            {
+              id: "result",
+              name: "result",
+              contentType: values.scriptOutputMode,
+              produces: [values.scriptOutputMode === "json" ? "application/json" : "text/plain"],
+              required: true,
+              cardinality: "one",
+              delivery: "inline",
+            },
+          ],
   };
 };
 export type CreateFormValues = z.infer<typeof createFormSchema>;

@@ -19,7 +19,7 @@ test.describe("COD-355 frontend acceptance", () => {
 
     const darkTheme = page.getByTestId("settings-appearance-dark");
     await darkTheme.click();
-    await expect(darkTheme).toHaveAttribute("aria-pressed", "true");
+    await expect(darkTheme).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.style.colorScheme))
@@ -27,13 +27,13 @@ test.describe("COD-355 frontend acceptance", () => {
 
     const lightTheme = page.getByTestId("settings-appearance-light");
     await lightTheme.click();
-    await expect(lightTheme).toHaveAttribute("aria-pressed", "true");
+    await expect(lightTheme).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("html")).not.toHaveClass(/dark/);
 
     await page.getByRole("combobox").first().click();
     await page.getByRole("option", { name: "English (US)" }).click();
     await page.getByRole("button", { name: /Save changes|保存更改/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Language & Region" })).toBeVisible();
     await expect.poll(() => page.evaluate(() => localStorage.getItem("i18nextLng"))).toMatch(/^en/);
 
     expectNoJSErrors(pageErrors);
@@ -44,7 +44,8 @@ test.describe("COD-355 frontend acceptance", () => {
     pageErrors,
   }) => {
     await navigateAndWait(page, "/pipelines");
-    await page.keyboard.press("Control+K");
+    await expect(page.getByRole("heading", { level: 1, name: "Pipelines" })).toBeVisible();
+    await page.keyboard.press("Control+k");
     const searchDialog = page.getByRole("dialog");
     await expect(searchDialog).toBeVisible();
     await expect(searchDialog.getByRole("textbox")).toBeFocused();

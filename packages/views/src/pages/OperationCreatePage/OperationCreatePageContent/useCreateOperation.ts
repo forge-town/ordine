@@ -40,6 +40,7 @@ export const useCreateOperation = () => {
       promptText: "",
       scriptCommand: "",
       scriptLanguage: "bash" as const,
+      scriptOutputMode: "text" as const,
     },
   });
 

@@ -15,21 +15,21 @@ test.describe("Local Agent runtime workflow", () => {
       rescanButton.click(),
     ]);
     await expect(rescanButton).toBeEnabled();
-    const detectedSummary = page.getByText(/\d+ of \d+ supported Local Agents are synced\./);
+    const detectedSummary = page.getByRole("region", { name: "On this machine" });
     await expect(detectedSummary).toBeVisible();
-    const codexCard = page
+    const codexCard = detectedSummary
       .locator("article")
-      .filter({ has: page.getByText("Codex CLI", { exact: true }) });
+      .filter({ has: page.getByRole("img", { name: "Codex", exact: true }) });
     await expect(codexCard).toBeVisible();
     await expect(codexCard.getByText("Launchable", { exact: true })).toBeVisible();
-    await expect(codexCard.locator('a[href="/runtimes/local-codex"]')).toBeVisible();
+    await expect(codexCard.getByRole("button", { name: "Configure" })).toBeVisible();
     await expect(page.getByText("Connected", { exact: true })).toHaveCount(0);
     await page.reload();
     await page.waitForLoadState("networkidle");
     await expect(detectedSummary).toBeVisible();
     await expect(codexCard).toBeVisible();
     await page.setViewportSize({ width: 701, height: 820 });
-    await expect(page.getByRole("heading", { name: "Local Agents" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Runtimes" })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= globalThis.innerWidth),
     ).toBe(true);

@@ -1,5 +1,5 @@
 import { expect, type Page, type Route, type TestInfo } from "@playwright/test";
-import { test, navigateAndWait, expectNoJSErrors } from "./fixtures";
+import { appOrigin, test, navigateAndWait, expectNoJSErrors } from "./fixtures";
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({
@@ -41,6 +41,7 @@ const mockedAgentRun = (runId: string, ownerId: string, timestamp: string) => ({
 
 const seedPipeline = async (page: Page, pipelineId: string, name: string) => {
   const response = await page.request.post("/api/trpc/pipelines.create?batch=1", {
+    headers: { Origin: appOrigin },
     data: {
       0: {
         json: {
@@ -365,6 +366,7 @@ const openSeededCanvas = async (page: Page, pipelineId: string) => {
   await navigateAndWait(page, "/pipelines");
   await seedPipeline(page, pipelineId, "Agent Canvas E2E");
   await navigateAndWait(page, `/canvas?id=${pipelineId}`);
+  await page.getByTestId("canvas-v2-agent-reopen").click();
   await expect(page.getByTestId("canvas-agent-panel-shell")).toBeVisible();
 };
 
@@ -396,6 +398,7 @@ test.describe("Canvas Agent Control Change Set workflow", () => {
     await expect(panel.getByTestId("agent-change-set")).toHaveCount(0);
     await expect(page.locator(".react-flow__node-prompt")).toHaveCount(1);
 
+    await page.getByTestId("canvas-component-panel-toggle").click();
     await page.getByTestId("canvas-component-object-file").click();
     await expect(page.locator(".react-flow__node")).toHaveCount(2);
     expectNoJSErrors(pageErrors);
@@ -413,6 +416,7 @@ test.describe("Canvas Agent Control Change Set workflow", () => {
     await expect(panel.getByTestId("agent-change-set")).toHaveCount(0);
     await expect(page.locator(".react-flow__node-prompt")).toHaveCount(0);
 
+    await page.getByTestId("canvas-component-panel-toggle").click();
     await page.getByTestId("canvas-component-object-file").click();
     await expect(page.locator(".react-flow__node-file")).toHaveCount(1);
     expectNoJSErrors(pageErrors);

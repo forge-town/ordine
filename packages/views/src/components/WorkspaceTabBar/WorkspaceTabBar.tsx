@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
@@ -36,7 +36,7 @@ const SETTINGS_PREFIXES = [
 const isSettingsPath = (pathname: string): boolean =>
   SETTINGS_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
-export const WorkspaceTabBar = () => {
+export const WorkspaceTabBar = ({ children }: { children?: ReactNode }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -250,7 +250,7 @@ export const WorkspaceTabBar = () => {
       <SidebarTrigger className="size-7 shrink-0 md:hidden" />
 
       <div
-        className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 items-center gap-1 overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-testid="workspace-tab-strip"
         role="tablist"
       >
@@ -274,6 +274,7 @@ export const WorkspaceTabBar = () => {
       </div>
 
       <div aria-hidden="true" className="min-w-8 flex-1 self-stretch" data-tauri-drag-region="" />
+      {children}
     </div>
   );
 };

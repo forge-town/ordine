@@ -22,7 +22,9 @@ test.describe("Skill workflow", () => {
       .fill("Created through the real Skill form");
     await page.getByRole("button", { name: "Create", exact: true }).click();
 
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog").filter({ has: page.getByRole("textbox") })).toHaveCount(
+      0,
+    );
     await page.getByPlaceholder("Search skills...").fill(name);
     await expect(page.getByText(label, { exact: true })).toBeVisible();
 

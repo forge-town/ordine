@@ -244,6 +244,41 @@ export const NewExecutorFields = ({
               );
             }}
           />
+          <FormField
+            control={form.control}
+            name="scriptOutputMode"
+            render={({ field }) => {
+              const handleOutputModeChange = (value: string | null) => {
+                if (value) field.onChange(value);
+              };
+
+              return (
+                <FormItem className="col-span-3">
+                  <FormLabel className="text-xs font-medium text-muted-foreground">
+                    {t("executionUi.scriptOutputMode")}
+                  </FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={handleOutputModeChange}>
+                      <SelectTrigger
+                        aria-label={t("executionUi.scriptOutputMode")}
+                        className="h-9 w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="text">{t("executionUi.textPlainText")}</SelectItem>
+                        <SelectItem value="json">{t("executionUi.jsonStructuredValue")}</SelectItem>
+                        <SelectItem value="manifest">
+                          {t("executionUi.manifestPortList")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage className="text-xs" />
+                </FormItem>
+              );
+            }}
+          />
         </div>
       )}
     </div>

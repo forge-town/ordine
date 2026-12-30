@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test, navigateAndWait, expectNoJSErrors } from "./fixtures";
+import { appOrigin, test, navigateAndWait, expectNoJSErrors } from "./fixtures";
 
 test.describe("Pipeline CRUD", () => {
   test("deletes the pipeline created by this test", async ({ page, pageErrors }, testInfo) => {
@@ -8,6 +8,7 @@ test.describe("Pipeline CRUD", () => {
 
     await navigateAndWait(page, "/pipelines");
     const createResponse = await page.request.post("/api/trpc/pipelines.create?batch=1", {
+      headers: { Origin: appOrigin },
       data: {
         0: {
           json: {
@@ -31,7 +32,10 @@ test.describe("Pipeline CRUD", () => {
 
     await page.reload();
     await page.waitForLoadState("domcontentloaded");
-    const card = page.locator('[data-slot="card"]').filter({ hasText: pipelineName });
+    await page.getByTestId("pipelines-view-table").click();
+    const card = page
+      .getByTestId(`pipeline-table-row-${pipelineId}`)
+      .filter({ hasText: pipelineName });
     await expect(card).toHaveCount(1);
     const deleteButton = card.getByRole("button", { name: /^Delete /i });
     await expect(deleteButton).toBeVisible();
@@ -39,9 +43,9 @@ test.describe("Pipeline CRUD", () => {
 
     await expect(card).toHaveCount(0);
     await page.reload();
-    await expect(page.locator('[data-slot="card"]').filter({ hasText: pipelineName })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByTestId(`pipeline-table-row-${pipelineId}`).filter({ hasText: pipelineName }),
+    ).toHaveCount(0);
     expectNoJSErrors(pageErrors);
   });
 });

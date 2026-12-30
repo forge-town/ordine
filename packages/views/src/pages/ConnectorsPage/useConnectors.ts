@@ -135,7 +135,7 @@ export const useConnectors = () => {
     const payload = {
       name: activeDefinition.name,
       method: "direct-api" as const,
-      status: "connected" as const,
+      status: "needs_setup" as const,
       scopes: activeDefinition.scopes,
       config: {
         providerId: activeDefinition.id,
@@ -172,7 +172,7 @@ export const useConnectors = () => {
       type: "success",
       title: activeConnector
         ? `已更新 ${activeDefinition.name} 连接配置`
-        : `已连接 ${activeDefinition.name}`,
+        : `已保存 ${activeDefinition.name} 连接配置`,
     });
     await connectorsQuery.refetch();
     handleDialogOpenChange(false);

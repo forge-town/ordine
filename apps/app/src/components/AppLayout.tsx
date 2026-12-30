@@ -82,7 +82,9 @@ export const AppLayout = ({
                 >
                   <AppSidebar />
                   <SidebarInset className="h-full min-h-0 min-w-0 overflow-hidden">
-                    <WorkspaceTabBar />
+                    <WorkspaceTabBar>
+                      <GlobalAgentSurface />
+                    </WorkspaceTabBar>
                     {canvasMode ? (
                       <div className="relative min-h-0 flex-1 overflow-hidden">
                         <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
@@ -96,7 +98,6 @@ export const AppLayout = ({
                         </AppErrorBoundary>
                       </div>
                     )}
-                    <GlobalAgentSurface />
                   </SidebarInset>
                   <ToastContainer />
                   <SearchPipelineDialog />

@@ -1,5 +1,6 @@
 import { type Page, test as base, expect } from "@playwright/test";
 
+export const appOrigin = `http://localhost:${process.env.PLAYWRIGHT_PORT ?? 9430}`;
 const mockAgentControlDisabledByDefault = async (page: Page) => {
   await page.route("**/api/agent-threads**", async (route) => {
     const request = route.request();
@@ -35,8 +36,22 @@ const mockAgentControlDisabledByDefault = async (page: Page) => {
 export const test = base.extend<{ agentControlFallback: void; pageErrors: string[] }>({
   agentControlFallback: [
     async ({ page }, use) => {
-      // Most UI specs do not boot the API sidecar. Agent Control specs register
-      // their richer route handlers after this fallback and therefore take precedence.
+      const login = await page.request.get("/api/local-session");
+      expect(login.ok()).toBe(true);
+      // Tests for Agent Control register more specific handlers after this fallback.
+      // The separate quota API reads local provider accounts. Keep the suite offline.
+      await page.route("**/api/usage/quotas**", (route) =>
+        route.fulfill({
+          json: {
+            providers: [],
+            todayTokens: 0,
+            todayRuns: 0,
+            monthTokens: 0,
+            monthRuns: 0,
+            fetchedAt: new Date().toISOString(),
+          },
+        }),
+      );
       await mockAgentControlDisabledByDefault(page);
       await use();
     },
@@ -74,7 +89,7 @@ export const navigateAndWait = async (page: Page, path: string) => {
   await page.goto(path, { waitUntil: "domcontentloaded" });
   // CI 上 vite dev 冷启动首次按需编译可能超过默认 5s 断言超时(首个测试必挂、
   // 后续测试全过的典型 flake),这里单独放宽到 30s。
-  await expect(page.locator("body")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("workspace-tab-bar")).toBeVisible({ timeout: 30_000 });
 };
 
 /**
@@ -113,4 +128,41 @@ export const smokeCheck = async (page: Page, path: string, pageErrors: string[])
   await navigateAndWait(page, path);
   await expectNoErrorOverlay(page);
   expectNoJSErrors(pageErrors);
+};
+
+export const mockAgentControlBootstrap = async (page: Page) => {
+  await page.route("**/api/agent-threads**", async (route) => {
+    const url = new URL(route.request().url());
+    const headers = { "content-type": "application/json" };
+    if (url.pathname.endsWith("/agent-threads/capabilities")) {
+      await route.fulfill({
+        body: JSON.stringify({
+          enabled: true,
+          toolContractVersion: 1,
+          toolCount: 22,
+          runtimes: [
+            {
+              runtimeConfigId: "local-codex",
+              runtime: "codex",
+              name: "Codex",
+              supported: true,
+              reason: "Verified MCP-only control mode",
+              controlModel: "gpt-5.6-luna",
+              controlReasoningEffort: "xhigh",
+            },
+          ],
+        }),
+        headers,
+        status: 200,
+      });
+
+      return;
+    }
+    if (url.pathname.endsWith("/agent-threads") && route.request().method() === "GET") {
+      await route.fulfill({ body: "[]", headers, status: 200 });
+
+      return;
+    }
+    await route.fallback();
+  });
 };
