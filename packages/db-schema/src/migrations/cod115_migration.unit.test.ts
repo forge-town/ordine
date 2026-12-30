@@ -59,7 +59,7 @@ describe("COD-115 migration", () => {
       `);
     expect(tables.map((row) => row.table_name)).toEqual(
       expect.arrayContaining([
-        "projects",
+        "workspaces",
         "conversation_messages",
         "routines",
         "connectors",
@@ -75,12 +75,12 @@ describe("COD-115 migration", () => {
     const columnNamesFor = (tableName: string) =>
       columns.filter((row) => row.table_name === tableName).map((row) => row.column_name);
     expect(columnNamesFor("pipelines")).toEqual(
-      expect.arrayContaining(["project_id", "status", "version"]),
+      expect.arrayContaining(["workspace_id", "status", "version"]),
     );
     expect(columnNamesFor("jobs")).toEqual(
       expect.arrayContaining([
         "pipeline_id",
-        "project_id",
+        "workspace_id",
         "total_tokens",
         "triggered_by",
         "node_statuses",
