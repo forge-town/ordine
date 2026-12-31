@@ -56,7 +56,10 @@ test.describe("COD-369 local agent selection", () => {
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByTestId("agent-surface-open").click();
     await expect(executionTrigger).toContainText(/codex/i, { timeout: 30_000 });
-    await expect(executionTrigger).toContainText(customModel, { timeout: 30_000 });
+    await expect(page.getByTestId("agent-execution-inline-model-trigger")).toContainText(
+      customModel,
+      { timeout: 30_000 },
+    );
     await expectNoHorizontalOverflow(page);
     expect(serverErrors, serverErrors.join("\n")).toEqual([]);
     expectNoJSErrors(pageErrors);
