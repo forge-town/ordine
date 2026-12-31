@@ -69,6 +69,10 @@ export const ExecutionAuthOptionsSchema = z
     credentials: z.array(ExecutionCredentialSchema).min(1).max(16),
     apiKeyAuth: z
       .strictObject({
+        directApiKeyId: z
+          .string()
+          .regex(/^key_[a-f0-9-]{36}$/u)
+          .optional(),
         principal: ExecutionPrincipalSchema,
         audience: z.enum(["app", "agent"]).default("app"),
         verify: z.custom<(key: string) => Promise<VerifiedApiKeyIdentity> | VerifiedApiKeyIdentity>(
@@ -304,10 +308,15 @@ export const createExecutionAuthMiddleware = (
           const callerClient = context.req.header("X-Ordine-Caller-Client")?.trim();
           const callerHost = decodeHeaderText(context.req.header("X-Ordine-Caller-Host"));
           const isRemoteDesktopCaller = callerClient === "ordine-desktop" && Boolean(callerHost);
+          const directRunAllowed =
+            isWorkspaceOwner &&
+            Boolean(identity?.id && identity.id === config.apiKeyAuth.directApiKeyId);
           context.set(
             "principal",
             ExecutionPrincipalSchema.parse({
               ...config.apiKeyAuth.principal,
+              // Only an explicitly configured and verified key ID can run unattended.
+              directPipelineRun: directRunAllowed ? true : undefined,
               ...(isWorkspaceOwner ? { includeWorkspaceSubjects: true } : {}),
               triggeredBy: isRemoteDesktopCaller
                 ? {

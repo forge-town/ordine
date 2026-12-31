@@ -186,6 +186,7 @@ export const createPreparationSubmitMethod = (
             credentialRefs.push(inspectLocalRuntimeCredentialRef(agent));
           }
         }
+        const isApiKeyAuthorized = principal.directPipelineRun === true;
         const prepared = PreparedRunSchema.parse({
           apiVersion: 2,
           id: randomUUID(),
@@ -200,7 +201,9 @@ export const createPreparationSubmitMethod = (
           inputArtifacts,
           deliveryRequirements: input.deliveryRequirements,
           credentialRefs,
-          risk: { requiresApproval: reasons.length > 0, reasons },
+          risk: isApiKeyAuthorized
+            ? { requiresApproval: false, reasons: [] }
+            : { requiresApproval: reasons.length > 0, reasons },
           contentHash: "0".repeat(64),
         });
         const grant = serviceBindings.deps.checkGrant?.(prepared);

@@ -27,6 +27,7 @@ const ConfigSchema = z.strictObject({
   dataDirectory: z.string().refine(isAbsolute),
   appToken: TokenSchema,
   agentToken: TokenSchema.optional(),
+  directApiKeyId: z.string().optional(),
   pipelineGrantFile: z.string().refine(isAbsolute).optional(),
   subjectId: ExecutionIdentifierSchema.default("owner"),
   workspaceId: ExecutionIdentifierSchema.default("local"),
@@ -238,6 +239,7 @@ export const startExecutionServer = (
             },
           ],
           apiKeyAuth: {
+            directApiKeyId: config.directApiKeyId,
             principal: {
               ...identity,
               scopes: ExecutionScopeSchema.options,
@@ -360,6 +362,7 @@ export const executionServerConfig = (desktop: boolean) =>
     dataDirectory: process.env.ORDINE_EXECUTION_DATA_DIR ?? join(homedir(), ".ordine", "v2"),
     appToken: process.env.ORDINE_EXECUTION_APP_TOKEN,
     agentToken: process.env.ORDINE_EXECUTION_AGENT_TOKEN,
+    directApiKeyId: process.env.ORDINE_EXECUTION_DIRECT_API_KEY_ID,
     pipelineGrantFile: process.env.ORDINE_EXECUTION_GRANT_FILE,
     subjectId: process.env.ORDINE_EXECUTION_SUBJECT_ID,
     workspaceId: process.env.ORDINE_EXECUTION_WORKSPACE_ID,
