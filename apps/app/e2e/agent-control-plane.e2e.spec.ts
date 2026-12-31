@@ -43,7 +43,10 @@ test.describe("ORDINE Agent Control Plane", () => {
     await expect(composer).toBeEnabled();
     await composer.fill("Inspect this page without a Canvas snapshot");
     await expect(page.getByTestId("global-agent-panel")).toBeVisible();
-    await expect(page.getByText("22 controlled tools", { exact: true })).toBeVisible();
+    await expect(
+      page.getByTestId("global-agent-panel").getByText("ORDINE Agent Control", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByTestId("agent-composer-submit")).toBeEnabled();
     await expect(page.getByText("Control ORDINE step by step", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByTestId("global-agent-panel")).toBeHidden();

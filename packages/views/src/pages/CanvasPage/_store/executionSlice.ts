@@ -26,7 +26,6 @@ import {
 import { terminalStates } from "../../ExecutionWorkspacePage/useJobData";
 import { ExecutionHttpError } from "../../../execution/dataProvider";
 import { registerOptimisticExecutionJob } from "../../../execution/executionActivity";
-import { sidebarStore } from "../../../store/sidebarStore";
 import { toastStore } from "../../../store/toastStore";
 import { ResourceName } from "../../../constants";
 import type { CanvasPageStoreSlice } from "./canvasPageStore";
@@ -268,7 +267,7 @@ export const createCanvasExecutionSlice = (
             pipelineName: displayName,
             pipelineRevision: published.pipeline.revision,
             requestId: request.requestId,
-            workspaceId: sidebarStore.getState().currentWorkspaceId,
+            workspaceId: activeWorkspaceId(),
           });
           toastStore.getState().addToast({
             title: `已启动「${displayName}」`,

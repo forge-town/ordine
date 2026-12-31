@@ -12,7 +12,9 @@ import type {
   ExecutionWarnings,
 } from "@repo/schemas";
 
-export type ExecutionIdentity = Pick<ExecutionJobRecord, "workspaceId" | "subjectId">;
+export type ExecutionIdentity = Pick<ExecutionJobRecord, "workspaceId" | "subjectId"> & {
+  includeWorkspaceSubjects?: boolean;
+};
 export type ExecutionLease = Pick<
   ExecutionJobRecord,
   "workspaceId" | "subjectId" | "generation"

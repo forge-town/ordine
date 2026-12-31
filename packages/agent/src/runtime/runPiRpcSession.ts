@@ -25,12 +25,19 @@ export type RunPiRpcSessionOptions = {
   cwd: string;
   prompt: string;
   timeoutMs: number;
+  maxStreamRetries?: number;
+  streamRetryDelayMs?: number;
   signal?: AbortSignal;
   env?: NodeJS.ProcessEnv;
   images?: PiRpcImage[];
   parentSession?: string;
   onEvent?: (event: RuntimeEvent) => Promise<void> | void;
 };
+
+const DEFAULT_MAX_STREAM_RETRIES = 2;
+const DEFAULT_STREAM_RETRY_DELAY_MS = 1500;
+const STREAM_INTERRUPTED_CONTINUE_PROMPT =
+  "The upstream response stream was interrupted mid-turn. Continue from where you stopped without repeating already completed tool calls.";
 
 const asRecord = (value: unknown): UnknownRecord | undefined =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -112,16 +119,22 @@ export const runPiRpcSession = (
     const state: PiRpcEventState = {
       startedAt: Date.now(),
       sawVisibleOutput: false,
+      streaming: false,
       thinking: false,
       textParts: [],
       tools: new Map(),
     };
+    const maxStreamRetries = options.maxStreamRetries ?? DEFAULT_MAX_STREAM_RETRIES;
+    const streamRetryDelayMs = options.streamRetryDelayMs ?? DEFAULT_STREAM_RETRY_DELAY_MS;
     const lifecycle = {
       settled: false,
       nextId: 1,
       parentId: null as number | null,
       promptId: null as number | null,
+      retryAttempts: 0,
+      transientError: null as string | null,
       timer: undefined as ReturnType<typeof setTimeout> | undefined,
+      retryTimer: undefined as ReturnType<typeof setTimeout> | undefined,
     };
     const runtimeEvents = createRuntimeEventEmitter({
       runtime: "pi-agent",
@@ -159,6 +172,7 @@ export const runPiRpcSession = (
       if (lifecycle.settled) return;
       lifecycle.settled = true;
       if (lifecycle.timer) clearTimeout(lifecycle.timer);
+      if (lifecycle.retryTimer) clearTimeout(lifecycle.retryTimer);
       options.signal?.removeEventListener("abort", abort);
       if (state.thinking) {
         state.thinking = false;
@@ -235,13 +249,53 @@ export const runPiRpcSession = (
         return;
       }
 
+      if (message["type"] === "auto_retry_start") {
+        lifecycle.transientError = null;
+      }
+
       const action = mapPiRpcEvent(message, state, emit);
+      if (action.type === "transient_error") {
+        lifecycle.transientError = action.message ?? "Upstream response stream was interrupted";
+
+        return;
+      }
       if (action.type === "failed") {
         void finish("failed", action.message);
 
         return;
       }
       if (action.type === "end") {
+        if (lifecycle.transientError) {
+          const transientMessage = lifecycle.transientError;
+          lifecycle.transientError = null;
+          if (lifecycle.retryAttempts < maxStreamRetries && !options.signal?.aborted) {
+            lifecycle.retryAttempts += 1;
+            const attempt = lifecycle.retryAttempts;
+            emit({
+              type: "retry",
+              phase: "starting",
+              attempt,
+              message: `${transientMessage} (retrying ${attempt}/${maxStreamRetries})`,
+            });
+            emit({
+              type: "status",
+              phase: "retrying",
+              message: `Upstream stream interrupted; continuing (${attempt}/${maxStreamRetries})`,
+            });
+            const delayMs = streamRetryDelayMs * attempt;
+            lifecycle.retryTimer = setTimeout(() => {
+              if (lifecycle.settled || options.signal?.aborted) return;
+              lifecycle.promptId = send("prompt", {
+                message: STREAM_INTERRUPTED_CONTINUE_PROMPT,
+              });
+            }, delayMs);
+
+            return;
+          }
+          void finish("failed", transientMessage);
+
+          return;
+        }
         if (!state.sawVisibleOutput) {
           void finish("failed", "Pi RPC session completed without visible text or tool output");
 

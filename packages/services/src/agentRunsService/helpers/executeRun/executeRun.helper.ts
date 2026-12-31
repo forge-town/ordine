@@ -146,6 +146,7 @@ export const createExecuteRunHelper =
       firstOutput: false,
       nativeSessionId: null as string | null,
       usage: null as AgentRunUsage | null,
+      partialTextParts: [] as string[],
       firstOutputTimer: undefined as ReturnType<typeof setTimeout> | undefined,
       inactivityTimer: undefined as ReturnType<typeof setTimeout> | undefined,
       eventPersistenceError: null as Error | null,
@@ -200,15 +201,13 @@ export const createExecuteRunHelper =
         state.nativeSessionId = event.id;
         patch.nativeSessionId = event.id;
       }
+      if (event.type === "text_delta" && event.text) {
+        state.partialTextParts.push(event.text);
+      } else if (event.type === "message" && event.text) {
+        state.partialTextParts = [event.text];
+      }
       state.usage = mergeUsage(state.usage, event);
       if (event.type === "usage") patch.usage = state.usage;
-      // Control runs are action-streamed rather than token-streamed. Persisting
-      // every model/thinking token creates thousands of replay events without
-      // adding useful UI state; the final terminal result and tool lifecycle
-      // events remain durable.
-      if (request.controlMode && (event.type === "text_delta" || event.type === "thinking_delta")) {
-        return;
-      }
       await (0, serviceBindings.persistEvent)(
         runId,
         event,
@@ -371,7 +370,7 @@ export const createExecuteRunHelper =
         runId,
         runtime,
         status: terminalStatusForAbort(reason),
-        resultText: attemptState.outcome?.text ?? "",
+        resultText: attemptState.outcome?.text || state.partialTextParts.join(""),
         nativeSessionId: state.nativeSessionId,
         usage: state.usage,
         errorCode: error.code,
@@ -393,7 +392,7 @@ export const createExecuteRunHelper =
         runId,
         runtime,
         status: "failed",
-        resultText: "",
+        resultText: state.partialTextParts.join(""),
         nativeSessionId: state.nativeSessionId,
         usage: state.usage,
         errorCode: "AGENT_EXECUTION_FAILED",

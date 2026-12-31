@@ -15,7 +15,11 @@ import { toastStore } from "../../../../store/toastStore";
 export const WorkspaceSection = () => {
   const { t } = useTranslation();
   const sidebarStore = useSidebarStore();
-  const currentWorkspaceId = useStore(sidebarStore, (state) => state.currentWorkspaceId);
+  const currentWorkspaceId = useStore(sidebarStore, (state) =>
+    state.activeRemoteWorkspace
+      ? state.activeRemoteWorkspace.remoteWorkspaceId
+      : state.currentWorkspaceId,
+  );
   const { result: workspacesResult } = useList<Workspace>({ resource: ResourceName.workspaces });
   const { mutate: updateWorkspace } = useUpdate();
   const workspace = workspacesResult.data.find((item) => item.id === currentWorkspaceId);

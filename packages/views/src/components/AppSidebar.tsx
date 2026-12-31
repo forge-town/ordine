@@ -86,7 +86,7 @@ export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) 
             data-slot="sidebar-collapsed-trigger"
             data-testid="sidebar-collapsed-controls"
           >
-            <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/75 shadow-none hover:bg-foreground/[0.06] hover:text-foreground active:translate-y-0! focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
+            <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/75 shadow-none hover:bg-foreground/[0.06] hover:text-foreground focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
             <span aria-hidden="true" className="ml-1 h-3.5 w-px bg-border/80" />
           </div>
         </>
@@ -98,7 +98,7 @@ export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) 
           data-slot="sidebar-titlebar"
           data-tauri-drag-region=""
         >
-          <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/70 shadow-none hover:text-foreground active:translate-y-0! focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
+          <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/70 shadow-none hover:text-foreground focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
         </div>
 
         <SidebarHeader className="px-2 pb-1 pt-1.5 group-data-[collapsible=icon]/sidebar:px-2 group-data-[collapsible=icon]/sidebar:pt-2">

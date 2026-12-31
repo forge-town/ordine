@@ -17,26 +17,17 @@ const ACTIVE = [
   "waiting_for_input",
   "cancelling",
 ] satisfies ExecutionJobState[];
+const scopeFilter = (identity: ExecutionIdentity) =>
+  identity.includeWorkspaceSubjects
+    ? eq(table.workspaceId, identity.workspaceId)
+    : and(eq(table.workspaceId, identity.workspaceId), eq(table.subjectId, identity.subjectId));
+
 const identityFilter = (identity: ExecutionIdentity, id: string) =>
-  and(
-    eq(table.id, id),
-    eq(table.workspaceId, identity.workspaceId),
-    eq(table.subjectId, identity.subjectId),
-  );
+  and(eq(table.id, id), scopeFilter(identity));
 
 export const createExecutionJobsDao = (executor: DbExecutor) => ({
   async findById(identity: ExecutionIdentity, id: string) {
-    const rows = await executor
-      .select()
-      .from(table)
-      .where(
-        and(
-          eq(table.id, id),
-          eq(table.workspaceId, identity.workspaceId),
-          eq(table.subjectId, identity.subjectId),
-        ),
-      )
-      .limit(1);
+    const rows = await executor.select().from(table).where(identityFilter(identity, id)).limit(1);
 
     return rows[0] ?? null;
   },
@@ -93,9 +84,7 @@ export const createExecutionJobsDao = (executor: DbExecutor) => ({
     return executor
       .select()
       .from(table)
-      .where(
-        and(eq(table.workspaceId, identity.workspaceId), eq(table.subjectId, identity.subjectId)),
-      )
+      .where(scopeFilter(identity))
       .orderBy(desc(table.createdAt), desc(table.id));
   },
   async claim(job: ExecutionJobRecord, executorId: string, leaseMs: number, now: Date) {

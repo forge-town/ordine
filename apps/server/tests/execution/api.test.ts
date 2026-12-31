@@ -1,16 +1,25 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { errAsync, okAsync } from "neverthrow";
 import { ExecutionErrorSchema, ExecutionReadinessSchema } from "@repo/schemas";
 import { createExecutionApi } from "../../src/execution/createExecutionApi";
 import * as f from "./fixtures";
 
+beforeEach(() => {
+  vi.stubEnv("ORDINE_NODE_NAME", "test-node");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 const agentPrincipal = {
   ...f.principal,
-  triggeredBy: { kind: "agent", label: "智能体调用", remote: false, viaRelay: false },
+  triggeredBy: { kind: "agent", label: "test-node", remote: false, viaRelay: false },
 };
 const desktopPrincipal = {
   ...f.appPrincipal,
-  triggeredBy: { kind: "desktop", label: "桌面端手动", remote: false, viaRelay: false },
+  includeWorkspaceSubjects: true,
+  triggeredBy: { kind: "desktop", label: "test-node", remote: false, viaRelay: false },
 };
 const setup = () => {
   const service = f.mockService();

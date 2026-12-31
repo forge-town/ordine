@@ -10,7 +10,7 @@ export const runtimeCatalogEntryIsSelectable = (entry: AgentRuntimeCatalogEntry)
   entry.availability === "launchable" &&
   entry.runtimeConfigId !== null;
 
-export const DEFAULT_FIRST_OUTPUT_TIMEOUT_SECONDS = 45;
+export const DEFAULT_FIRST_OUTPUT_TIMEOUT_SECONDS = 180;
 
 const defaultModelId = (entry: AgentRuntimeCatalogEntry): string | undefined =>
   entry.models.find((model) => model.isDefault)?.id ?? entry.models[0]?.id;
@@ -48,15 +48,27 @@ export const resolveAgentExecutionChoice = (
   catalog: AgentRuntimeCatalogEntry[],
   settings: Settings | undefined,
   requestedRuntimeConfigId?: string | null,
+  options?: {
+    defaultCandidateIds?: readonly string[];
+    fallbackRuntimeConfigId?: string | null;
+  },
 ): AgentExecutionChoice | null => {
   const selectable = catalog.filter(runtimeCatalogEntryIsSelectable);
+  const candidatePool =
+    options?.defaultCandidateIds && options.defaultCandidateIds.length > 0
+      ? selectable.filter(
+          (candidate) =>
+            candidate.runtimeConfigId !== null &&
+            options.defaultCandidateIds?.includes(candidate.runtimeConfigId),
+        )
+      : selectable;
+  const pool = candidatePool.length > 0 ? candidatePool : selectable;
   const entry =
-    selectable.find((candidate) => candidate.runtimeConfigId === requestedRuntimeConfigId) ??
-    selectable.find(
-      (candidate) => candidate.runtimeConfigId === settings?.defaultAgentRuntimeConfigId,
-    ) ??
-    selectable.find((candidate) => candidate.runtime === settings?.defaultAgentRuntime) ??
-    selectable[0];
+    pool.find((candidate) => candidate.runtimeConfigId === requestedRuntimeConfigId) ??
+    pool.find((candidate) => candidate.runtimeConfigId === settings?.defaultAgentRuntimeConfigId) ??
+    pool.find((candidate) => candidate.runtime === settings?.defaultAgentRuntime) ??
+    pool.find((candidate) => candidate.runtimeConfigId === options?.fallbackRuntimeConfigId) ??
+    pool[0];
   if (!entry) return null;
 
   return executionChoiceForRuntime(

@@ -2,20 +2,26 @@ import { advanceAgentReplay, type AgentReplay } from "./agentReplay";
 import { OperationSessions } from "./OperationSessions";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useCreate, useList, useOne } from "@refinedev/core";
+import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ResultAsync } from "neverthrow";
 import type { ExecutionEvent, ExecutionJob, ExecutionJobResult } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
+import { cn } from "@repo/ui/lib/utils";
 import { jobLabels, terminalStates } from "../../pages/ExecutionWorkspacePage/useJobData";
+import { JsonOutputView } from "../JsonOutputView";
 import { ExecutionArtifactButton } from "./ExecutionArtifactButton";
 import { advanceCheckpointProgress, type CheckpointProgress } from "./checkpointProgress";
+import type { ExecutionCardSurface } from "./ExecutionRequestCard";
 
 export const ExecutionJobCard = ({
   jobId,
+  surface = "default",
   onJob,
   onEvents,
 }: {
   jobId: string;
+  surface?: ExecutionCardSurface;
   onJob?: (job: ExecutionJob) => void;
   onEvents?: (events: ExecutionEvent[]) => void;
 }) => {
@@ -145,16 +151,32 @@ export const ExecutionJobCard = ({
       (artifact) => artifact.jobId === jobId && artifact.state === "published",
     ) ?? [];
 
+  const buttonClass = cn("transition-colors", surface === "agent" && "rounded-[3px]");
+
   return (
     <article
-      className="space-y-3 rounded-xl border border-border bg-background p-3 text-xs"
+      className={cn(
+        "space-y-2.5 border p-3 text-xs",
+        surface === "agent"
+          ? "rounded-[4px] border-foreground/15 bg-background/95 shadow-[2px_2px_0_rgb(23_25_29/8%)] dark:border-white/12 dark:shadow-[2px_2px_0_rgb(0_0_0/45%)]"
+          : "rounded-xl border-border bg-background",
+      )}
       data-testid="execution-job-card"
     >
-      <p className="font-medium" role="status">
-        {state
-          ? t("executionUi.jobState." + state, { defaultValue: jobLabels[state] })
-          : t("executionUi.loadingRunStatus")}
-      </p>
+      <div className="flex items-center gap-1.5">
+        {state === "succeeded" ? (
+          <CheckCircle2 className="size-3.5 shrink-0 text-success" />
+        ) : state === "failed" || state === "cancelled" ? (
+          <AlertCircle className="size-3.5 shrink-0 text-destructive" />
+        ) : (
+          <LoaderCircle className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" />
+        )}
+        <p className="font-medium text-foreground" role="status">
+          {state
+            ? t("executionUi.jobState." + state, { defaultValue: jobLabels[state] })
+            : t("executionUi.loadingRunStatus")}
+        </p>
+      </div>
       {(job.query.error || result.query.error || error || job.result?.error) && (
         <p className="text-destructive" role="alert">
           {error ??
@@ -166,18 +188,34 @@ export const ExecutionJobCard = ({
       {state && !terminalStates.includes(state) && (
         <div className="flex gap-2">
           {state === "running" && (
-            <Button disabled={busy} size="sm" variant="outline" onClick={handlePause}>
+            <Button
+              className={buttonClass}
+              disabled={busy}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={handlePause}
+            >
               {t("executionUi.pause")}
             </Button>
           )}
           {state === "paused" && (
-            <Button disabled={busy} size="sm" variant="outline" onClick={handleResume}>
+            <Button
+              className={buttonClass}
+              disabled={busy}
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={handleResume}
+            >
               {t("executionUi.continue")}
             </Button>
           )}
           <Button
+            className={buttonClass}
             disabled={busy || state === "cancelling"}
             size="sm"
+            type="button"
             variant="outline"
             onClick={handleCancel}
           >
@@ -192,8 +230,10 @@ export const ExecutionJobCard = ({
         checkpoints.map(([nodeId]) => (
           <Button
             key={nodeId}
+            className={buttonClass}
             disabled={busy || events.result.data.length >= 1000}
             size="sm"
+            type="button"
             value={nodeId}
             variant="outline"
             onClick={handleCheckpoint}
@@ -203,8 +243,10 @@ export const ExecutionJobCard = ({
         ))}
       {Object.keys(progress.nodes).length > 0 && (
         <details>
-          <summary>{t("executionUi.nodeProgress")}</summary>
-          <ul className="mt-2 space-y-1">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+            {t("executionUi.nodeProgress")}
+          </summary>
+          <ul className="mt-2 space-y-1 font-mono text-[11px] text-muted-foreground">
             {Object.entries(progress.nodes).map(([nodeId, node]) => (
               <li key={nodeId} className="break-all">
                 {nodeId} · {node.state}
@@ -221,7 +263,7 @@ export const ExecutionJobCard = ({
         />
       ) : null}
       {artifacts.map((artifact) => (
-        <ExecutionArtifactButton key={artifact.artifactId} artifact={artifact} />
+        <ExecutionArtifactButton key={artifact.artifactId} artifact={artifact} surface={surface} />
       ))}
       {state === "succeeded" && !currentResult && !result.query.error && (
         <p role="status">{t("canvas.loadingResults")}</p>
@@ -233,15 +275,19 @@ export const ExecutionJobCard = ({
       )}
       {currentResult?.outputs && (
         <details>
-          <summary className="cursor-pointer">{t("executionUi.viewOutput")}</summary>
-          <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-words">
-            {JSON.stringify(currentResult.outputs, null, 2)}
-          </pre>
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+            {t("executionUi.viewOutput")}
+          </summary>
+          <div className="mt-2">
+            <JsonOutputView compact maxHeightClassName="max-h-56" value={currentResult.outputs} />
+          </div>
         </details>
       )}
       <details>
-        <summary className="cursor-pointer text-muted-foreground">{t("executionUi.runId")}</summary>
-        <p className="mt-1 break-all">{jobId}</p>
+        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+          {t("executionUi.runId")}
+        </summary>
+        <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">{jobId}</p>
       </details>
     </article>
   );

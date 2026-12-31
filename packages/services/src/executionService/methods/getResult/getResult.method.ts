@@ -7,9 +7,10 @@ export const createGetResultMethod =
   (principal: ExecutionPrincipal, id: string) =>
     (0, serviceBindings.scoped)(principal, "execution:read", async (identity) => {
       const job = await (0, serviceBindings.requireJob)(identity, id);
+      const jobIdentity = { workspaceId: job.workspaceId, subjectId: job.subjectId };
       const [result, prepared, attempts, artifacts, diagnostics] = await Promise.all([
         serviceBindings.deps.repository.getPipelineRun(identity, job.id),
-        serviceBindings.deps.repository.getPrepared(identity, job.preparedRunId),
+        serviceBindings.deps.repository.getPrepared(jobIdentity, job.preparedRunId),
         serviceBindings.deps.jobs.listAttempts(identity, job.id),
         serviceBindings.deps.jobs.listArtifacts(identity, job.id),
         serviceBindings.deps.jobs.listAttemptDiagnostics(identity, job.id),

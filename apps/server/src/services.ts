@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@repo/db";
+import { resolveLocalNodeDisplayName } from "./lib/nodeIdentity";
 import {
   configureAgentRunController,
   createAgentControlService,
@@ -97,7 +98,7 @@ const startRoutineExecution = async (opts: {
     ...(inputs ? { inputs } : {}),
     triggeredBy: {
       kind: "schedule",
-      label: "定时任务",
+      label: resolveLocalNodeDisplayName(),
       remote: false,
       viaRelay: false,
     },

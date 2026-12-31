@@ -1,4 +1,4 @@
-import { useWorkspaceFilters } from "../../../hooks/useWorkspace";
+import { useWorkspaceFilters, useWorkspaceId } from "../../../hooks/useWorkspace";
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { LayoutGrid, Plus, Table2, Workflow } from "lucide-react";
@@ -32,7 +32,6 @@ import { usePipelinesPageStore } from "../_store";
 import { PipelineCard } from "../PipelineCard";
 import { PipelinesTable } from "../PipelinesTable";
 import { buildPipelineMetrics, filterPipelines } from "../pipelineMetrics";
-import { sidebarStore } from "../../../store/sidebarStore";
 
 const filterKeys = ["all", "savedSkills", "drafts", "scheduled"] as const;
 
@@ -64,7 +63,7 @@ export const PipelinesPageContent = () => {
   const search = useStore(store, (s) => s.search);
   const activeFilter = useStore(store, (s) => s.activeFilter);
   const viewMode = useStore(store, (s) => s.viewMode);
-  const currentWorkspaceId = useStore(sidebarStore, (s) => s.currentWorkspaceId);
+  const currentWorkspaceId = useWorkspaceId();
   const handleSearchInputChange = useStore(store, (s) => s.handleSearchInputChange);
   const handleClearSearchButtonClick = useStore(store, (s) => s.handleClearSearchButtonClick);
   const handleFilterChange = useStore(store, (s) => s.handleFilterChange);

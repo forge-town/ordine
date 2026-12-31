@@ -263,17 +263,30 @@ const runOpenclawDirect = async (opts: AgentRunOptions): Promise<DriverResult> =
   return { text: result.text, events: [] };
 };
 
+const PI_THINKING_LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh"]);
+
 const runPiAgentDirect = async (opts: AgentRunOptions): Promise<DriverResult> => {
-  await reportConnectorInjectionSkipped(
-    opts,
-    "runtime adapter does not yet support run-level MCP injection",
-  );
+  const connectorInjection = await loadConnectorInjection(opts);
+  if (connectorInjection) {
+    await opts.onProgress?.(
+      `[Connector Injection] pi-agent injected: ${describeConnectorInjection(connectorInjection)}`,
+    );
+  }
+  const thinking =
+    opts.reasoningEffort && PI_THINKING_LEVELS.has(opts.reasoningEffort)
+      ? (opts.reasoningEffort as "off" | "minimal" | "low" | "medium" | "high" | "xhigh")
+      : undefined;
 
   const result = await runPiAgent({
     systemPrompt: opts.systemPrompt,
     userPrompt: opts.userPrompt,
     cwd: opts.cwd,
+    executablePath: opts.executablePath,
+    environment: opts.environment,
+    connectorInjection,
+    controlMode: opts.controlMode,
     model: opts.model,
+    thinking,
     signal: opts.signal,
     attachments: opts.attachments,
     resumeSessionId: opts.resumeSessionId,

@@ -24,11 +24,11 @@ export const supportedDefinition = (operation: OperationRevision) => {
     if (
       operation.outputPorts.length !== 1 ||
       operation.outputPorts[0]?.cardinality !== "one" ||
-      !["text", "json"].includes(operation.outputPorts[0]?.valueType ?? "")
+      !["text", "json", "artifact"].includes(operation.outputPorts[0]?.valueType ?? "")
     )
       executionFailure(
         "AGENT_OUTPUT_UNSUPPORTED",
-        "Prompt operations require exactly one text or JSON output port",
+        "Prompt operations require exactly one text, JSON, or artifact output port",
         "outputPorts",
       );
   }

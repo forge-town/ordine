@@ -1,5 +1,5 @@
 import { ResultAsync } from "neverthrow";
-import { sidebarStore as sharedSidebarStore } from "../../store/sidebarStore";
+import { activeWorkspaceId } from "../../hooks/useWorkspace";
 import { createPipelineDraft } from "./createPipelineDraft";
 import { savePendingPipelinePrompt } from "../../lib/pendingPipelinePrompt";
 import { type PipelineCreationWorkspaceProps } from "./PipelineCreationWorkspace";
@@ -66,7 +66,7 @@ export const useCreationRequests = (
         provider: getDataProvider(),
         name: t("pipelines.createNew"),
         description: text,
-        workspaceId: sharedSidebarStore.getState().currentWorkspaceId,
+        workspaceId: activeWorkspaceId(),
       });
       if (createResult.isErr()) {
         draftInFlight.current = false;
@@ -238,10 +238,7 @@ export const useCreationRequests = (
     }
 
     const materializationResult = await ResultAsync.fromPromise(
-      materializePipeline(
-        generationResult.value.pipelineId,
-        sharedSidebarStore.getState().currentWorkspaceId,
-      ),
+      materializePipeline(generationResult.value.pipelineId, activeWorkspaceId()),
       (error) => (error instanceof Error ? error : new Error(String(error))),
     );
     if (activeRequestRef.current === controller) {

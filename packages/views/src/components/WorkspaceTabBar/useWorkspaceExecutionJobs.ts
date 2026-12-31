@@ -100,7 +100,7 @@ export const useWorkspaceExecutionJobs = () => {
   const { activeJobs, completedJobs, jobById } = useMemo(() => {
     const byId = new Map<string, ExecutionJobSummary>();
     for (const job of jobsResult.data) {
-      if (job.workspaceId === workspaceId) {
+      if (job.workspaceId === workspaceId || (!job.workspaceId && workspaceId === "default")) {
         byId.set(job.id, job);
       }
     }

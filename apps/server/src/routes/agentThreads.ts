@@ -119,6 +119,15 @@ const runtimeControlSupport = (runtime: string) => {
       controlReasoningEffort: DEFAULT_CONTROL_REASONING_EFFORT,
     } as const;
   }
+  if (runtime === "pi-agent") {
+    return {
+      supported: true,
+      reason:
+        "Pi Agent control mode runs in an empty temporary cwd with built-in tools disabled and a run-scoped ORDINE MCP extension bridge.",
+      controlModel: null,
+      controlReasoningEffort: null,
+    } as const;
+  }
 
   return {
     supported: false,
@@ -294,7 +303,18 @@ const startControlRun = async ({
   const claudeAuth =
     selected.type === "claude-code"
       ? await prepareClaudeControlAuth(isolatedHome)
-      : { env: {}, isolateHome: true };
+      : selected.type === "pi-agent"
+        ? {
+            env: {
+              PI_CODING_AGENT_DIR:
+                process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"),
+              ...(selected.connection.mode === "local" && selected.connection.env
+                ? selected.connection.env
+                : {}),
+            },
+            isolateHome: false,
+          }
+        : { env: {}, isolateHome: true };
   const resumeFromRunId = canResume ? previous.id : undefined;
   const env = getEnv();
   const port = env.PORT ?? 9433;

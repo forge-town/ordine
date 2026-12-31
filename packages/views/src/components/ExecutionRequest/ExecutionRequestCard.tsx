@@ -1,23 +1,29 @@
 import { useTranslation } from "react-i18next";
 import { useOne } from "@refinedev/core";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ExecutionJob, ExecutionEvent, RunRequestReceipt } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
+import { cn } from "@repo/ui/lib/utils";
 import { ExecutionApprovalCard } from "./ExecutionApprovalCard";
 import { ExecutionJobCard } from "./ExecutionJobCard";
 
+export type ExecutionCardSurface = "default" | "agent";
+
 export const ExecutionRequestCard = ({
   requestId,
+  surface = "default",
   onReceipt,
   onJob: handleJob,
   onEvents: handleEvents,
 }: {
   requestId: string;
+  surface?: ExecutionCardSurface;
   onReceipt?: (receipt: RunRequestReceipt) => void;
   onJob?: (job: ExecutionJob) => void;
   onEvents?: (events: ExecutionEvent[]) => void;
 }) => {
   const { t } = useTranslation();
+  const [resolvedReceipt, setResolvedReceipt] = useState<RunRequestReceipt | null>(null);
 
   const { result: receipt, query } = useOne<RunRequestReceipt>({
     dataProviderName: "execution",
@@ -33,25 +39,49 @@ export const ExecutionRequestCard = ({
             : false,
     },
   });
+
+  const effectiveReceipt =
+    receipt && receipt.state !== "awaiting_approval" ? receipt : (resolvedReceipt ?? receipt);
+
   useEffect(() => {
-    if (receipt) onReceipt?.(receipt);
-  }, [onReceipt, receipt]);
+    if (effectiveReceipt) onReceipt?.(effectiveReceipt);
+  }, [effectiveReceipt, onReceipt]);
+
   const handleRefresh = () => void query.refetch();
-  if (receipt?.state === "accepted")
+  const handleDecision = (nextReceipt?: RunRequestReceipt) => {
+    if (nextReceipt && nextReceipt.requestId === requestId) {
+      setResolvedReceipt(nextReceipt);
+    }
+    void query.refetch();
+  };
+
+  if (effectiveReceipt?.state === "accepted")
     return (
       <ExecutionJobCard
-        key={receipt.jobId}
-        jobId={receipt.jobId}
+        key={effectiveReceipt.jobId}
+        jobId={effectiveReceipt.jobId}
+        surface={surface}
         onEvents={handleEvents}
         onJob={handleJob}
       />
     );
-  if (receipt?.state === "awaiting_approval")
-    return <ExecutionApprovalCard approvalId={receipt.approvalId} onDecision={handleRefresh} />;
+  if (effectiveReceipt?.state === "awaiting_approval")
+    return (
+      <ExecutionApprovalCard
+        approvalId={effectiveReceipt.approvalId}
+        surface={surface}
+        onDecision={handleDecision}
+      />
+    );
 
   return (
     <article
-      className="space-y-2 rounded-xl border border-border bg-background p-3 text-xs"
+      className={cn(
+        "space-y-2 border p-3 text-xs",
+        surface === "agent"
+          ? "rounded-[4px] border-foreground/15 bg-background/95 shadow-[2px_2px_0_rgb(23_25_29/8%)] dark:border-white/12 dark:shadow-[2px_2px_0_rgb(0_0_0/45%)]"
+          : "rounded-xl border-border bg-background",
+      )}
       data-testid="execution-request-card"
     >
       <p className="font-medium">{t("executionUi.runRequest")}</p>
@@ -61,11 +91,18 @@ export const ExecutionRequestCard = ({
           {query.error.message} {t("executionUi.checkTheOriginalRequestBeforeSubmittingAgain")}
         </p>
       )}
-      {receipt?.state === "invalid" && <p role="alert">{receipt.error.message}</p>}
-      {receipt?.state === "rejected" && <p>{t("executionUi.youRejectedThisRun")}</p>}
-      {receipt?.state === "expired" && <p>{t("executionUi.thisRunRequestHasExpired")}</p>}
+      {effectiveReceipt?.state === "invalid" && (
+        <p role="alert">{effectiveReceipt.error.message}</p>
+      )}
+      {effectiveReceipt?.state === "rejected" && <p>{t("executionUi.youRejectedThisRun")}</p>}
+      {effectiveReceipt?.state === "expired" && <p>{t("executionUi.thisRunRequestHasExpired")}</p>}
       {query.error && (
-        <Button size="sm" variant="outline" onClick={handleRefresh}>
+        <Button
+          className={cn("transition-colors", surface === "agent" && "rounded-[3px]")}
+          size="sm"
+          variant="outline"
+          onClick={handleRefresh}
+        >
           {t("executionUi.checkOriginalRequest")}
         </Button>
       )}

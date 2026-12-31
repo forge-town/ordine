@@ -3,13 +3,16 @@ import { Check, Copy, FileCode2, FileText, Package } from "lucide-react";
 import type { ExecutionArtifact, ExecutionPortValues } from "@repo/schemas";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
+import { Switch } from "@repo/ui/switch";
 import { cn } from "@repo/ui/lib/utils";
+import { CodeBlock } from "../../../components/CodeBlock";
 import { ExecutionArtifactButton } from "../../../components/ExecutionRequest/ExecutionArtifactButton";
 import {
   displayArtifactMimeType,
   extractHtmlDocument,
   HtmlPreviewFrame,
 } from "../../../components/HtmlPreviewFrame";
+import { JsonOutputView, parseJsonOutput } from "../../../components/JsonOutputView";
 import { MarkdownContent } from "../../../components/MarkdownContent";
 import { toastStore } from "../../../store/toastStore";
 import { formatBytes } from "../jobDetailUtils";
@@ -35,12 +38,14 @@ const extractTextOutputs = (outputs: ExecutionPortValues) => {
 export const JobArtifactsPanel = ({ artifacts, outputs }: JobArtifactsPanelProps) => {
   const [copiedOutput, setCopiedOutput] = useState(false);
   const [outputView, setOutputView] = useState<"rendered" | "json">("rendered");
+  const [jsonFormatted, setJsonFormatted] = useState(true);
   const outputEntries = outputs ? Object.entries(outputs) : [];
   const textOutputs = outputs ? extractTextOutputs(outputs) : [];
   const canRenderOutputs = textOutputs.length > 0;
   const effectiveOutputView = canRenderOutputs ? outputView : "json";
 
   const handleSelectOutputView = (mode: "rendered" | "json") => setOutputView(mode);
+  const handleToggleJsonFormatted = (checked: boolean) => setJsonFormatted(checked);
 
   const handleCopyOutputs = () => {
     if (!outputs) return;
@@ -122,6 +127,18 @@ export const JobArtifactsPanel = ({ artifacts, outputs }: JobArtifactsPanelProps
               <h2 className="text-xs font-semibold text-foreground">最终输出</h2>
             </div>
             <div className="flex items-center gap-1.5">
+              {effectiveOutputView === "json" ? (
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10.5px] text-muted-foreground select-none hover:text-foreground">
+                  <span>格式化</span>
+                  <Switch
+                    aria-label="格式化 JSON"
+                    checked={jsonFormatted}
+                    className="h-4 w-7 [&_[data-slot=switch-thumb]]:size-3"
+                    data-testid="job-final-outputs-json-format"
+                    onCheckedChange={handleToggleJsonFormatted}
+                  />
+                </label>
+              ) : null}
               {canRenderOutputs ? (
                 <div className="inline-flex items-center rounded-md border border-border/70 bg-background p-0.5">
                   <Button
@@ -172,6 +189,7 @@ export const JobArtifactsPanel = ({ artifacts, outputs }: JobArtifactsPanelProps
             <div className="max-h-96 space-y-3 overflow-auto bg-surface-2/20 p-3.5">
               {textOutputs.map((entry, index) => {
                 const htmlDoc = extractHtmlDocument(entry.text);
+                const parsedJson = htmlDoc ? null : parseJsonOutput(entry.text);
 
                 return (
                   <div key={`${entry.portId}-${index}`} className="space-y-1">
@@ -184,6 +202,8 @@ export const JobArtifactsPanel = ({ artifacts, outputs }: JobArtifactsPanelProps
                       <div className="overflow-hidden rounded-lg border border-border">
                         <HtmlPreviewFrame className="h-72" html={htmlDoc} title={entry.portId} />
                       </div>
+                    ) : parsedJson?.isJson ? (
+                      <JsonOutputView compact maxHeightClassName="max-h-72" value={entry.text} />
                     ) : (
                       <MarkdownContent className="text-xs" content={entry.text} />
                     )}
@@ -191,9 +211,17 @@ export const JobArtifactsPanel = ({ artifacts, outputs }: JobArtifactsPanelProps
                 );
               })}
             </div>
+          ) : jsonFormatted ? (
+            <div className="p-3">
+              <CodeBlock
+                code={JSON.stringify(outputs, null, 2)}
+                language="json"
+                maxHeightClassName="max-h-80"
+              />
+            </div>
           ) : (
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words bg-surface-2/30 p-3.5 font-mono text-[11.5px] leading-relaxed text-foreground">
-              {JSON.stringify(outputs, null, 2)}
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all bg-surface-2/30 p-3.5 font-mono text-[11.5px] leading-relaxed text-foreground">
+              {JSON.stringify(outputs)}
             </pre>
           )}
         </section>

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { ExecutionErrorSchema, ExecutionPrincipalSchema } from "@repo/schemas";
 import { createExecutionAuthMiddleware, type ExecutionAuthEnv } from "../../src/execution/auth";
 
@@ -9,8 +9,8 @@ const principal = {
   workspaceId: "workspace-1",
   scopes: ["execution:read" as const],
 };
-const agentTrigger = { kind: "agent", label: "智能体调用", remote: false, viaRelay: false };
-const desktopTrigger = { kind: "desktop", label: "桌面端手动", remote: false, viaRelay: false };
+const agentTrigger = { kind: "agent", label: "test-node", remote: false, viaRelay: false };
+const desktopTrigger = { kind: "desktop", label: "test-node", remote: false, viaRelay: false };
 const options = {
   ...principal,
   mode: "service" as const,
@@ -49,7 +49,13 @@ const createApp = (
 };
 const headers = { Authorization: `Bearer ${token}` };
 
-afterEach(() => vi.useRealTimers());
+beforeEach(() => {
+  vi.stubEnv("ORDINE_NODE_NAME", "test-node");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
 
 describe("execution authentication boundary", () => {
   it("clears credential timers on success, rejection and timeout, and consumes late rejection", async () => {
@@ -242,6 +248,7 @@ describe("execution authentication boundary", () => {
       expect(await response.json()).toEqual({
         ...principal,
         scopes,
+        ...(credential === appToken ? { includeWorkspaceSubjects: true } : {}),
         triggeredBy: credential === appToken ? desktopTrigger : agentTrigger,
       });
     }
@@ -288,6 +295,37 @@ describe("native desktop origin", () => {
 });
 
 describe("execution apiKeyAuth", () => {
+  it("trusts one configured key ID, never its name, client label or caller headers", async () => {
+    const id = "key_738c9b61-bbec-48f4-ad2b-c098bb915e17";
+    const valid = "ord_sk_valid_remote_workspace_key";
+    const other = "ord_sk_other_remote_workspace_key";
+    for (const directApiKeyId of [id, undefined]) {
+      const app = createApp({
+        apiKeyAuth: {
+          directApiKeyId,
+          principal: { ...principal, scopes: ["execution:submit", "execution:approve"] },
+          audience: "app",
+          verify: (key) => ({ id: key === valid ? id : "other", name: "Same display name" }),
+        },
+      });
+      for (const key of [valid, other]) {
+        const res = await app.request("/api/execution/principal", {
+          headers: {
+            Authorization: "Bearer " + key,
+            "X-Ordine-Trigger-Actor": id,
+            "X-Ordine-Caller-Client": "ordine-desktop",
+            "X-Ordine-Caller-Host": "client",
+          },
+        });
+        expect(res.status).toBe(200);
+        const identity = ExecutionPrincipalSchema.parse(await res.json());
+        expect(identity.directPipelineRun).toBe(
+          directApiKeyId === id && key === valid ? true : undefined,
+        );
+      }
+    }
+  });
+
   it("authenticates valid settings API keys with full app scopes and rejects invalid keys", async () => {
     const app = createApp({
       apiKeyAuth: {
@@ -301,6 +339,7 @@ describe("execution apiKeyAuth", () => {
     });
     expect(okResponse.status).toBe(200);
     expect(await okResponse.json()).toEqual({
+      includeWorkspaceSubjects: true,
       triggeredBy: { kind: "api_key", label: "API 密钥", remote: true, viaRelay: false },
       ...principal,
       scopes: ["execution:read", "execution:approve"],

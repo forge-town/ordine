@@ -93,6 +93,20 @@ export const probeRuntimeCapabilities = async ({
       autoPermissions: help.includes("--auto"),
     };
   }
+  if (runtime === "pi-agent") {
+    const help = await runHelp(path, ["--help"]);
+
+    return {
+      structuredOutput: help.includes("--mode") && /\brpc\b/i.test(help),
+      partialMessages: true,
+      resume: help.includes("--session") || help.includes("--continue"),
+      sessionId: false,
+      skipPermissions: false,
+      reasoningEffort: help.includes("--thinking"),
+      variant: false,
+      autoPermissions: false,
+    };
+  }
 
   return {
     structuredOutput: false,

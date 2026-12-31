@@ -92,12 +92,12 @@ describe("agent execution choice", () => {
       model: "gpt-5.6",
       reasoningEffort: "high",
       speed: "priority",
-      firstOutputTimeoutSeconds: 45,
+      firstOutputTimeoutSeconds: 180,
     });
     expect(changeExecutionRuntime(catalog, settings, "local-opencode")).toEqual({
       runtimeConfigId: "local-opencode",
       model: "anthropic/claude-sonnet-4-5",
-      firstOutputTimeoutSeconds: 45,
+      firstOutputTimeoutSeconds: 180,
     });
   });
 
@@ -113,7 +113,7 @@ describe("agent execution choice", () => {
       model: "gpt-5.6",
       reasoningEffort: "medium",
       speed: "standard",
-      firstOutputTimeoutSeconds: 45,
+      firstOutputTimeoutSeconds: 180,
     });
   });
 
@@ -149,5 +149,43 @@ describe("agent execution choice", () => {
     });
 
     expect(resolveAgentExecutionChoice([experimental], settings)).toBeNull();
+  });
+
+  it("prefers settings default when supported, otherwise falls back to fallbackRuntimeConfigId instead of the first listed runtime", () => {
+    const claudeEntry = catalogEntry({
+      runtime: "claude-code",
+      runtimeConfigId: "local-claude-code",
+      models: [{ id: "claude-sonnet-4-6", displayName: "Claude Sonnet 4.6", isDefault: true }],
+    });
+    const combinedCatalog = [claudeEntry, ...catalog];
+
+    expect(
+      resolveAgentExecutionChoice(combinedCatalog, settings, null, {
+        defaultCandidateIds: ["local-claude-code", "local-codex"],
+        fallbackRuntimeConfigId: "local-codex",
+      }),
+    ).toMatchObject({
+      runtimeConfigId: "local-codex",
+      model: "gpt-5.6",
+    });
+
+    expect(
+      resolveAgentExecutionChoice(
+        combinedCatalog,
+        {
+          ...settings,
+          defaultAgentRuntime: "opencode",
+          defaultAgentRuntimeConfigId: "local-opencode",
+        },
+        null,
+        {
+          defaultCandidateIds: ["local-claude-code", "local-codex"],
+          fallbackRuntimeConfigId: "local-codex",
+        },
+      ),
+    ).toMatchObject({
+      runtimeConfigId: "local-codex",
+      model: "gpt-5.6",
+    });
   });
 });

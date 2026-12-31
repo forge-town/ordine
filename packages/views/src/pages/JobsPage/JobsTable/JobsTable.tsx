@@ -5,8 +5,6 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Copy,
   ExternalLink,
   Pause,
@@ -26,6 +24,7 @@ import {
 } from "@repo/ui/context-menu";
 import { cn } from "@repo/ui/lib/utils";
 import type { ExecutionJobSummary } from "@repo/schemas";
+import { TablePagination } from "../../../components/TablePagination";
 import { useOptionalPlatform } from "../../../platform";
 import { JobStateBadge } from "../JobStateBadge";
 import { JobTriggerBadge } from "../JobTriggerBadge";
@@ -44,7 +43,7 @@ type JobAction = "cancel" | "pause" | "rerun" | "resume";
 type SortDirection = "asc" | "desc";
 type SortKey = "duration" | "job" | "started" | "status";
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 20;
 const COLUMNS = "grid-cols-[minmax(200px,1fr)_140px_104px_84px_76px_104px]";
 
 const ACTION_ICON: Record<JobAction, typeof Play> = {
@@ -103,10 +102,11 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
     toastStore.getState().addToast({ type: "success", title: `已复制${label}` });
   };
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [sortKey, setSortKey] = useState<SortKey>("started");
   const handleOpenJob = onOpen;
-  const pageCount = Math.max(1, Math.ceil(jobs.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(jobs.length / pageSize));
 
   useEffect(() => {
     setPage((current) => Math.min(current, pageCount - 1));
@@ -116,8 +116,8 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
     const direction = sortDirection === "asc" ? 1 : -1;
     const sorted = [...jobs].sort((a, b) => compareJobs(a, b, sortKey) * direction);
 
-    return sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  }, [jobs, page, sortDirection, sortKey]);
+    return sorted.slice(page * pageSize, (page + 1) * pageSize);
+  }, [jobs, page, pageSize, sortDirection, sortKey]);
 
   const handleSort = (key: SortKey) => {
     setPage(0);
@@ -152,8 +152,11 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
       },
     );
   };
-  const handlePreviousPage = () => setPage((current) => Math.max(0, current - 1));
-  const handleNextPage = () => setPage((current) => Math.min(pageCount - 1, current + 1));
+  const handlePageChange = (nextPage: number) => setPage(nextPage);
+  const handlePageSizeChange = (nextPageSize: number) => {
+    setPageSize(nextPageSize);
+    setPage(0);
+  };
 
   const renderSortHeader = (key: SortKey, label: string, align: "left" | "right" = "left") => {
     const active = sortKey === key;
@@ -212,7 +215,7 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
                     >
                       <span className="truncate text-xs font-medium">{pipelineName}</span>
                       <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                        {job.id.slice(0, 8)} · r{job.pipelineRevision}
+                        {job.id.slice(0, 8)}
                       </span>
                     </Button>
                     <div className="min-w-0">
@@ -289,35 +292,13 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
         </div>
       </div>
 
-      {pageCount > 1 ? (
-        <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3.5 py-2">
-          <span className="mr-auto text-[10px] text-muted-foreground">
-            {t("jobs.table.page", { current: page + 1, total: pageCount })}
-          </span>
-          <Button
-            unstyled
-            aria-label={t("jobs.table.previousPage")}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30"
-            disabled={page === 0}
-            title={t("jobs.table.previousPage")}
-            type="button"
-            onClick={handlePreviousPage}
-          >
-            <ChevronLeft className="size-3.5" />
-          </Button>
-          <Button
-            unstyled
-            aria-label={t("jobs.table.nextPage")}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30"
-            disabled={page >= pageCount - 1}
-            title={t("jobs.table.nextPage")}
-            type="button"
-            onClick={handleNextPage}
-          >
-            <ChevronRight className="size-3.5" />
-          </Button>
-        </div>
-      ) : null}
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalItems={jobs.length}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+      />
     </div>
   );
 };

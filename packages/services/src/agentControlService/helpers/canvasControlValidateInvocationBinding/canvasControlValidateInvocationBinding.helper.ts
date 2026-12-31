@@ -30,8 +30,8 @@ export const validateInvocationBinding = ({
       canvasError(
         actionId,
         "RUN_BINDING_MISMATCH",
-        "The tool input runId does not match the authenticated Agent run.",
-        false,
+        "The tool input runId does not match the authenticated Agent run. Omit runId so ORDINE binds the authenticated run automatically.",
+        true,
         { field: "runId" },
       ),
     );

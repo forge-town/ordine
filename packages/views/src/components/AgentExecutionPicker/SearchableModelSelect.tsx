@@ -21,6 +21,7 @@ interface SearchableModelSelectProps {
   disabled?: boolean;
   models: RuntimeModel[];
   supportsCustomModel: boolean;
+  triggerTestId?: string;
   value?: string;
   onChange: (model: string) => void;
 }
@@ -30,6 +31,7 @@ export const SearchableModelSelect = ({
   disabled,
   models,
   supportsCustomModel,
+  triggerTestId = "agent-execution-model-trigger",
   value,
   onChange: handleChange,
 }: SearchableModelSelectProps) => {
@@ -93,7 +95,7 @@ export const SearchableModelSelect = ({
           "flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground outline-none transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
-        data-testid="agent-execution-model-trigger"
+        data-testid={triggerTestId}
         disabled={disabled}
       >
         <span className="max-w-48 truncate">

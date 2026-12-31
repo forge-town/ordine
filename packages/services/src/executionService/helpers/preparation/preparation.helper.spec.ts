@@ -147,6 +147,28 @@ describe("execution preparation boundary", () => {
     expect(f.repository.submitRun).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])("uses only the authenticated direct-run policy (%s)", async (direct) => {
+    const f = setup(true);
+    const { apiVersion: _apiVersion, expectedRevision: _expectedRevision, ...flatInput } = f.input;
+    const apiKeyPrincipal = {
+      ...(direct ? { directPipelineRun: true as const } : {}),
+      ...f.principal,
+      triggeredBy: {
+        kind: "api_key" as const,
+        label: "CI Key",
+        actorId: "key-1",
+        remote: true,
+        viaRelay: true,
+      },
+    };
+    const result = await f.service.submit(apiKeyPrincipal, flatInput);
+    expect(result.isOk()).toBe(true);
+    const prepared = f.repository.submitRun.mock.calls[0]![3];
+    expect(prepared.risk.requiresApproval).toBe(!direct);
+    expect(prepared.risk.reasons.length).toBe(direct ? 0 : 1);
+    expect(prepared.pipeline.revision).toBe(1);
+  });
+
   it("rejects stale revisions and missing scopes before creating a Job", async () => {
     const f = setup();
     const stale = await f.service.submit(f.principal, { ...f.input, expectedRevision: 2 });

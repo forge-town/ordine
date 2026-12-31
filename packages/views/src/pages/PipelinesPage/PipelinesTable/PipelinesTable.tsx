@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useDelete } from "@refinedev/core";
 import {
@@ -20,6 +20,7 @@ import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/table";
+import { TablePagination } from "../../../components/TablePagination";
 import { cn } from "@repo/ui/lib/utils";
 import { ResourceName } from "../../../constants";
 import { StatusPill } from "../../../components/primitives";
@@ -82,8 +83,11 @@ export const PipelinesTable = ({
   const { mutate: deletePipeline } = useDelete();
   const [sortKey, setSortKey] = useState<SortKey>("updatedAt");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const handleSort = (key: SortKey) => {
+    setPage(0);
     if (sortKey === key) {
       setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
 
@@ -113,6 +117,22 @@ export const PipelinesTable = ({
       return (leftTs - rightTs) * direction;
     });
   }, [metricsByPipeline, pipelines, sortDirection, sortKey]);
+
+  const pageCount = Math.max(1, Math.ceil(sortedPipelines.length / pageSize));
+  useEffect(() => {
+    setPage((current) => Math.min(current, pageCount - 1));
+  }, [pageCount]);
+
+  const visiblePipelines = useMemo(
+    () => sortedPipelines.slice(page * pageSize, (page + 1) * pageSize),
+    [page, pageSize, sortedPipelines],
+  );
+
+  const handlePageChange = (nextPage: number) => setPage(nextPage);
+  const handlePageSizeChange = (nextPageSize: number) => {
+    setPageSize(nextPageSize);
+    setPage(0);
+  };
 
   const handleRowOpen = (pipelineId: string) => {
     void navigate({ to: "/canvas", search: { id: pipelineId } });
@@ -191,7 +211,7 @@ export const PipelinesTable = ({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sortedPipelines.map((pipeline) => {
+          {visiblePipelines.map((pipeline) => {
             const metrics = metricsByPipeline.get(pipeline.id);
             const isPlaying = playingPipelineId === pipeline.id;
             const triggerKind = getTriggerKind(pipeline);
@@ -328,6 +348,13 @@ export const PipelinesTable = ({
           })}
         </TableBody>
       </Table>
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalItems={sortedPipelines.length}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+      />
     </div>
   );
 };

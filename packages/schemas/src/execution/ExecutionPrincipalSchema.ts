@@ -38,6 +38,8 @@ export const ExecutionPrincipalSchema = z.strictObject({
   subjectId: ExecutionIdentifierSchema,
   workspaceId: ExecutionIdentifierSchema,
   scopes: z.array(ExecutionScopeSchema).max(8),
+  directPipelineRun: z.literal(true).optional(),
+  includeWorkspaceSubjects: z.boolean().optional(),
   triggeredBy: ExecutionTriggerMetadataSchema.optional(),
 });
 export type ExecutionPrincipal = z.infer<typeof ExecutionPrincipalSchema>;

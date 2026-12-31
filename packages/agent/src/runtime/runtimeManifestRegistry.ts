@@ -88,9 +88,10 @@ const manifests = [
   {
     runtime: "pi-agent",
     displayName: "Pi Agent",
-    supportLevel: "experimental",
+    supportLevel: "supported",
     binaries: ["pi"],
     versionArgs: ["--version"],
+    supportsCustomModel: true,
     streamFormat: "pi-rpc",
     capabilities: {
       textStreaming: "delta",
@@ -99,7 +100,7 @@ const manifests = [
       usage: true,
       cancellation: "protocol",
       resume: "session",
-      mcpInjection: "none",
+      mcpInjection: "config",
       imageInput: true,
     },
   },

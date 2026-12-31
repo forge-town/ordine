@@ -2,7 +2,7 @@ import { browserStorage } from "@repo/ui/lib/browserStorage";
 import { pipelineCreationSessionKey } from "./sessionKey";
 import { type MutableRefObject, useEffect, useState } from "react";
 import { ResultAsync } from "neverthrow";
-import { sidebarStore as sharedSidebarStore } from "../../store/sidebarStore";
+import { activeWorkspaceId } from "../../hooks/useWorkspace";
 import type { MaterializeGeneratedPipeline } from "../../lib/materializeGeneratedPipeline";
 import type {
   PipelineAgentPlanEvent,
@@ -107,7 +107,7 @@ export const usePipelineCreationSessionRecovery = ({
         if (generatedPipelineId) {
           const localPipelineId = await materializePipeline(
             generatedPipelineId,
-            sharedSidebarStore.getState().currentWorkspaceId,
+            activeWorkspaceId(),
           );
           if (controller.signal.aborted) {
             throw new DOMException("The operation was aborted", "AbortError");

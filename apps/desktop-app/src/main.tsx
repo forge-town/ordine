@@ -3,11 +3,15 @@ import { createRoot } from "react-dom/client";
 import { AppErrorBoundary } from "@repo/views/AppErrorBoundary";
 import { ServerGate } from "./components/ServerGate";
 import { DesktopWorkspace } from "./components/DesktopWorkspace";
+import { RemoteWebShell } from "./web/RemoteWebShell";
 import "./plugins/init";
 import "./lib/i18n";
 import "./styles.css";
 
-if (navigator.userAgent.includes("Macintosh")) {
+const isTauriRuntime =
+  globalThis.window !== undefined && "__TAURI_INTERNALS__" in globalThis.window;
+
+if (isTauriRuntime && navigator.userAgent.includes("Macintosh")) {
   document.documentElement.dataset.titlebar = "overlay";
 }
 
@@ -28,9 +32,13 @@ if (rootElement) {
   createRoot(rootElement).render(
     <StrictMode>
       <AppErrorBoundary>
-        <ServerGate>
-          <DesktopWorkspace />
-        </ServerGate>
+        {isTauriRuntime ? (
+          <ServerGate>
+            <DesktopWorkspace />
+          </ServerGate>
+        ) : (
+          <RemoteWebShell />
+        )}
       </AppErrorBoundary>
     </StrictMode>,
   );

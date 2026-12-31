@@ -5,12 +5,19 @@ type UnknownRecord = Record<string, unknown>;
 export type PiRpcEventState = {
   startedAt: number;
   sawVisibleOutput: boolean;
+  streaming: boolean;
   thinking: boolean;
   textParts: string[];
   tools: Map<string, { name: string; completed: boolean }>;
 };
 
-export type PiRpcEventAction = { type: "continue" | "end" | "failed"; message?: string };
+export type PiRpcEventAction = {
+  type: "continue" | "end" | "failed" | "transient_error";
+  message?: string;
+};
+
+const TRANSIENT_STREAM_ERROR =
+  /upstream response stream was interrupted|stream.*interrupt|ended without|stream ended before|socket hang up|connection.?lost|connection.?reset|other side closed|fetch failed|ECONNRESET|ETIMEDOUT|\b50[234]\b|\b524\b|overloaded|rate.?limit|too many requests|service.?unavailable|terminated/iu;
 
 const asRecord = (value: unknown): UnknownRecord | undefined =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -56,11 +63,13 @@ export const mapPiRpcEvent = (
   }
   if (raw["type"] === "agent_end") return { type: "end" };
   if (raw["type"] === "turn_start") {
+    state.streaming = false;
     emit({ type: "status", phase: "thinking", message: "Pi turn started" });
 
     return { type: "continue" };
   }
   if (raw["type"] === "turn_end") {
+    state.streaming = false;
     const message = asRecord(raw["message"]);
     const usage = asRecord(message?.["usage"]);
     const cost = asRecord(usage?.["cost"]);
@@ -79,9 +88,14 @@ export const mapPiRpcEvent = (
       });
     }
     if (message?.["stopReason"] === "error") {
+      const errorMessage = asString(message["errorMessage"]) ?? "Pi agent turn failed";
+      if (TRANSIENT_STREAM_ERROR.test(errorMessage)) {
+        return { type: "transient_error", message: errorMessage };
+      }
+
       return {
         type: "failed",
-        message: asString(message["errorMessage"]) ?? "Pi agent turn failed",
+        message: errorMessage,
       };
     }
 
@@ -95,7 +109,10 @@ export const mapPiRpcEvent = (
       if (text) {
         state.sawVisibleOutput = true;
         state.textParts.push(text);
-        emit({ type: "status", phase: "streaming", message: "Pi is streaming" });
+        if (!state.streaming) {
+          state.streaming = true;
+          emit({ type: "status", phase: "streaming", message: "Pi is streaming" });
+        }
         emit({ type: "text_delta", text });
       }
 
@@ -135,6 +152,7 @@ export const mapPiRpcEvent = (
   }
 
   if (raw["type"] === "tool_execution_start") {
+    state.streaming = false;
     const id = asString(raw["toolCallId"]);
     if (!id) return { type: "continue" };
     const name = asString(raw["toolName"]) ?? "tool";

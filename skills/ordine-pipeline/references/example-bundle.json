@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "operations": [
+    {
+      "id": "op-markdown-polish",
+      "name": "Markdown Copy Check",
+      "description": "Validate headings, placeholders, and formatting rules on input text.",
+      "acceptedObjectTypes": ["prompt", "file"],
+      "config": {
+        "executor": {
+          "type": "script",
+          "language": "javascript",
+          "outputMode": "text",
+          "command": "const fs = require('node:fs');\nconst text = fs.readFileSync(0, 'utf8').trim();\nconst lines = text ? text.split(/\\r?\\n/) : [];\nconst issues = [];\nlines.forEach((line, idx) => {\n  if (/TBD|TODO|占位/.test(line)) issues.push(`- Line ${idx + 1}: placeholder detected -> ${line}`);\n  if (line.length > 80) issues.push(`- Line ${idx + 1}: exceeds 80 chars (${line.length})`);\n});\nconsole.log(['# Copy Check Report', '', issues.length ? issues.join('\\n') : 'No issues found.'].join('\\n'));"
+        },
+        "inputs": [
+          {
+            "id": "in-text",
+            "name": "input_text",
+            "kind": "prompt",
+            "required": true,
+            "description": "Source copy lines to validate"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-report",
+            "name": "report_markdown",
+            "contentType": "markdown",
+            "delivery": "inline",
+            "produces": ["text/markdown"],
+            "description": "Markdown validation report",
+            "templateIds": []
+          }
+        ]
+      }
+    }
+  ],
+  "pipeline": {
+    "id": "pipeline-example-copy-check",
+    "name": "Example Copy Check",
+    "description": "Minimal remote-authored pipeline bundle with script operation and managed artifact output.",
+    "sharedContext": "",
+    "tags": ["example", "copy-check"],
+    "status": "draft",
+    "timeoutMs": null,
+    "nodes": [
+      {
+        "id": "node-start",
+        "type": "start",
+        "position": { "x": 80, "y": 200 },
+        "data": {
+          "nodeType": "start",
+          "label": "Start",
+          "triggerType": "manual",
+          "defaultPayload": "",
+          "payloadFormat": "text"
+        }
+      },
+      {
+        "id": "node-prompt",
+        "type": "prompt",
+        "position": { "x": 380, "y": 200 },
+        "data": {
+          "nodeType": "prompt",
+          "label": "Source Copy",
+          "prompt": "Slide 1: Ordine Remote Runner Overview\nSlide 2: TODO fill metrics"
+        }
+      },
+      {
+        "id": "node-op-check",
+        "type": "operation",
+        "position": { "x": 700, "y": 200 },
+        "data": {
+          "nodeType": "operation",
+          "label": "Markdown Copy Check",
+          "operationId": "op-markdown-polish",
+          "operationName": "Markdown Copy Check",
+          "status": "idle"
+        }
+      },
+      {
+        "id": "node-output",
+        "type": "output-local-path",
+        "position": { "x": 1020, "y": 200 },
+        "data": {
+          "nodeType": "output-local-path",
+          "label": "Markdown Report Artifact",
+          "localPath": "",
+          "storage": "artifact",
+          "outputFileName": "copy-check-report.md"
+        }
+      },
+      {
+        "id": "node-end",
+        "type": "end",
+        "position": { "x": 1320, "y": 200 },
+        "data": {
+          "nodeType": "end",
+          "label": "End"
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e-start-prompt", "source": "node-start", "target": "node-prompt" },
+      { "id": "e-prompt-op", "source": "node-prompt", "target": "node-op-check" },
+      { "id": "e-op-output", "source": "node-op-check", "target": "node-output" },
+      { "id": "e-output-end", "source": "node-output", "target": "node-end" }
+    ]
+  }
+}

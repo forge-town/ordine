@@ -9,85 +9,40 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from "./routes/__root";
-import { Route as UsageRouteImport } from "./routes/usage";
-import { Route as SkillsRouteImport } from "./routes/skills";
-import { Route as SettingsRouteImport } from "./routes/settings";
-import { Route as ScheduleRouteImport } from "./routes/schedule";
-import { Route as PluginsRouteImport } from "./routes/plugins";
-import { Route as PipelinesRouteImport } from "./routes/pipelines";
-import { Route as DistillationsRouteImport } from "./routes/distillations";
-import { Route as DistillationStudioRouteImport } from "./routes/distillation-studio";
-import { Route as ConnectorsRouteImport } from "./routes/connectors";
-import { Route as ComponentsRouteImport } from "./routes/components";
-import { Route as CanvasRouteImport } from "./routes/canvas";
 import { Route as IndexRouteImport } from "./routes/index";
-import { Route as RuntimesIndexRouteImport } from "./routes/runtimes.index";
-import { Route as PipelinesIndexRouteImport } from "./routes/pipelines/index";
-import { Route as DistillationsIndexRouteImport } from "./routes/distillations/index";
+import { Route as CanvasRouteImport } from "./routes/canvas";
+import { Route as ComponentsRouteImport } from "./routes/components";
+import { Route as ConnectorsRouteImport } from "./routes/connectors";
+import { Route as DistillationStudioRouteImport } from "./routes/distillation-studio";
+import { Route as DistillationsRouteImport } from "./routes/distillations";
+import { Route as PipelinesRouteImport } from "./routes/pipelines";
+import { Route as PluginsRouteImport } from "./routes/plugins";
+import { Route as ScheduleRouteImport } from "./routes/schedule";
+import { Route as SettingsRouteImport } from "./routes/settings";
+import { Route as SkillsRouteImport } from "./routes/skills";
+import { Route as UsageRouteImport } from "./routes/usage";
 import { Route as AgentsIndexRouteImport } from "./routes/agents.index";
-import { Route as PipelinesPipelineIdRouteImport } from "./routes/pipelines/$pipelineId";
-import { Route as DistillationsNewRouteImport } from "./routes/distillations/new";
+import { Route as DistillationsIndexRouteImport } from "./routes/distillations/index";
 import { Route as DistillationsDistillationIdRouteImport } from "./routes/distillations/$distillationId";
-import { Route as RuntimesRuntimeIdIndexRouteImport } from "./routes/runtimes.$runtimeId.index";
-import { Route as PipelinesOperationsIndexRouteImport } from "./routes/pipelines/operations.index";
-import { Route as PipelinesObjectsIndexRouteImport } from "./routes/pipelines/objects.index";
-import { Route as PipelinesJobsIndexRouteImport } from "./routes/pipelines/jobs.index";
+import { Route as DistillationsNewRouteImport } from "./routes/distillations/new";
+import { Route as PipelinesIndexRouteImport } from "./routes/pipelines/index";
+import { Route as PipelinesPipelineIdRouteImport } from "./routes/pipelines/$pipelineId";
+import { Route as RuntimesIndexRouteImport } from "./routes/runtimes.index";
 import { Route as AgentsAgentIdIndexRouteImport } from "./routes/agents.$agentId.index";
-import { Route as RuntimesRuntimeIdEditRouteImport } from "./routes/runtimes.$runtimeId.edit";
-import { Route as PipelinesOperationsNewRouteImport } from "./routes/pipelines/operations.new";
-import { Route as PipelinesObjectsObjectTypeIdRouteImport } from "./routes/pipelines/objects.$objectTypeId";
+import { Route as PipelinesJobsIndexRouteImport } from "./routes/pipelines/jobs.index";
 import { Route as PipelinesJobsJobIdRouteImport } from "./routes/pipelines/jobs.$jobId";
+import { Route as PipelinesObjectsIndexRouteImport } from "./routes/pipelines/objects.index";
+import { Route as PipelinesObjectsObjectTypeIdRouteImport } from "./routes/pipelines/objects.$objectTypeId";
+import { Route as PipelinesOperationsIndexRouteImport } from "./routes/pipelines/operations.index";
+import { Route as PipelinesOperationsNewRouteImport } from "./routes/pipelines/operations.new";
+import { Route as RuntimesRuntimeIdIndexRouteImport } from "./routes/runtimes.$runtimeId.index";
+import { Route as RuntimesRuntimeIdEditRouteImport } from "./routes/runtimes.$runtimeId.edit";
 import { Route as PipelinesOperationsOperationIdIndexRouteImport } from "./routes/pipelines/operations.$operationId.index";
 import { Route as PipelinesOperationsOperationIdEditRouteImport } from "./routes/pipelines/operations.$operationId.edit";
 
-const UsageRoute = UsageRouteImport.update({
-  id: "/usage",
-  path: "/usage",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SkillsRoute = SkillsRouteImport.update({
-  id: "/skills",
-  path: "/skills",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SettingsRoute = SettingsRouteImport.update({
-  id: "/settings",
-  path: "/settings",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ScheduleRoute = ScheduleRouteImport.update({
-  id: "/schedule",
-  path: "/schedule",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const PluginsRoute = PluginsRouteImport.update({
-  id: "/plugins",
-  path: "/plugins",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const PipelinesRoute = PipelinesRouteImport.update({
-  id: "/pipelines",
-  path: "/pipelines",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const DistillationsRoute = DistillationsRouteImport.update({
-  id: "/distillations",
-  path: "/distillations",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const DistillationStudioRoute = DistillationStudioRouteImport.update({
-  id: "/distillation-studio",
-  path: "/distillation-studio",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ConnectorsRoute = ConnectorsRouteImport.update({
-  id: "/connectors",
-  path: "/connectors",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ComponentsRoute = ComponentsRouteImport.update({
-  id: "/components",
-  path: "/components",
+const IndexRoute = IndexRouteImport.update({
+  id: "/",
+  path: "/",
   getParentRoute: () => rootRouteImport,
 } as any);
 const CanvasRoute = CanvasRouteImport.update({
@@ -95,39 +50,64 @@ const CanvasRoute = CanvasRouteImport.update({
   path: "/canvas",
   getParentRoute: () => rootRouteImport,
 } as any);
-const IndexRoute = IndexRouteImport.update({
-  id: "/",
-  path: "/",
+const ComponentsRoute = ComponentsRouteImport.update({
+  id: "/components",
+  path: "/components",
   getParentRoute: () => rootRouteImport,
 } as any);
-const RuntimesIndexRoute = RuntimesIndexRouteImport.update({
-  id: "/runtimes/",
-  path: "/runtimes/",
+const ConnectorsRoute = ConnectorsRouteImport.update({
+  id: "/connectors",
+  path: "/connectors",
   getParentRoute: () => rootRouteImport,
 } as any);
-const PipelinesIndexRoute = PipelinesIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => PipelinesRoute,
+const DistillationStudioRoute = DistillationStudioRouteImport.update({
+  id: "/distillation-studio",
+  path: "/distillation-studio",
+  getParentRoute: () => rootRouteImport,
 } as any);
-const DistillationsIndexRoute = DistillationsIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => DistillationsRoute,
+const DistillationsRoute = DistillationsRouteImport.update({
+  id: "/distillations",
+  path: "/distillations",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const PipelinesRoute = PipelinesRouteImport.update({
+  id: "/pipelines",
+  path: "/pipelines",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const PluginsRoute = PluginsRouteImport.update({
+  id: "/plugins",
+  path: "/plugins",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ScheduleRoute = ScheduleRouteImport.update({
+  id: "/schedule",
+  path: "/schedule",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SettingsRoute = SettingsRouteImport.update({
+  id: "/settings",
+  path: "/settings",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SkillsRoute = SkillsRouteImport.update({
+  id: "/skills",
+  path: "/skills",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const UsageRoute = UsageRouteImport.update({
+  id: "/usage",
+  path: "/usage",
+  getParentRoute: () => rootRouteImport,
 } as any);
 const AgentsIndexRoute = AgentsIndexRouteImport.update({
   id: "/agents/",
   path: "/agents/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const PipelinesPipelineIdRoute = PipelinesPipelineIdRouteImport.update({
-  id: "/$pipelineId",
-  path: "/$pipelineId",
-  getParentRoute: () => PipelinesRoute,
-} as any);
-const DistillationsNewRoute = DistillationsNewRouteImport.update({
-  id: "/new",
-  path: "/new",
+const DistillationsIndexRoute = DistillationsIndexRouteImport.update({
+  id: "/",
+  path: "/",
   getParentRoute: () => DistillationsRoute,
 } as any);
 const DistillationsDistillationIdRoute = DistillationsDistillationIdRouteImport.update({
@@ -135,14 +115,39 @@ const DistillationsDistillationIdRoute = DistillationsDistillationIdRouteImport.
   path: "/$distillationId",
   getParentRoute: () => DistillationsRoute,
 } as any);
-const RuntimesRuntimeIdIndexRoute = RuntimesRuntimeIdIndexRouteImport.update({
-  id: "/runtimes/$runtimeId/",
-  path: "/runtimes/$runtimeId/",
+const DistillationsNewRoute = DistillationsNewRouteImport.update({
+  id: "/new",
+  path: "/new",
+  getParentRoute: () => DistillationsRoute,
+} as any);
+const PipelinesIndexRoute = PipelinesIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => PipelinesRoute,
+} as any);
+const PipelinesPipelineIdRoute = PipelinesPipelineIdRouteImport.update({
+  id: "/$pipelineId",
+  path: "/$pipelineId",
+  getParentRoute: () => PipelinesRoute,
+} as any);
+const RuntimesIndexRoute = RuntimesIndexRouteImport.update({
+  id: "/runtimes/",
+  path: "/runtimes/",
   getParentRoute: () => rootRouteImport,
 } as any);
-const PipelinesOperationsIndexRoute = PipelinesOperationsIndexRouteImport.update({
-  id: "/operations/",
-  path: "/operations/",
+const AgentsAgentIdIndexRoute = AgentsAgentIdIndexRouteImport.update({
+  id: "/agents/$agentId/",
+  path: "/agents/$agentId/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const PipelinesJobsIndexRoute = PipelinesJobsIndexRouteImport.update({
+  id: "/jobs/",
+  path: "/jobs/",
+  getParentRoute: () => PipelinesRoute,
+} as any);
+const PipelinesJobsJobIdRoute = PipelinesJobsJobIdRouteImport.update({
+  id: "/jobs/$jobId",
+  path: "/jobs/$jobId",
   getParentRoute: () => PipelinesRoute,
 } as any);
 const PipelinesObjectsIndexRoute = PipelinesObjectsIndexRouteImport.update({
@@ -150,35 +155,30 @@ const PipelinesObjectsIndexRoute = PipelinesObjectsIndexRouteImport.update({
   path: "/objects/",
   getParentRoute: () => PipelinesRoute,
 } as any);
-const PipelinesJobsIndexRoute = PipelinesJobsIndexRouteImport.update({
-  id: "/jobs/",
-  path: "/jobs/",
+const PipelinesObjectsObjectTypeIdRoute = PipelinesObjectsObjectTypeIdRouteImport.update({
+  id: "/objects/$objectTypeId",
+  path: "/objects/$objectTypeId",
   getParentRoute: () => PipelinesRoute,
 } as any);
-const AgentsAgentIdIndexRoute = AgentsAgentIdIndexRouteImport.update({
-  id: "/agents/$agentId/",
-  path: "/agents/$agentId/",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const RuntimesRuntimeIdEditRoute = RuntimesRuntimeIdEditRouteImport.update({
-  id: "/runtimes/$runtimeId/edit",
-  path: "/runtimes/$runtimeId/edit",
-  getParentRoute: () => rootRouteImport,
+const PipelinesOperationsIndexRoute = PipelinesOperationsIndexRouteImport.update({
+  id: "/operations/",
+  path: "/operations/",
+  getParentRoute: () => PipelinesRoute,
 } as any);
 const PipelinesOperationsNewRoute = PipelinesOperationsNewRouteImport.update({
   id: "/operations/new",
   path: "/operations/new",
   getParentRoute: () => PipelinesRoute,
 } as any);
-const PipelinesObjectsObjectTypeIdRoute = PipelinesObjectsObjectTypeIdRouteImport.update({
-  id: "/objects/$objectTypeId",
-  path: "/objects/$objectTypeId",
-  getParentRoute: () => PipelinesRoute,
+const RuntimesRuntimeIdIndexRoute = RuntimesRuntimeIdIndexRouteImport.update({
+  id: "/runtimes/$runtimeId/",
+  path: "/runtimes/$runtimeId/",
+  getParentRoute: () => rootRouteImport,
 } as any);
-const PipelinesJobsJobIdRoute = PipelinesJobsJobIdRouteImport.update({
-  id: "/jobs/$jobId",
-  path: "/jobs/$jobId",
-  getParentRoute: () => PipelinesRoute,
+const RuntimesRuntimeIdEditRoute = RuntimesRuntimeIdEditRouteImport.update({
+  id: "/runtimes/$runtimeId/edit",
+  path: "/runtimes/$runtimeId/edit",
+  getParentRoute: () => rootRouteImport,
 } as any);
 const PipelinesOperationsOperationIdIndexRoute =
   PipelinesOperationsOperationIdIndexRouteImport.update({
@@ -407,74 +407,11 @@ export interface RootRouteChildren {
 
 declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    "/usage": {
-      id: "/usage";
-      path: "/usage";
-      fullPath: "/usage";
-      preLoaderRoute: typeof UsageRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/skills": {
-      id: "/skills";
-      path: "/skills";
-      fullPath: "/skills";
-      preLoaderRoute: typeof SkillsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/settings": {
-      id: "/settings";
-      path: "/settings";
-      fullPath: "/settings";
-      preLoaderRoute: typeof SettingsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/schedule": {
-      id: "/schedule";
-      path: "/schedule";
-      fullPath: "/schedule";
-      preLoaderRoute: typeof ScheduleRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/plugins": {
-      id: "/plugins";
-      path: "/plugins";
-      fullPath: "/plugins";
-      preLoaderRoute: typeof PluginsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/pipelines": {
-      id: "/pipelines";
-      path: "/pipelines";
-      fullPath: "/pipelines";
-      preLoaderRoute: typeof PipelinesRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/distillations": {
-      id: "/distillations";
-      path: "/distillations";
-      fullPath: "/distillations";
-      preLoaderRoute: typeof DistillationsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/distillation-studio": {
-      id: "/distillation-studio";
-      path: "/distillation-studio";
-      fullPath: "/distillation-studio";
-      preLoaderRoute: typeof DistillationStudioRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/connectors": {
-      id: "/connectors";
-      path: "/connectors";
-      fullPath: "/connectors";
-      preLoaderRoute: typeof ConnectorsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/components": {
-      id: "/components";
-      path: "/components";
-      fullPath: "/components";
-      preLoaderRoute: typeof ComponentsRouteImport;
+    "/": {
+      id: "/";
+      path: "/";
+      fullPath: "/";
+      preLoaderRoute: typeof IndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/canvas": {
@@ -484,33 +421,75 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof CanvasRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/": {
-      id: "/";
-      path: "/";
-      fullPath: "/";
-      preLoaderRoute: typeof IndexRouteImport;
+    "/components": {
+      id: "/components";
+      path: "/components";
+      fullPath: "/components";
+      preLoaderRoute: typeof ComponentsRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/runtimes/": {
-      id: "/runtimes/";
-      path: "/runtimes";
-      fullPath: "/runtimes/";
-      preLoaderRoute: typeof RuntimesIndexRouteImport;
+    "/connectors": {
+      id: "/connectors";
+      path: "/connectors";
+      fullPath: "/connectors";
+      preLoaderRoute: typeof ConnectorsRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/pipelines/": {
-      id: "/pipelines/";
-      path: "/";
-      fullPath: "/pipelines/";
-      preLoaderRoute: typeof PipelinesIndexRouteImport;
-      parentRoute: typeof PipelinesRoute;
+    "/distillation-studio": {
+      id: "/distillation-studio";
+      path: "/distillation-studio";
+      fullPath: "/distillation-studio";
+      preLoaderRoute: typeof DistillationStudioRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
-    "/distillations/": {
-      id: "/distillations/";
-      path: "/";
-      fullPath: "/distillations/";
-      preLoaderRoute: typeof DistillationsIndexRouteImport;
-      parentRoute: typeof DistillationsRoute;
+    "/distillations": {
+      id: "/distillations";
+      path: "/distillations";
+      fullPath: "/distillations";
+      preLoaderRoute: typeof DistillationsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/pipelines": {
+      id: "/pipelines";
+      path: "/pipelines";
+      fullPath: "/pipelines";
+      preLoaderRoute: typeof PipelinesRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/plugins": {
+      id: "/plugins";
+      path: "/plugins";
+      fullPath: "/plugins";
+      preLoaderRoute: typeof PluginsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/schedule": {
+      id: "/schedule";
+      path: "/schedule";
+      fullPath: "/schedule";
+      preLoaderRoute: typeof ScheduleRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/settings": {
+      id: "/settings";
+      path: "/settings";
+      fullPath: "/settings";
+      preLoaderRoute: typeof SettingsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/skills": {
+      id: "/skills";
+      path: "/skills";
+      fullPath: "/skills";
+      preLoaderRoute: typeof SkillsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/usage": {
+      id: "/usage";
+      path: "/usage";
+      fullPath: "/usage";
+      preLoaderRoute: typeof UsageRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
     "/agents/": {
       id: "/agents/";
@@ -519,18 +498,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AgentsIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/pipelines/$pipelineId": {
-      id: "/pipelines/$pipelineId";
-      path: "/$pipelineId";
-      fullPath: "/pipelines/$pipelineId";
-      preLoaderRoute: typeof PipelinesPipelineIdRouteImport;
-      parentRoute: typeof PipelinesRoute;
-    };
-    "/distillations/new": {
-      id: "/distillations/new";
-      path: "/new";
-      fullPath: "/distillations/new";
-      preLoaderRoute: typeof DistillationsNewRouteImport;
+    "/distillations/": {
+      id: "/distillations/";
+      path: "/";
+      fullPath: "/distillations/";
+      preLoaderRoute: typeof DistillationsIndexRouteImport;
       parentRoute: typeof DistillationsRoute;
     };
     "/distillations/$distillationId": {
@@ -540,18 +512,53 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DistillationsDistillationIdRouteImport;
       parentRoute: typeof DistillationsRoute;
     };
-    "/runtimes/$runtimeId/": {
-      id: "/runtimes/$runtimeId/";
-      path: "/runtimes/$runtimeId";
-      fullPath: "/runtimes/$runtimeId/";
-      preLoaderRoute: typeof RuntimesRuntimeIdIndexRouteImport;
+    "/distillations/new": {
+      id: "/distillations/new";
+      path: "/new";
+      fullPath: "/distillations/new";
+      preLoaderRoute: typeof DistillationsNewRouteImport;
+      parentRoute: typeof DistillationsRoute;
+    };
+    "/pipelines/": {
+      id: "/pipelines/";
+      path: "/";
+      fullPath: "/pipelines/";
+      preLoaderRoute: typeof PipelinesIndexRouteImport;
+      parentRoute: typeof PipelinesRoute;
+    };
+    "/pipelines/$pipelineId": {
+      id: "/pipelines/$pipelineId";
+      path: "/$pipelineId";
+      fullPath: "/pipelines/$pipelineId";
+      preLoaderRoute: typeof PipelinesPipelineIdRouteImport;
+      parentRoute: typeof PipelinesRoute;
+    };
+    "/runtimes/": {
+      id: "/runtimes/";
+      path: "/runtimes";
+      fullPath: "/runtimes/";
+      preLoaderRoute: typeof RuntimesIndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/pipelines/operations/": {
-      id: "/pipelines/operations/";
-      path: "/operations";
-      fullPath: "/pipelines/operations/";
-      preLoaderRoute: typeof PipelinesOperationsIndexRouteImport;
+    "/agents/$agentId/": {
+      id: "/agents/$agentId/";
+      path: "/agents/$agentId";
+      fullPath: "/agents/$agentId/";
+      preLoaderRoute: typeof AgentsAgentIdIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/pipelines/jobs/": {
+      id: "/pipelines/jobs/";
+      path: "/jobs";
+      fullPath: "/pipelines/jobs/";
+      preLoaderRoute: typeof PipelinesJobsIndexRouteImport;
+      parentRoute: typeof PipelinesRoute;
+    };
+    "/pipelines/jobs/$jobId": {
+      id: "/pipelines/jobs/$jobId";
+      path: "/jobs/$jobId";
+      fullPath: "/pipelines/jobs/$jobId";
+      preLoaderRoute: typeof PipelinesJobsJobIdRouteImport;
       parentRoute: typeof PipelinesRoute;
     };
     "/pipelines/objects/": {
@@ -561,26 +568,19 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof PipelinesObjectsIndexRouteImport;
       parentRoute: typeof PipelinesRoute;
     };
-    "/pipelines/jobs/": {
-      id: "/pipelines/jobs/";
-      path: "/jobs";
-      fullPath: "/pipelines/jobs/";
-      preLoaderRoute: typeof PipelinesJobsIndexRouteImport;
+    "/pipelines/objects/$objectTypeId": {
+      id: "/pipelines/objects/$objectTypeId";
+      path: "/objects/$objectTypeId";
+      fullPath: "/pipelines/objects/$objectTypeId";
+      preLoaderRoute: typeof PipelinesObjectsObjectTypeIdRouteImport;
       parentRoute: typeof PipelinesRoute;
     };
-    "/agents/$agentId/": {
-      id: "/agents/$agentId/";
-      path: "/agents/$agentId";
-      fullPath: "/agents/$agentId/";
-      preLoaderRoute: typeof AgentsAgentIdIndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/runtimes/$runtimeId/edit": {
-      id: "/runtimes/$runtimeId/edit";
-      path: "/runtimes/$runtimeId/edit";
-      fullPath: "/runtimes/$runtimeId/edit";
-      preLoaderRoute: typeof RuntimesRuntimeIdEditRouteImport;
-      parentRoute: typeof rootRouteImport;
+    "/pipelines/operations/": {
+      id: "/pipelines/operations/";
+      path: "/operations";
+      fullPath: "/pipelines/operations/";
+      preLoaderRoute: typeof PipelinesOperationsIndexRouteImport;
+      parentRoute: typeof PipelinesRoute;
     };
     "/pipelines/operations/new": {
       id: "/pipelines/operations/new";
@@ -589,19 +589,19 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof PipelinesOperationsNewRouteImport;
       parentRoute: typeof PipelinesRoute;
     };
-    "/pipelines/objects/$objectTypeId": {
-      id: "/pipelines/objects/$objectTypeId";
-      path: "/objects/$objectTypeId";
-      fullPath: "/pipelines/objects/$objectTypeId";
-      preLoaderRoute: typeof PipelinesObjectsObjectTypeIdRouteImport;
-      parentRoute: typeof PipelinesRoute;
+    "/runtimes/$runtimeId/": {
+      id: "/runtimes/$runtimeId/";
+      path: "/runtimes/$runtimeId";
+      fullPath: "/runtimes/$runtimeId/";
+      preLoaderRoute: typeof RuntimesRuntimeIdIndexRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
-    "/pipelines/jobs/$jobId": {
-      id: "/pipelines/jobs/$jobId";
-      path: "/jobs/$jobId";
-      fullPath: "/pipelines/jobs/$jobId";
-      preLoaderRoute: typeof PipelinesJobsJobIdRouteImport;
-      parentRoute: typeof PipelinesRoute;
+    "/runtimes/$runtimeId/edit": {
+      id: "/runtimes/$runtimeId/edit";
+      path: "/runtimes/$runtimeId/edit";
+      fullPath: "/runtimes/$runtimeId/edit";
+      preLoaderRoute: typeof RuntimesRuntimeIdEditRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
     "/pipelines/operations/$operationId/": {
       id: "/pipelines/operations/$operationId/";

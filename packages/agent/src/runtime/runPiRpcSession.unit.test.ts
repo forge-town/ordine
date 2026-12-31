@@ -169,4 +169,65 @@ describe("runPiRpcSession", () => {
     expect(commands).toContain("abort");
     expect(result._unsafeUnwrapErr().result.terminal.status).toBe("cancelled");
   });
+
+  it("retries automatically within the same Pi session when upstream stream is interrupted", async () => {
+    const child = fakeChild();
+    const promptCount = { value: 0 };
+    child.stdin.on("data", (chunk: Buffer) => {
+      const request = JSON.parse(chunk.toString("utf8")) as { type: string };
+      if (request.type !== "prompt") return;
+      promptCount.value += 1;
+      const attempt = promptCount.value;
+      queueMicrotask(() => {
+        (child.stdout as PassThrough).write(frame({ type: "agent_start" }));
+        (child.stdout as PassThrough).write(frame({ type: "turn_start" }));
+        if (attempt === 1) {
+          (child.stdout as PassThrough).write(
+            frame({
+              type: "message_update",
+              assistantMessageEvent: { type: "text_delta", delta: "part 1 " },
+            }),
+          );
+          (child.stdout as PassThrough).write(
+            frame({
+              type: "turn_end",
+              message: {
+                stopReason: "error",
+                errorMessage: "Upstream response stream was interrupted",
+              },
+            }),
+          );
+          (child.stdout as PassThrough).write(frame({ type: "agent_end" }));
+
+          return;
+        }
+        (child.stdout as PassThrough).write(
+          frame({
+            type: "message_update",
+            assistantMessageEvent: { type: "text_delta", delta: "part 2" },
+          }),
+        );
+        (child.stdout as PassThrough).write(frame({ type: "turn_end", message: {} }));
+        (child.stdout as PassThrough).write(frame({ type: "agent_end" }));
+      });
+    });
+
+    const result = await runPiRpcSession(
+      {
+        command: "pi",
+        args: ["--mode", "rpc"],
+        cwd: "C:\\workspace",
+        prompt: "build pipeline",
+        timeoutMs: 2000,
+        streamRetryDelayMs: 10,
+      },
+      vi.fn(() => child) as unknown as RuntimeSpawn,
+    );
+
+    expect(promptCount.value).toBe(2);
+    expect(result._unsafeUnwrap().text).toBe("part 1 part 2");
+    expect(result._unsafeUnwrap().events).toEqual(
+      expect.arrayContaining([expect.objectContaining({ type: "retry", phase: "starting" })]),
+    );
+  });
 });

@@ -17,15 +17,18 @@ import {
   isMarkdownArtifact,
 } from "../HtmlPreviewFrame";
 import { MarkdownContent } from "../MarkdownContent";
+import type { ExecutionCardSurface } from "./ExecutionRequestCard";
 
 export interface ExecutionArtifactButtonProps {
   artifact: ExecutionArtifact;
   compact?: boolean;
+  surface?: ExecutionCardSurface;
 }
 
 export const ExecutionArtifactButton = ({
   artifact,
   compact = false,
+  surface = "default",
 }: ExecutionArtifactButtonProps) => {
   const { t } = useTranslation();
   const platform = usePlatform();
@@ -216,13 +219,23 @@ export const ExecutionArtifactButton = ({
     );
   }
 
+  const actionButtonClass = cn("transition-colors", surface === "agent" && "rounded-[3px]");
+
   return (
-    <div className="space-y-1 rounded-lg border border-border p-2">
+    <div
+      className={cn(
+        "space-y-1.5 border p-2",
+        surface === "agent"
+          ? "rounded-[3px] border-border/80 bg-surface-2/55"
+          : "rounded-lg border-border",
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 break-all">{artifact.name}</span>
+        <span className="min-w-0 break-all font-mono text-[11px]">{artifact.name}</span>
         <div className="flex shrink-0 items-center gap-1.5">
           {canPreview ? (
             <Button
+              className={actionButtonClass}
               disabled={previewBusy}
               size="sm"
               type="button"
@@ -233,12 +246,19 @@ export const ExecutionArtifactButton = ({
               预览
             </Button>
           ) : null}
-          <Button disabled={busy} size="sm" variant="outline" onClick={handleDownload}>
+          <Button
+            className={actionButtonClass}
+            disabled={busy}
+            size="sm"
+            type="button"
+            variant="outline"
+            onClick={handleDownload}
+          >
             {busy ? t("executionUi.verifying") : t("executionUi.download")}
           </Button>
         </div>
       </div>
-      <p className="break-all text-[10px] text-muted-foreground">
+      <p className="break-all font-mono text-[10px] text-muted-foreground">
         {artifact.sizeBytes} bytes · SHA-256 {artifact.sha256}
       </p>
       {error && (

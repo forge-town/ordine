@@ -57,7 +57,7 @@ export const CanvasPublishedPipelineContent = ({
           <div className="min-w-0">
             <h1 className="break-words text-lg font-semibold">{pipeline.name}</h1>
             <p className="text-sm text-muted-foreground">
-              {t("executionUi.publishedRevision")} {pipeline.revision} {t("executionUi.readOnly")}
+              {t("executionUi.publishedRevision")} {t("executionUi.readOnly")}
             </p>
           </div>
           <Button disabled={run.locked} onClick={handleSubmit}>
@@ -107,10 +107,6 @@ export const CanvasPublishedPipelineContent = ({
         )}
         {request && (
           <section aria-label={t("executionUi.currentRunRequest")} className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {t("executionUi.thisRequestUsesRevision")} {request.expectedRevision}
-              {t("executionUi.checkTheOriginalRequestForTheResult")}
-            </p>
             {run.state.submission.phase === "submitting" ? (
               <p role="status">{t("executionUi.submittingRunRequest")}</p>
             ) : run.state.submission.phase === "invalid" && !run.state.submission.receipt ? (

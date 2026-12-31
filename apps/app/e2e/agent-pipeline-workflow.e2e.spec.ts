@@ -376,9 +376,13 @@ const createDraft = async (page: Page) => {
   await panel.getByTestId("agent-composer-submit").click();
   await expect(page.locator(".react-flow__node-prompt")).toBeVisible();
   await expect(panel.getByTestId("agent-change-set")).toHaveAttribute("data-status", "ready");
+  await expect(panel.getByTestId("agent-live-turn")).toHaveCount(0);
   await expect(
-    panel.getByTestId("agent-action").filter({ hasText: "ordine.add_node" }),
-  ).toHaveAttribute("data-status", "succeeded");
+    panel
+      .getByTestId("agent-assistant-turn")
+      .getByTestId("agent-live-tool")
+      .filter({ hasText: "ordine.add_node" }),
+  ).toHaveAttribute("data-status", "completed");
 
   return panel;
 };

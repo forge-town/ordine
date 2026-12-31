@@ -1,10 +1,11 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import type { Agent } from "@repo/schemas";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/table";
+import { TablePagination } from "../../../components/TablePagination";
 import { AgentNameCell } from "./AgentNameCell";
 import { CapabilitiesCell } from "./CapabilitiesCell";
 import { RuntimeCell } from "./RuntimeCell";
@@ -68,12 +69,30 @@ const columns: ColumnDef<Agent>[] = [
 
 export const AgentsDataTable = ({ data }: { data: Agent[] }) => {
   const navigate = useNavigate();
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const pageCount = Math.max(1, Math.ceil(data.length / pageSize));
+
+  useEffect(() => {
+    setPage((current) => Math.min(current, pageCount - 1));
+  }, [pageCount]);
+
+  const visibleData = useMemo(
+    () => data.slice(page * pageSize, (page + 1) * pageSize),
+    [data, page, pageSize],
+  );
 
   const table = useReactTable({
-    data,
+    data: visibleData,
     columns,
     getCoreRowModel: getCoreRowModel(),
   });
+
+  const handlePageChange = (nextPage: number) => setPage(nextPage);
+  const handlePageSizeChange = (nextPageSize: number) => {
+    setPageSize(nextPageSize);
+    setPage(0);
+  };
 
   const handleRowClick = useCallback(
     (agentId: string) => {
@@ -122,6 +141,13 @@ export const AgentsDataTable = ({ data }: { data: Agent[] }) => {
           )}
         </TableBody>
       </Table>
+      <TablePagination
+        page={page}
+        pageSize={pageSize}
+        totalItems={data.length}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+      />
     </div>
   );
 };

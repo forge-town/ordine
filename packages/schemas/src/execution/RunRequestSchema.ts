@@ -20,10 +20,10 @@ export type ExecutionDeliveryRequirement = z.infer<typeof ExecutionDeliveryRequi
 
 export const RunRequestInputSchema = z
   .strictObject({
-    apiVersion: ExecutionApiVersionSchema,
+    apiVersion: ExecutionApiVersionSchema.default(2),
     requestId: ExecutionRequestIdSchema,
     pipelineId: ExecutionIdentifierSchema,
-    expectedRevision: ExecutionRevisionSchema,
+    expectedRevision: ExecutionRevisionSchema.optional(),
     inputs: ExecutionPortValuesSchema.default({}),
     executionOverrides: ExecutionOverridesSchema.default({}),
     deliveryRequirements: z.array(ExecutionDeliveryRequirementSchema).max(64).default([]),

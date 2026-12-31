@@ -1,7 +1,7 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlatform } from "../../platform";
-import { useAgentExecutionChoice } from "../AgentExecutionPicker";
+import { changeExecutionRuntime, useAgentExecutionChoice } from "../AgentExecutionPicker";
 import { useAgentControl } from "./GlobalAgentControlProvider";
 import { isCanvasChangeSetVisible } from "./agentPanelStatus";
 
@@ -12,7 +12,11 @@ export const useAgentPanel = () => {
 
   const capabilities = useAgentControl((state) => state.capabilities);
 
+  const isDrawerOpen = useAgentControl((state) => state.isDrawerOpen);
+
   const storedExecutionChoice = useAgentControl((state) => state.executionChoice);
+
+  const sessionExecutionChoice = useAgentControl((state) => state.sessionExecutionChoice);
 
   const threads = useAgentControl((state) => state.threads);
 
@@ -34,6 +38,24 @@ export const useAgentPanel = () => {
 
   const streamingText = useAgentControl((state) => state.streamingText);
 
+  const streamingThinking = useAgentControl((state) => state.streamingThinking);
+
+  const isThinking = useAgentControl((state) => state.isThinking);
+
+  const liveTools = useAgentControl((state) => state.liveTools);
+
+  const liveSegments = useAgentControl((state) => state.liveSegments);
+
+  const runSegmentsByRunId = useAgentControl((state) => state.runSegmentsByRunId);
+
+  const livePhase = useAgentControl((state) => state.livePhase);
+
+  const suggestedNavigationPath = useAgentControl((state) => state.suggestedNavigationPath);
+
+  const openSuggestedNavigation = useAgentControl((state) => state.openSuggestedNavigation);
+
+  const dismissSuggestedNavigation = useAgentControl((state) => state.dismissSuggestedNavigation);
+
   const isRunning = useAgentControl((state) => state.isRunning);
 
   const isBootstrapping = useAgentControl((state) => state.isBootstrapping);
@@ -43,6 +65,8 @@ export const useAgentPanel = () => {
   const setDraft = useAgentControl((state) => state.setDraft);
 
   const setExecutionChoice = useAgentControl((state) => state.setExecutionChoice);
+
+  const setSessionExecutionChoice = useAgentControl((state) => state.setSessionExecutionChoice);
 
   const selectThread = useAgentControl((state) => state.selectThread);
 
@@ -56,17 +80,69 @@ export const useAgentPanel = () => {
 
   const rejectChangeSet = useAgentControl((state) => state.rejectChangeSet);
 
-  const supportedRuntimes = capabilities?.runtimes.filter((runtime) => runtime.supported) ?? [];
+  const supportedRuntimes = useMemo(
+    () => capabilities?.runtimes.filter((runtime) => runtime.supported) ?? [],
+    [capabilities?.runtimes],
+  );
 
-  const preferredRuntimeId = supportedRuntimes[0]?.runtimeConfigId ?? null;
+  const supportedRuntimeIds = useMemo(
+    () => supportedRuntimes.map((runtime) => runtime.runtimeConfigId),
+    [supportedRuntimes],
+  );
+
+  const fallbackRuntimeId =
+    supportedRuntimes.find((runtime) => runtime.runtime === "codex")?.runtimeConfigId ??
+    supportedRuntimes.find((runtime) => runtime.runtime === "pi-agent")?.runtimeConfigId ??
+    supportedRuntimes[0]?.runtimeConfigId ??
+    null;
+
+  const sessionRuntimeSupported =
+    sessionExecutionChoice !== null &&
+    supportedRuntimes.some(
+      (runtime) => runtime.runtimeConfigId === sessionExecutionChoice.runtimeConfigId,
+    );
 
   const {
     catalog: executionCatalog,
+    catalogQuery,
     choice: executionChoice,
     isLoading: isExecutionChoiceLoading,
-    persistChoice,
-    selectRuntime,
-  } = useAgentExecutionChoice({ requestedRuntimeConfigId: preferredRuntimeId });
+    persistChoice: rawPersistChoice,
+    selectRuntime: rawSelectRuntime,
+    settings,
+  } = useAgentExecutionChoice({
+    defaultCandidateIds: supportedRuntimeIds,
+    fallbackRuntimeConfigId: fallbackRuntimeId,
+    requestedRuntimeConfigId: sessionRuntimeSupported
+      ? sessionExecutionChoice.runtimeConfigId
+      : null,
+  });
+
+  const persistChoice = (
+    nextChoice: NonNullable<typeof executionChoice>,
+    changedFields?: Array<keyof NonNullable<typeof executionChoice>>,
+  ) => {
+    setSessionExecutionChoice(nextChoice);
+    rawPersistChoice(nextChoice);
+    void changedFields;
+  };
+
+  const selectRuntime = (runtimeConfigId: string) => {
+    const next = changeExecutionRuntime(executionCatalog, settings, runtimeConfigId);
+    if (next) {
+      setSessionExecutionChoice(next);
+      rawPersistChoice(next);
+
+      return;
+    }
+    setSessionExecutionChoice(null);
+    rawSelectRuntime(runtimeConfigId);
+  };
+
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    void catalogQuery.refetch();
+  }, [catalogQuery, isDrawerOpen]);
 
   const runtimeDisabledReasons = useMemo(
     () =>
@@ -90,12 +166,33 @@ export const useAgentPanel = () => {
     [capabilities?.runtimes, executionCatalog, t],
   );
 
+  const mergedExecutionChoice = useMemo(() => {
+    if (!executionChoice) return storedExecutionChoice;
+    if (
+      sessionRuntimeSupported &&
+      sessionExecutionChoice &&
+      executionChoice.runtimeConfigId === sessionExecutionChoice.runtimeConfigId
+    ) {
+      return {
+        ...executionChoice,
+        ...(sessionExecutionChoice.model ? { model: sessionExecutionChoice.model } : {}),
+        ...(sessionExecutionChoice.reasoningEffort
+          ? { reasoningEffort: sessionExecutionChoice.reasoningEffort }
+          : {}),
+        ...(sessionExecutionChoice.speed ? { speed: sessionExecutionChoice.speed } : {}),
+      };
+    }
+
+    return executionChoice;
+  }, [executionChoice, sessionExecutionChoice, sessionRuntimeSupported, storedExecutionChoice]);
+
   const selectableExecutionChoice =
-    executionChoice &&
+    mergedExecutionChoice &&
     capabilities?.runtimes.some(
-      (runtime) => runtime.runtimeConfigId === executionChoice.runtimeConfigId && runtime.supported,
+      (runtime) =>
+        runtime.runtimeConfigId === mergedExecutionChoice.runtimeConfigId && runtime.supported,
     )
-      ? executionChoice
+      ? mergedExecutionChoice
       : storedExecutionChoice;
 
   const pendingApprovals = approvals.filter((approval) => approval.status === "pending");
@@ -170,6 +267,15 @@ export const useAgentPanel = () => {
     messages,
     draft,
     streamingText,
+    streamingThinking,
+    isThinking,
+    liveTools,
+    liveSegments,
+    runSegmentsByRunId,
+    livePhase,
+    suggestedNavigationPath,
+    openSuggestedNavigation,
+    dismissSuggestedNavigation,
     isRunning,
     isBootstrapping,
     error,

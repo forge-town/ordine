@@ -1,6 +1,8 @@
 import type { RuntimeEvent } from "@repo/schemas";
 import { ResultAsync } from "neverthrow";
+import type { McpConnectorInjection } from "../mcp/connectorInjection";
 import { runPiRpcSession, type PiRpcImage } from "../runtime/runPiRpcSession";
+import { preparePiMcpExtension } from "./piMcpExtension";
 
 export type PiAgentImageAttachment = {
   kind: "image";
@@ -12,6 +14,10 @@ export type RunPiAgentOptions = {
   systemPrompt: string;
   userPrompt: string;
   cwd: string;
+  executablePath?: string;
+  environment?: Readonly<Record<string, string>>;
+  connectorInjection?: McpConnectorInjection;
+  controlMode?: boolean;
   model?: string;
   thinking?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
   timeoutMs?: number;
@@ -32,25 +38,40 @@ const toPiImages = (attachments: readonly PiAgentImageAttachment[] | undefined):
     mimeType: attachment.mediaType,
   }));
 
-export const runPiAgent = (options: RunPiAgentOptions): ResultAsync<string, Error> => {
-  const args = ["--mode", "rpc"];
-  if (options.model && options.model !== "default") args.push("--model", options.model);
-  if (options.thinking) args.push("--thinking", options.thinking);
+export const runPiAgent = (options: RunPiAgentOptions): ResultAsync<string, Error> =>
+  ResultAsync.fromPromise(
+    (async () => {
+      const preparedMcp = await preparePiMcpExtension(options.connectorInjection);
+      const args = ["--mode", "rpc"];
+      if (options.controlMode) {
+        args.push(
+          "--no-builtin-tools",
+          "--no-extensions",
+          "--no-skills",
+          "--no-prompt-templates",
+          "--no-context-files",
+        );
+      }
+      if (preparedMcp) {
+        args.push("--extension", preparedMcp.extensionPath);
+      }
+      if (options.model && options.model !== "default") args.push("--model", options.model);
+      if (options.thinking) args.push("--thinking", options.thinking);
 
-  return ResultAsync.fromPromise(
-    runPiRpcSession({
-      command: process.env.PI_BIN ?? "pi",
-      args,
-      cwd: options.cwd,
-      prompt: options.systemPrompt
-        ? `${options.systemPrompt}\n\n${options.userPrompt}`
-        : options.userPrompt,
-      timeoutMs: options.timeoutMs ?? 10 * 60 * 1000,
-      signal: options.signal,
-      images: toPiImages(options.attachments),
-      parentSession: options.resumeSessionId,
-      onEvent: options.onRuntimeEvent,
-    }),
+      return runPiRpcSession({
+        command: options.executablePath ?? process.env.PI_BIN ?? "pi",
+        args,
+        cwd: options.cwd,
+        env: options.environment ? { ...process.env, ...options.environment } : undefined,
+        prompt: options.systemPrompt
+          ? `${options.systemPrompt}\n\n${options.userPrompt}`
+          : options.userPrompt,
+        timeoutMs: options.timeoutMs ?? 10 * 60 * 1000,
+        signal: options.signal,
+        images: toPiImages(options.attachments),
+        parentSession: options.resumeSessionId,
+        onEvent: options.onRuntimeEvent,
+      }).finally(() => preparedMcp?.cleanup());
+    })(),
     toError,
   ).andThen((result) => result.map((value) => value.text));
-};

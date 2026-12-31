@@ -6,11 +6,13 @@ import {
   AgentChangeSetSchema,
   AgentContextEnvelopeSchema,
   AgentControlCapabilitiesSchema,
+  AgentRunEventEnvelopeSchema,
   AgentRunSchema,
   AgentThreadSchema,
   PipelineAgentMessageKindSchema,
   PipelineAgentMessageRoleSchema,
   type AgentContextEnvelope,
+  type AgentRunEventEnvelope,
 } from "@repo/schemas";
 import { consumeAgentRunEventStream } from "../../lib/agentRunEventsClient";
 import { subscribeAgentActivity } from "../AgentActivity/agentActivityStore";
@@ -56,6 +58,14 @@ const ChangeSetOperationSchema = z.discriminatedUnion("type", [
   ChangeSetNotFoundSchema,
   HistoryDivergedSchema,
 ]);
+
+const AgentRunEventsPageSchema = z.object({
+  events: z.array(AgentRunEventEnvelopeSchema),
+  nextCursor: z.string(),
+  terminal: z.boolean(),
+});
+const MAX_EVENT_HISTORY_PAGES = 6;
+const EVENT_HISTORY_PAGE_LIMIT = 500;
 
 const parseJson = Result.fromThrowable(
   (raw: string) => JSON.parse(raw) as unknown,
@@ -158,6 +168,33 @@ export const createAgentControlClient = (platform: AgentControlTransport) => {
         await platform.request(`${baseUrl}/${encodeURIComponent(threadId)}/actions`),
         z.array(AgentActionSchema),
       ),
+    listRunEvents: async (runId: string) => {
+      const collected: AgentRunEventEnvelope[] = [];
+      const fetchPage = async (cursor: string | null, pageIndex: number): Promise<void> => {
+        if (pageIndex >= MAX_EVENT_HISTORY_PAGES) return;
+        const query = cursor
+          ? `?limit=${EVENT_HISTORY_PAGE_LIMIT}&after=${encodeURIComponent(cursor)}`
+          : `?limit=${EVENT_HISTORY_PAGE_LIMIT}`;
+        const response = await platform.request(
+          `${platform.apiBaseUrl}/agent-runs/${encodeURIComponent(runId)}/events${query}`,
+          { headers: { accept: "application/json" } },
+        );
+        if (response.status === 404) return;
+        const page = await readJson(response, AgentRunEventsPageSchema);
+        collected.push(...page.events);
+        if (
+          page.events.length < EVENT_HISTORY_PAGE_LIMIT ||
+          !page.nextCursor ||
+          page.nextCursor === cursor
+        ) {
+          return;
+        }
+        await fetchPage(page.nextCursor, pageIndex + 1);
+      };
+      await fetchPage(null, 0);
+
+      return collected;
+    },
     listApprovals: async (threadId: string) =>
       readJson(
         await platform.request(`${baseUrl}/${encodeURIComponent(threadId)}/approvals`),
