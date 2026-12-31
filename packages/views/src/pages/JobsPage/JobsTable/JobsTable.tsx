@@ -215,7 +215,7 @@ export const JobsTable = ({ jobs, onChanged, onOpen }: JobsTableProps) => {
                     >
                       <span className="truncate text-xs font-medium">{pipelineName}</span>
                       <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                        {job.id.slice(0, 8)} · r{job.pipelineRevision}
+                        {job.id.slice(0, 8)}
                       </span>
                     </Button>
                     <div className="min-w-0">

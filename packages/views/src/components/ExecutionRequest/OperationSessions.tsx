@@ -38,7 +38,7 @@ export const OperationSessions = ({
               <span className="ml-2 text-xs text-muted-foreground">{stateLabel(latest.state)}</span>
               <span className="mt-1 block break-all text-xs text-muted-foreground">
                 {session.nodeId} · {t("operationSessions.iteration", { count: session.iteration })}{" "}
-                · {t("operationSessions." + session.executor)} · v{session.operationRevision}
+                · {t("operationSessions." + session.executor)}
               </span>
             </summary>
             {session.purpose && (

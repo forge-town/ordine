@@ -23,20 +23,24 @@ Place global options (`--json`, `--remote <name>`, `--api-url <url>`, `--web-url
 bun apps/cli/src/index.ts --json remote list
 bun apps/cli/src/index.ts --json remote check [name]
 
-# Authoring: operations & pipelines
+# Authoring and execution (pipeline run needs no version or revision flags)
 bun apps/cli/src/index.ts --json operation list [--workspace default]
 bun apps/cli/src/index.ts --json pipeline list [--workspace default]
 bun apps/cli/src/index.ts --json pipeline get <pipeline-id>
 bun apps/cli/src/index.ts pipeline pull <pipeline-id> --out ./bundle.json
 bun apps/cli/src/index.ts --json pipeline validate ./bundle.json [--strict-operations]
 bun apps/cli/src/index.ts --json pipeline push ./bundle.json [--dry-run] [--web-url <url>]
+bun apps/cli/src/index.ts --json pipeline run <pipeline-id> [--web-url <url>]
 
-# Execution v2
-bun apps/cli/src/index.ts execution readiness
+# Job inspection
 bun apps/cli/src/index.ts execution jobs list
 bun apps/cli/src/index.ts execution jobs get <job-id>
 bun apps/cli/src/index.ts execution jobs result <job-id>
 bun apps/cli/src/index.ts execution jobs events <job-id>
 ```
 
-Execute only when the user asked to run a pipeline or execution is part of authorized validation. Do not self-approve `awaiting_approval` run requests; direct the user to approve them in the Ordine client.
+Execute only when the user asked to run a pipeline or execution is part of authorized validation. The run command publishes the latest canvas snapshot and submits one request.
+
+Only an enabled workspace-owner API key whose ID matches the target node’s `ORDINE_EXECUTION_DIRECT_API_KEY_ID` can skip pipeline approval. This setting takes a key ID, never a name or token. Other keys follow the normal approval policy. If the setting is unset, no key receives this exemption.
+
+Only `accepted` returns a `jobId` and `jobUrl` (`/pipelines/jobs/<jobId>`, with `?remote=<name>` for a named remote). For `awaiting_approval`, ask the user to approve in the Ordine client, then check the same request with `ordine --json execution run-requests get <requestId>` on the same node. Never approve your own request or resubmit while waiting.

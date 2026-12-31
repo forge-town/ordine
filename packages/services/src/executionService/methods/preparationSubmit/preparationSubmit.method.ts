@@ -52,7 +52,7 @@ export const createPreparationSubmitMethod = (
           input.pipelineId,
         );
         if (!pipeline) executionFailure("NOT_FOUND", "Pipeline was not found", "pipelineId");
-        if (pipeline.revision !== input.expectedRevision)
+        if (input.expectedRevision !== undefined && pipeline.revision !== input.expectedRevision)
           executionFailure(
             "REVISION_CONFLICT",
             "Pipeline changed; save and submit its current revision",

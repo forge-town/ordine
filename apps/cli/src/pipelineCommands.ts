@@ -1,10 +1,21 @@
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Command } from "commander";
 import { Result } from "neverthrow";
-import { OperationSchema, PipelineSchema, type Operation, type PipelineData } from "@repo/schemas";
+import {
+  ExecutionOverridesSchema,
+  ExecutionPortValuesSchema,
+  OperationSchema,
+  PipelineDefinitionSchema,
+  PipelineSchema,
+  RunRequestReceiptSchema,
+  type Operation,
+  type PipelineData,
+} from "@repo/schemas";
 import { api } from "./api";
 import {
+  buildJobPreviewUrl,
   buildPipelinePreviewUrl,
   normalizeOperationForSchema,
   validatePipelineBundle,
@@ -432,6 +443,74 @@ export const registerPipelineCommands = (
         }
       },
     );
+
+  pipelinesCmd
+    .command("run <id>")
+    .description("Publish a pipeline and submit a run using the configured API key")
+    .option("--inputs <json>", "Inline JSON map of port values (overrides saved defaults)")
+    .option("--web-url <url>", "Web client base URL for the returned job URL")
+    .action(async (id: string, opts: { inputs?: string; webUrl?: string }) => {
+      const overrideInputs = Result.fromThrowable(
+        () => JSON.parse(opts.inputs ?? "{}") as unknown,
+        () => new Error("Invalid JSON passed to --inputs"),
+      )();
+      if (overrideInputs.isErr()) throw overrideInputs.error;
+      const inputs = ExecutionPortValuesSchema.parse(overrideInputs.value);
+      const publishedRaw = assertApiOk<{
+        pipeline: unknown;
+        inputs?: unknown;
+        executionOverrides?: unknown;
+      }>(
+        await api.post("/api/execution/publish-canvas", { pipelineId: id, executionOverrides: {} }),
+        `publish pipeline ${id}`,
+      );
+      const publishedPipeline = PipelineDefinitionSchema.parse(publishedRaw.pipeline);
+      const mergedInputs = ExecutionPortValuesSchema.parse({
+        ...ExecutionPortValuesSchema.parse(publishedRaw.inputs ?? {}),
+        ...inputs,
+      });
+      const executionOverrides = ExecutionOverridesSchema.parse(
+        publishedRaw.executionOverrides ?? {},
+      );
+      const requestId = randomUUID();
+      const receipt = RunRequestReceiptSchema.parse(
+        assertApiOk(
+          await api.post("/api/execution/run-requests", {
+            apiVersion: publishedPipeline.apiVersion,
+            requestId,
+            pipelineId: publishedPipeline.id,
+            expectedRevision: publishedPipeline.revision,
+            inputs: mergedInputs,
+            executionOverrides,
+            deliveryRequirements: [],
+          }),
+          `run pipeline ${id}`,
+        ),
+      );
+      const globalOpts = getGlobalOptions();
+      const jobUrl =
+        receipt.state === "accepted"
+          ? buildJobPreviewUrl(receipt.jobId, {
+              webUrl: opts.webUrl ?? globalOpts.webUrl,
+              remoteName: globalOpts.remote,
+            })
+          : null;
+      const payload = {
+        ok: receipt.state === "accepted",
+        pipelineId: publishedPipeline.id,
+        requestId: receipt.requestId,
+        state: receipt.state,
+        ...(receipt.state === "accepted" ? { jobId: receipt.jobId, jobUrl } : {}),
+      };
+      if (globalOpts.json) {
+        console.log(JSON.stringify(payload, null, 2));
+      } else if (receipt.state === "accepted") {
+        console.log(`Started pipeline "${publishedPipeline.name}" -> job ${receipt.jobId}`);
+        console.log(`Job URL: ${jobUrl}`);
+      } else {
+        console.log(`Run request ${receipt.requestId} returned state: ${receipt.state}`);
+      }
+    });
 
   pipelinesCmd
     .command("url <id>")

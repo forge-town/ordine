@@ -58,9 +58,7 @@ export const JobDetailDrawer = ({ job: initialJob, onClose }: JobDetailDrawerPro
               <span className="sr-only">{t("jobs.drawer.title")} · </span>
               {job.pipelineName}
             </SheetTitle>
-            <div className="break-all font-mono text-[10.5px] text-muted-foreground">
-              {job.id} · r{job.pipelineRevision}
-            </div>
+            <div className="break-all font-mono text-[10.5px] text-muted-foreground">{job.id}</div>
           </div>
           <JobStateBadge state={job.state} />
           <SheetClose

@@ -225,3 +225,84 @@ describe("pipeline bundle validation and remote push/pull", () => {
     expect((await api.get("/health")).ok).toBe(true);
   });
 });
+
+describe("pipeline run", () => {
+  const setupRun = () => {
+    const program = new Command();
+    registerPipelineCommands(program, () => ({
+      json: true,
+      remote: "hellomac-mini",
+      webUrl: "https://app.ordine.ai",
+    }));
+
+    return program;
+  };
+
+  it.each(["{", "[]"])("rejects invalid inputs before publishing (%s)", async (value) => {
+    const post = vi.spyOn(api, "post");
+    await expect(
+      setupRun().parseAsync(["node", "ordine", "pipeline", "run", "pipeline-1", "--inputs", value]),
+    ).rejects.toThrow();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each(["accepted", "awaiting_approval"])(
+    "submits the published revision once and reports %s",
+    async (state) => {
+      const pipeline = {
+        apiVersion: 2,
+        id: "pipeline-1",
+        revision: 7,
+        name: "Pipeline",
+        graph: {
+          schemaVersion: 2,
+          inputs: [],
+          nodes: [{ id: "node-1", operation: { operationId: "operation-1", revision: 1 } }],
+          edges: [],
+          outputs: [],
+        },
+      };
+      const timestamp = "2026-12-31T01:00:00Z";
+      const post = vi
+        .spyOn(api, "post")
+        .mockResolvedValueOnce({ ok: true, data: { pipeline } })
+        .mockImplementationOnce(async (_path, body) => ({
+          ok: true,
+          data: {
+            apiVersion: 2,
+            state,
+            requestId: (body as { requestId: string }).requestId,
+            preparedRunId: "prepared-1",
+            ...(state === "accepted"
+              ? { jobId: "job-1", acceptedAt: timestamp }
+              : { approvalId: "approval-1", expiresAt: timestamp }),
+          },
+        }));
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      await setupRun().parseAsync(["node", "ordine", "pipeline", "run", pipeline.id]);
+      expect(post).toHaveBeenCalledTimes(2);
+      expect(post).toHaveBeenNthCalledWith(
+        1,
+        "/api/execution/publish-canvas",
+        expect.objectContaining({ pipelineId: pipeline.id }),
+      );
+      expect(post).toHaveBeenNthCalledWith(
+        2,
+        "/api/execution/run-requests",
+        expect.objectContaining({ pipelineId: pipeline.id, apiVersion: 2, expectedRevision: 7 }),
+      );
+      expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual({
+        ok: state === "accepted",
+        pipelineId: pipeline.id,
+        state,
+        requestId: expect.any(String),
+        ...(state === "accepted"
+          ? {
+              jobId: "job-1",
+              jobUrl: "https://app.ordine.ai/pipelines/jobs/job-1?remote=hellomac-mini",
+            }
+          : {}),
+      });
+    },
+  );
+});

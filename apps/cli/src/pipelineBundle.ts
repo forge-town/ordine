@@ -461,3 +461,22 @@ export const buildPipelinePreviewUrl = (
 
   return `${base}/canvas?${query.toString()}`;
 };
+
+export const buildJobPreviewUrl = (
+  jobId: string,
+  options: { webUrl?: string; remoteName?: string } = {},
+  environment: NodeJS.ProcessEnv = process.env,
+): string => {
+  const base = (
+    options.webUrl?.trim() ||
+    environment.ORDINE_WEB_URL?.trim() ||
+    "http://localhost:9431"
+  ).replace(/\/+$/u, "");
+  const query = new URLSearchParams();
+  if (options.remoteName) {
+    query.set("remote", options.remoteName);
+  }
+  const suffix = query.toString();
+
+  return `${base}/pipelines/jobs/${encodeURIComponent(jobId)}${suffix ? `?${suffix}` : ""}`;
+};

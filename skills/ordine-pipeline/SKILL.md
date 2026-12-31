@@ -36,7 +36,7 @@ To target a non-default remote for a single command without switching the active
 **Security rules:**
 
 - Never echo, log, commit, or paste raw API keys into bundle files, prompts, or chat replies.
-- Never self-approve execution runs; submitting a v2 run request stops at `awaiting_approval` for human confirmation in the Ordine UI.
+- Only trigger execution when the user explicitly asks to run the pipeline.
 
 ## Workflow
 
@@ -112,13 +112,14 @@ Return:
 2. Pushed `pipelineId`, `version`, and list of pushed `operations`
 3. The clickable `previewUrl` (or open it in the side browser if the user asked to preview immediately) so the user can inspect the Canvas and trigger/approve execution on the remote node.
 
-## Optional: Triggering Execution v2
+## Optional: Run a Pipeline
 
-Only execute if the user explicitly asked to run the pipeline:
+Only run when the user has authorized execution. This command publishes the latest canvas snapshot and submits one request without requiring version or revision flags:
 
 ```bash
-ordine execution readiness
-ordine execution jobs list
+ordine --json pipeline run <pipeline-id>
 ```
 
-For v2 run requests, submit once with an explicit persistent UUID `requestId` and ask the user to approve in the Ordine client when `state === "awaiting_approval"`.
+Only an enabled workspace-owner API key whose ID matches the target node’s `ORDINE_EXECUTION_DIRECT_API_KEY_ID` can skip pipeline approval. This setting takes a key ID, never a name or token. Other keys follow the normal approval policy. If the setting is unset, no key receives this exemption.
+
+Only `accepted` returns a `jobId` and `jobUrl` (`/pipelines/jobs/<jobId>`, with `?remote=<name>` for a named remote). For `awaiting_approval`, ask the user to approve in the Ordine client, then check the same request with `ordine --json execution run-requests get <requestId>` on the same node. Never approve your own request or resubmit while waiting.

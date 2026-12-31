@@ -149,6 +149,7 @@ describe("execution preparation boundary", () => {
 
   it.each([true, false])("uses only the authenticated direct-run policy (%s)", async (direct) => {
     const f = setup(true);
+    const { apiVersion: _apiVersion, expectedRevision: _expectedRevision, ...flatInput } = f.input;
     const apiKeyPrincipal = {
       ...(direct ? { directPipelineRun: true as const } : {}),
       ...f.principal,
@@ -160,7 +161,7 @@ describe("execution preparation boundary", () => {
         viaRelay: true,
       },
     };
-    const result = await f.service.submit(apiKeyPrincipal, f.input);
+    const result = await f.service.submit(apiKeyPrincipal, flatInput);
     expect(result.isOk()).toBe(true);
     const prepared = f.repository.submitRun.mock.calls[0]![3];
     expect(prepared.risk.requiresApproval).toBe(!direct);

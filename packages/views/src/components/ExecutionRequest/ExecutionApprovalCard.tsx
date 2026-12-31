@@ -85,18 +85,13 @@ export const ExecutionApprovalCard = ({
       {query.error && <p role="alert">{query.error.message}</p>}
       {approval && (
         <>
-          <p>
-            {approval.prepared.pipeline.name} {t("executionUi.revision")}{" "}
-            {approval.prepared.pipeline.revision}
-          </p>
+          <p className="font-medium text-foreground">{approval.prepared.pipeline.name}</p>
           <p className="text-muted-foreground">
             {t("executionUi.approvalAppliesToThisSnapshotOnlySubmit")}
           </p>
           {approval.prepared.operations.map((operation) => (
             <details key={`${operation.id}:${operation.revision}`}>
-              <summary className="cursor-pointer font-medium">
-                {operation.name} {t("executionUi.revision")} {operation.revision}
-              </summary>
+              <summary className="cursor-pointer font-medium">{operation.name}</summary>
               <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words">
                 {operation.executor.kind === "agent"
                   ? operation.executor.instruction

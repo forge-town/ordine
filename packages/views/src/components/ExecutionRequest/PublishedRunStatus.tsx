@@ -28,10 +28,6 @@ export const PublishedRunStatus = ({
       )}
       {submission.request && (
         <>
-          <p className="break-all text-xs text-muted-foreground">
-            requestId：{submission.request.requestId} · Pipeline r
-            {submission.request.expectedRevision}
-          </p>
           {submission.phase === "uncertain" && (
             <p className="text-sm">{t("executionUi.theResultIsUnknownCheckTheOriginal")}</p>
           )}
