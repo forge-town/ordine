@@ -20,8 +20,20 @@ import type {
 } from "./agentControlClient";
 import { adaptAgentControlEventToAgUi, type AgentControlAgUiEvent } from "./agUiEventAdapter";
 import { takePendingPipelinePrompt } from "../../lib/pendingPipelinePrompt";
+import {
+  applyRunEventToSegments,
+  buildSegmentsByRunIdFromActions,
+  buildSegmentsFromRunEvents,
+  closeActiveThinkingSegments,
+  mergeActionsIntoSegments,
+  type LiveToolCall,
+  type LiveTurnSegment,
+} from "./turnSegments";
+
+export type { LiveToolCall, LiveTurnSegment } from "./turnSegments";
 
 const MAX_VISIBLE_EVENTS = 240;
+const MAX_HYDRATED_RUN_HISTORY = 12;
 const FOLLOW_UP_POLL_ATTEMPTS = 20;
 const FOLLOW_UP_POLL_INTERVAL_MS = 500;
 
@@ -97,9 +109,17 @@ export type AgentControlState = {
   context: AgentContextEnvelope;
   removedContextChips: string[];
   executionChoice: AgentExecutionChoice | null;
+  sessionExecutionChoice: AgentExecutionChoice | null;
   selectedRuntimeId: string | null;
   currentRunId: string | null;
   streamingText: string;
+  streamingThinking: string;
+  isThinking: boolean;
+  liveTools: LiveToolCall[];
+  liveSegments: LiveTurnSegment[];
+  runSegmentsByRunId: Record<string, LiveTurnSegment[]>;
+  livePhase: string | null;
+  suggestedNavigationPath: string | null;
   draft: string;
   isBootstrapping: boolean;
   isRunning: boolean;
@@ -114,6 +134,7 @@ export type AgentControlState = {
   setDraft: (draft: string) => void;
   setDrawerOpen: (open: boolean) => void;
   setExecutionChoice: (choice: AgentExecutionChoice) => void;
+  setSessionExecutionChoice: (choice: AgentExecutionChoice | null) => void;
   setSelectedRuntimeId: (runtimeId: string) => void;
   updateContext: (patch: Partial<AgentContextEnvelope>) => void;
   removeContextChip: (key: string) => void;
@@ -122,6 +143,8 @@ export type AgentControlState = {
   setCanvasSurfaceOpen: (open: boolean) => void;
   registerInvalidator: (invalidator: ResourceInvalidator | null) => void;
   registerNavigator: (navigate: AgentNavigator | null) => void;
+  openSuggestedNavigation: () => Promise<void>;
+  dismissSuggestedNavigation: () => void;
   openPreferredSurface: () => void;
   submit: () => Promise<void>;
   stop: () => Promise<void>;
@@ -160,6 +183,37 @@ const runChangeSetOperation = async (
   if (!snapshot) throw new Error("Server Change Set did not return its committed snapshot");
 
   return { snapshot, newVersion: result.newVersion };
+};
+
+const upsertLiveTool = (
+  tools: LiveToolCall[],
+  patch: Partial<LiveToolCall> & { id: string },
+): LiveToolCall[] => {
+  const existingIndex = tools.findIndex((tool) => tool.id === patch.id);
+  if (existingIndex === -1) {
+    return [
+      ...tools,
+      {
+        id: patch.id,
+        name: patch.name ?? "tool",
+        status: patch.status ?? "running",
+        ...(patch.input === undefined ? {} : { input: patch.input }),
+        ...(patch.output === undefined ? {} : { output: patch.output }),
+      },
+    ];
+  }
+
+  return tools.map((tool, index) =>
+    index === existingIndex
+      ? {
+          ...tool,
+          ...(patch.name ? { name: patch.name } : {}),
+          ...(patch.status ? { status: patch.status } : {}),
+          ...(patch.input === undefined ? {} : { input: patch.input }),
+          ...(patch.output === undefined ? {} : { output: patch.output }),
+        }
+      : tool,
+  );
 };
 
 export const createAgentControlStore = (client: AgentControlClient): AgentControlStore => {
@@ -201,13 +255,66 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       client.listApprovals(threadId),
     ]);
     if (store.getState().activeThreadId !== threadId) return;
-    store.setState({
-      messages,
-      actions: [...actions].sort((left, right) => left.sequence - right.sequence),
-      changeSets,
-      approvals,
+    const sortedActions = [...actions].sort((left, right) => left.sequence - right.sequence);
+    const actionFallbackByRunId = buildSegmentsByRunIdFromActions(sortedActions);
+    store.setState((state) => {
+      const mergedRunSegments: Record<string, LiveTurnSegment[]> = { ...state.runSegmentsByRunId };
+      for (const [runId, fallbackSegments] of Object.entries(actionFallbackByRunId)) {
+        const existing = mergedRunSegments[runId];
+        mergedRunSegments[runId] = existing
+          ? mergeActionsIntoSegments(
+              existing,
+              sortedActions.filter((action) => action.runId === runId),
+            )
+          : fallbackSegments;
+      }
+
+      return {
+        messages,
+        actions: sortedActions,
+        changeSets,
+        approvals,
+        runSegmentsByRunId: mergedRunSegments,
+      };
     });
     hydrateCanvas();
+  };
+
+  const hydrateRunSegments = async (
+    threadId: string,
+    messages: readonly AgentThreadMessageClient[],
+    actions: readonly AgentAction[],
+  ) => {
+    if (typeof client.listRunEvents !== "function") return;
+    const runIds = [
+      ...new Set(
+        messages
+          .filter((message) => message.role === "assistant" && message.runId)
+          .map((message) => message.runId!),
+      ),
+    ].slice(-MAX_HYDRATED_RUN_HISTORY);
+    if (runIds.length === 0) return;
+
+    const hydratedEntries = await Promise.all(
+      runIds.map(async (runId) => {
+        const eventsResult = await ResultAsync.fromPromise(client.listRunEvents(runId), toError);
+        if (eventsResult.isErr() || eventsResult.value.length === 0) return null;
+        const runActions = actions.filter((action) => action.runId === runId);
+
+        return [runId, buildSegmentsFromRunEvents(eventsResult.value, runActions)] as const;
+      }),
+    );
+    if (store.getState().activeThreadId !== threadId) return;
+    const validEntries = hydratedEntries.filter(
+      (entry): entry is readonly [string, LiveTurnSegment[]] => entry !== null,
+    );
+    if (validEntries.length === 0) return;
+    store.setState((state) => ({
+      runSegmentsByRunId: {
+        ...state.runSegmentsByRunId,
+        ...Object.fromEntries(validEntries),
+      },
+    }));
   };
 
   const refreshActions = async (threadId: string) => {
@@ -256,10 +363,112 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       ),
     }));
     const event = envelope.event;
-    if (event.type === "text_delta") {
-      store.setState((state) => ({ streamingText: `${state.streamingText}${event.text}` }));
+    if (event.type === "thinking") {
+      store.setState((state) => ({
+        isThinking: event.phase === "started",
+        livePhase: event.phase === "started" ? "thinking" : state.livePhase,
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "thinking_delta") {
+      store.setState((state) => ({
+        isThinking: true,
+        livePhase: "thinking",
+        streamingThinking: `${state.streamingThinking}${event.text}`,
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "text_delta") {
+      store.setState((state) => ({
+        isThinking: false,
+        livePhase: "streaming",
+        streamingText: `${state.streamingText}${event.text}`,
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
     } else if (event.type === "message") {
-      store.setState({ streamingText: event.text });
+      store.setState((state) => ({
+        isThinking: false,
+        livePhase: "streaming",
+        streamingText: event.text,
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "tool_start") {
+      const toolPatch = {
+        id: event.id,
+        name: event.name,
+        status: "running" as const,
+        input: event.input,
+      };
+      store.setState((state) => ({
+        isThinking: false,
+        livePhase: "tool",
+        liveTools: upsertLiveTool(state.liveTools, toolPatch),
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "tool_update") {
+      const toolPatch = {
+        id: event.id,
+        name: event.name,
+        status: (event.status === "failed"
+          ? "failed"
+          : event.status === "completed"
+            ? "completed"
+            : "running") as LiveToolCall["status"],
+        input: event.input,
+        output: event.output,
+      };
+      store.setState((state) => ({
+        isThinking: false,
+        livePhase: "tool",
+        liveTools: upsertLiveTool(state.liveTools, toolPatch),
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "tool_result") {
+      const toolPatch = {
+        id: event.id,
+        status: (event.isError ? "failed" : "completed") as LiveToolCall["status"],
+        output: event.output,
+      };
+      store.setState((state) => ({
+        liveTools: upsertLiveTool(state.liveTools, toolPatch),
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "action_started") {
+      const toolPatch = {
+        id: `action:${event.actionId}`,
+        name: event.toolName,
+        status: "running" as const,
+      };
+      store.setState((state) => ({
+        isThinking: false,
+        livePhase: "tool",
+        liveTools: upsertLiveTool(state.liveTools, toolPatch),
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "action_succeeded") {
+      const toolPatch = {
+        id: `action:${event.actionId}`,
+        status: "completed" as const,
+        output: event.result.summary,
+      };
+      store.setState((state) => ({
+        liveTools: upsertLiveTool(state.liveTools, toolPatch),
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+      await integration.invalidator?.(event.result.resources);
+    } else if (event.type === "action_failed") {
+      const toolPatch = {
+        id: `action:${event.actionId}`,
+        status: "failed" as const,
+        output: event.error.message,
+      };
+      store.setState((state) => ({
+        liveTools: upsertLiveTool(state.liveTools, toolPatch),
+        liveSegments: applyRunEventToSegments(state.liveSegments, event),
+      }));
+    } else if (event.type === "retry") {
+      store.setState({
+        isThinking: false,
+        livePhase: event.phase === "starting" ? "retrying" : store.getState().livePhase,
+      });
     } else if (event.type === "diagnostic" && event.level === "error") {
       store.setState({ error: event.message });
     } else if (event.type === "draft_applied") {
@@ -276,11 +485,9 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
         previousVersion: event.previousVersion,
         newVersion: event.newVersion,
       });
-    } else if (event.type === "navigation_requested") {
-      // Resource creation inside a canvas must not tear down the active editor.
-      if (!store.getState().canvasSurface) await integration.navigator?.(event.pathname);
-    } else if (event.type === "action_succeeded") {
-      await integration.invalidator?.(event.result.resources);
+    } else if (event.type === "navigation_requested" && !store.getState().canvasSurface) {
+      // Offer a clickable link instead of hijacking the user's active screen mid-chat.
+      store.setState({ suggestedNavigationPath: event.pathname });
     }
 
     if (
@@ -301,17 +508,46 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
     }
     if (event.type === "terminal") {
       const wasRunning = store.getState().isRunning;
+      await wait(250);
+      await refreshThreadData(threadId);
+      const completedNormally = event.status === "completed";
+      const currentAfterRefresh = store.getState();
+      const persistedAssistantForRun = currentAfterRefresh.messages.some(
+        (entry) => entry.role === "assistant" && entry.runId === envelope.runId,
+      );
+      const runActions = currentAfterRefresh.actions.filter(
+        (action) => action.runId === envelope.runId,
+      );
+      const archivedSegments = mergeActionsIntoSegments(
+        currentAfterRefresh.liveSegments,
+        runActions,
+      );
       store.setState((state) => ({
         isRunning: false,
-        streamingText: "",
+        isThinking: false,
+        livePhase: null,
+        currentRunId: null,
+        streamingText: completedNormally || persistedAssistantForRun ? "" : state.streamingText,
+        streamingThinking:
+          completedNormally || persistedAssistantForRun ? "" : state.streamingThinking,
+        liveTools: completedNormally || persistedAssistantForRun ? [] : state.liveTools,
+        runSegmentsByRunId:
+          archivedSegments.length > 0
+            ? {
+                ...state.runSegmentsByRunId,
+                [envelope.runId]: archivedSegments,
+              }
+            : state.runSegmentsByRunId,
+        liveSegments:
+          completedNormally || persistedAssistantForRun
+            ? []
+            : closeActiveThinkingSegments(state.liveSegments),
         context: {
           ...state.context,
           activeRun: null,
           capturedAt: new Date().toISOString(),
         },
       }));
-      await wait(250);
-      await refreshThreadData(threadId);
       if (wasRunning && event.status === "completed") {
         void ResultAsync.fromPromise(pollForFollowUp(threadId, envelope.runId), toError).match(
           () => undefined,
@@ -341,18 +577,48 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       changeSets: [],
       approvals: [],
       streamingText: "",
+      streamingThinking: "",
+      isThinking: false,
+      liveTools: [],
+      liveSegments: [],
+      runSegmentsByRunId: {},
+      livePhase: null,
+      suggestedNavigationPath: null,
       error: null,
     });
     await refreshThreadData(threadId);
     if (store.getState().activeThreadId !== threadId) return;
+    void hydrateRunSegments(threadId, store.getState().messages, store.getState().actions);
     const latest = await client.getLatestRun(threadId);
     if (!latest || store.getState().activeThreadId !== threadId) return;
     const terminal = ["completed", "failed", "cancelled", "timed_out", "interrupted"].includes(
       latest.status,
     );
+    const capabilities = store.getState().capabilities;
+    const restoredSupported =
+      !capabilities ||
+      capabilities.runtimes.some(
+        (runtime) => runtime.runtimeConfigId === latest.runtimeConfigId && runtime.supported,
+      );
+    const restoredChoice: AgentExecutionChoice | null = restoredSupported
+      ? {
+          runtimeConfigId: latest.runtimeConfigId,
+          ...(latest.model ? { model: latest.model } : {}),
+          ...(latest.reasoningEffort ? { reasoningEffort: latest.reasoningEffort } : {}),
+          ...(latest.speed ? { speed: latest.speed } : {}),
+        }
+      : null;
     store.setState((state) => ({
-      currentRunId: latest.id,
+      currentRunId: terminal ? null : latest.id,
       isRunning: !terminal,
+      livePhase: terminal ? null : "starting",
+      ...(restoredChoice
+        ? {
+            sessionExecutionChoice: restoredChoice,
+            executionChoice: restoredChoice,
+            selectedRuntimeId: restoredChoice.runtimeConfigId,
+          }
+        : {}),
       error:
         latest.status === "failed" ||
         latest.status === "timed_out" ||
@@ -365,7 +631,9 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
         capturedAt: new Date().toISOString(),
       },
     }));
-    startEventStream(threadId, latest.id);
+    if (!terminal) {
+      startEventStream(threadId, latest.id);
+    }
   };
 
   const store: AgentControlStore = createStore<AgentControlState>((set, get) => ({
@@ -381,9 +649,17 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
     context: emptyContext(),
     removedContextChips: [],
     executionChoice: null,
+    sessionExecutionChoice: null,
     selectedRuntimeId: null,
     currentRunId: null,
     streamingText: "",
+    streamingThinking: "",
+    isThinking: false,
+    liveTools: [],
+    liveSegments: [],
+    runSegmentsByRunId: {},
+    livePhase: null,
+    suggestedNavigationPath: null,
     draft: "",
     isBootstrapping: false,
     isRunning: false,
@@ -408,7 +684,10 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
         const supported = capabilities.enabled
           ? capabilities.runtimes.filter((runtime) => runtime.supported)
           : [];
-        const first = supported[0];
+        const first =
+          supported.find((runtime) => runtime.runtime === "codex") ??
+          supported.find((runtime) => runtime.runtime === "pi-agent") ??
+          supported[0];
         const executionChoice = supported.some(
           (runtime) => runtime.runtimeConfigId === choice?.runtimeConfigId,
         )
@@ -448,7 +727,15 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
         changeSets: [],
         approvals: [],
         currentRunId: null,
+        sessionExecutionChoice: null,
         streamingText: "",
+        streamingThinking: "",
+        isThinking: false,
+        liveTools: [],
+        liveSegments: [],
+        runSegmentsByRunId: {},
+        livePhase: null,
+        suggestedNavigationPath: null,
         draft: "",
         error: null,
         removedContextChips: [],
@@ -474,6 +761,18 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
     setDrawerOpen: (isDrawerOpen) => set({ isDrawerOpen }),
     setExecutionChoice: (executionChoice) =>
       set({ executionChoice, selectedRuntimeId: executionChoice.runtimeConfigId }),
+    setSessionExecutionChoice: (sessionExecutionChoice) =>
+      set((current) => ({
+        sessionExecutionChoice,
+        ...(sessionExecutionChoice
+          ? {
+              executionChoice: sessionExecutionChoice,
+              selectedRuntimeId: sessionExecutionChoice.runtimeConfigId,
+            }
+          : {
+              executionChoice: current.executionChoice,
+            }),
+      })),
     setSelectedRuntimeId: (selectedRuntimeId) =>
       set((state) => ({
         executionChoice: state.executionChoice
@@ -517,6 +816,13 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
     registerNavigator: (navigate) => {
       integration.navigator = navigate;
     },
+    openSuggestedNavigation: async () => {
+      const target = get().suggestedNavigationPath;
+      if (!target) return;
+      set({ suggestedNavigationPath: null });
+      await integration.navigator?.(target);
+    },
+    dismissSuggestedNavigation: () => set({ suggestedNavigationPath: null }),
     openPreferredSurface: () => {
       const surface = get().canvasSurface;
       if (surface) {
@@ -544,7 +850,33 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       }
       const context = filterContext(state.context, new Set(state.removedContextChips));
       const optimisticId = `optimistic-${crypto.randomUUID()}`;
-      set({ draft: "", error: null, streamingText: "", isRunning: true });
+      const optimisticCreatedAt = new Date().toISOString();
+      set((current) => ({
+        draft: "",
+        error: null,
+        streamingText: "",
+        streamingThinking: "",
+        isThinking: false,
+        liveTools: [],
+        liveSegments: [],
+        livePhase: "starting",
+        suggestedNavigationPath: null,
+        isRunning: true,
+        removedContextChips: [],
+        messages: [
+          ...current.messages,
+          {
+            id: optimisticId,
+            sessionId: current.activeThreadId ?? "pending",
+            role: "user",
+            kind: "text",
+            content: message,
+            context,
+            runId: null,
+            createdAt: optimisticCreatedAt,
+          },
+        ],
+      }));
       await ResultAsync.fromPromise(
         (async () => {
           const thread = state.activeThreadId
@@ -555,25 +887,12 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
             set((current) => ({
               threads: [activeThread, ...current.threads],
               activeThreadId: activeThread.id,
+              messages: current.messages.map((entry) =>
+                entry.id === optimisticId ? { ...entry, sessionId: activeThread.id } : entry,
+              ),
             }));
           }
           await client.updateThreadContext(activeThread.id, context);
-          set((current) => ({
-            messages: [
-              ...current.messages,
-              {
-                id: optimisticId,
-                sessionId: activeThread.id,
-                role: "user",
-                kind: "text",
-                content: message,
-                context,
-                runId: null,
-                createdAt: new Date().toISOString(),
-              },
-            ],
-            removedContextChips: [],
-          }));
           const started = await client.startRun(activeThread.id, {
             message,
             context,
@@ -606,6 +925,12 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
             messages: current.messages.filter((entry) => entry.id !== optimisticId),
             error: error.message,
             isRunning: false,
+            isThinking: false,
+            livePhase: null,
+            streamingText: "",
+            streamingThinking: "",
+            liveTools: [],
+            liveSegments: [],
             context: {
               ...current.context,
               activeRun: null,

@@ -1,4 +1,4 @@
-import { Bot, CalendarClock, Globe, KeyRound, Monitor, Radio, Webhook } from "lucide-react";
+import { Bot, CalendarClock, Globe, KeyRound, Laptop, Monitor, Radio, Webhook } from "lucide-react";
 import type { ExecutionJobSummary, ExecutionTriggerMetadata } from "@repo/schemas";
 import { cn } from "@repo/ui/lib/utils";
 
@@ -21,55 +21,64 @@ const describeTrigger = (
   compact: boolean,
 ): TriggerPresentation => {
   if (triggeredBy) {
-    const relayPrefix = triggeredBy.viaRelay ? "Relay · " : "";
+    const relaySuffix = triggeredBy.viaRelay ? " · Relay" : "";
+    if (triggeredBy.kind === "desktop") {
+      if (triggeredBy.remote) {
+        return {
+          icon: triggeredBy.viaRelay ? Radio : Laptop,
+          label: compact ? triggeredBy.label : `${triggeredBy.label} · 桌面端${relaySuffix}`,
+          title: `由 ${triggeredBy.label} 桌面端${triggeredBy.viaRelay ? "经 Relay 远程" : "远程"}触发`,
+          toneClass: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+        };
+      }
+
+      return {
+        icon: Monitor,
+        label: compact ? triggeredBy.label : `${triggeredBy.label} · 桌面端`,
+        title: `由 ${triggeredBy.label} 桌面端直接触发`,
+        toneClass: "border-border bg-surface-2 text-foreground/80",
+      };
+    }
     if (triggeredBy.kind === "api_key") {
       return {
         icon: triggeredBy.viaRelay ? Radio : KeyRound,
-        label: compact ? "远程 API" : `${relayPrefix}远程 API · ${triggeredBy.label}`,
-        title: `由外部 API 密钥「${triggeredBy.label}」${triggeredBy.viaRelay ? "经 Relay 中继" : "远程"}触发`,
+        label: compact ? `API · ${triggeredBy.label}` : `API · ${triggeredBy.label}${relaySuffix}`,
+        title: `由外部 API 密钥「${triggeredBy.label}」${triggeredBy.viaRelay ? "经 Relay " : ""}触发`,
         toneClass: "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300",
       };
     }
     if (triggeredBy.kind === "grant") {
       return {
         icon: triggeredBy.viaRelay ? Radio : Globe,
-        label: compact
-          ? `远端 · ${triggeredBy.label}`
-          : `${relayPrefix}远程授权 · ${triggeredBy.label}`,
-        title: `由外部授权主体「${triggeredBy.label}」${triggeredBy.viaRelay ? "经 Relay 中继" : "远程"}触发`,
+        label: compact ? triggeredBy.label : `授权 · ${triggeredBy.label}${relaySuffix}`,
+        title: `由外部授权主体「${triggeredBy.label}」${triggeredBy.viaRelay ? "经 Relay " : ""}触发`,
         toneClass: "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
       };
     }
     if (triggeredBy.kind === "http_trigger") {
       return {
         icon: Webhook,
-        label: compact ? "HTTP" : `${relayPrefix}HTTP · ${triggeredBy.label}`,
-        title: `由 HTTP 接口（${triggeredBy.label}）${triggeredBy.viaRelay ? "经 Relay 中继" : ""}触发`,
+        label: compact
+          ? `HTTP · ${triggeredBy.label}`
+          : `HTTP · ${triggeredBy.label}${relaySuffix}`,
+        title: `由 HTTP 接口（${triggeredBy.label}）${triggeredBy.viaRelay ? "经 Relay " : ""}触发`,
         toneClass: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
       };
     }
     if (triggeredBy.kind === "schedule") {
       return {
         icon: CalendarClock,
-        label: compact ? "定时" : triggeredBy.label,
-        title: `由定时任务「${triggeredBy.label}」自动触发`,
+        label: compact ? "定时" : `定时 · ${triggeredBy.label}`,
+        title: `由 ${triggeredBy.label} 定时任务自动触发`,
         toneClass: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
       };
     }
     if (triggeredBy.kind === "agent") {
       return {
         icon: Bot,
-        label: compact ? "智能体" : triggeredBy.label,
-        title: `由智能体（${triggeredBy.label}）触发`,
+        label: compact ? "智能体" : `智能体 · ${triggeredBy.label}`,
+        title: `由 ${triggeredBy.label} 智能体触发`,
         toneClass: "border-indigo-500/25 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
-      };
-    }
-    if (triggeredBy.kind === "desktop") {
-      return {
-        icon: triggeredBy.viaRelay ? Radio : Monitor,
-        label: compact ? "本机" : triggeredBy.remote ? `${relayPrefix}远程桌面` : "桌面端手动",
-        title: triggeredBy.remote ? "由远程桌面端手动触发" : "由本机桌面端手动触发",
-        toneClass: "border-border bg-surface-2 text-muted-foreground",
       };
     }
   }
@@ -77,16 +86,17 @@ const describeTrigger = (
   if (subjectId && subjectId !== "owner") {
     return {
       icon: Globe,
-      label: compact ? `远端 · ${subjectId}` : `远程主体 · ${subjectId}`,
-      title: `由外部主体「${subjectId}」触发`,
+      label: compact ? subjectId : `授权 · ${subjectId}`,
+      title: `由外部授权主体「${subjectId}」触发`,
       toneClass: "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
     };
   }
 
   return {
     icon: Monitor,
-    label: compact ? "历史" : "未记录来源",
-    title: "该历史记录创建于来源追踪启用之前（远端节点升级后将自动记录触发来源）",
+    label: compact ? "历史" : "历史（未记录来源）",
+    title:
+      "该记录创建于来源追踪启用之前；新发起的每次运行都会记录精确的发起方与通道（桌面端节点名 / API 密钥 / 外部授权 / Relay）",
     toneClass: "border-border/70 bg-surface-2/60 text-muted-foreground/80",
   };
 };

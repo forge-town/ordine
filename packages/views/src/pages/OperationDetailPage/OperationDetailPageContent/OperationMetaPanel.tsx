@@ -17,7 +17,6 @@ import { cn } from "@repo/ui/lib/utils";
 import { ResourceName } from "../../../constants";
 import { SectionHeader } from "../SectionHeader";
 import { InputPortRow } from "../InputPortRow";
-import { ExecutorCard } from "./ExecutorCard";
 
 const OBJECT_TYPE_ICONS: Record<ObjectType, React.ElementType> = {
   file: FileCode,
@@ -37,80 +36,79 @@ export const OperationMetaPanel = () => {
   if (!operation) return null;
 
   const inputs = Array.isArray(operation.config.inputs) ? operation.config.inputs : [];
-  const executor = operation.config.executor;
 
   return (
-    <div className="w-72 shrink-0 border-l border-border overflow-y-auto">
-      <div className="p-4 space-y-4">
-        {/* Basic info */}
-        <div className={cn(surfaceCardVariants(), "p-4")}>
-          <SectionHeader icon={Info} label={t("operations.basicInfo")} />
-          {operation.description && (
-            <p className="mb-3 text-sm leading-relaxed text-foreground">{operation.description}</p>
-          )}
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {t("operations.applicableObjects")}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {operation.acceptedObjectTypes.map((type) => {
-                const Icon = OBJECT_TYPE_ICONS[type] ?? HelpCircle;
+    <aside className="min-w-0 space-y-4">
+      {/* Basic info */}
+      <div className={cn(surfaceCardVariants(), "p-4")}>
+        <SectionHeader icon={Info} label={t("operations.basicInfo")} />
+        {operation.description ? (
+          <p className="mb-3 break-words text-sm leading-relaxed text-foreground">
+            {operation.description}
+          </p>
+        ) : null}
+        <div className="space-y-1.5">
+          <span className="block text-xs text-muted-foreground">
+            {t("operations.applicableObjects")}
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {operation.acceptedObjectTypes.map((type) => {
+              const Icon = OBJECT_TYPE_ICONS[type] ?? HelpCircle;
 
-                return (
-                  <span
-                    key={type}
-                    className="flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground"
-                  >
-                    <Icon className="h-3 w-3" />
-                    {type}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Executor */}
-        {executor && <ExecutorCard executor={executor} />}
-
-        {/* Inputs */}
-        {inputs.length > 0 && (
-          <div className={cn(surfaceCardVariants(), "p-4")}>
-            <SectionHeader
-              icon={FileInput}
-              label={`${t("operations.inputs")} (${inputs.length})`}
-            />
-            <div>
-              {inputs.map((port) => (
-                <InputPortRow key={port.name} port={port} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Metadata */}
-        <div className={cn(surfaceCardVariants(), "p-4")}>
-          <SectionHeader icon={Tag} label={t("common.metadata")} />
-          <div className="space-y-0">
-            <div className="flex items-start gap-3 border-b border-border/50 py-2.5">
-              <span className="w-20 shrink-0 text-xs text-muted-foreground">
-                {t("common.createdAt")}
-              </span>
-              <span className="text-xs text-foreground">
-                {operation.meta?.createdAt?.toLocaleString() ?? "-"}
-              </span>
-            </div>
-            <div className="flex items-start gap-3 py-2.5">
-              <span className="w-20 shrink-0 text-xs text-muted-foreground">
-                {t("common.updatedAt")}
-              </span>
-              <span className="text-xs text-foreground">
-                {operation.meta?.updatedAt?.toLocaleString() ?? "-"}
-              </span>
-            </div>
+              return (
+                <span
+                  key={type}
+                  className="flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground"
+                >
+                  <Icon className="h-3 w-3" />
+                  {type}
+                </span>
+              );
+            })}
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Inputs */}
+      {inputs.length > 0 ? (
+        <div className={cn(surfaceCardVariants(), "p-4")}>
+          <SectionHeader icon={FileInput} label={`${t("operations.inputs")} (${inputs.length})`} />
+          <div>
+            {inputs.map((port) => (
+              <InputPortRow key={port.name} port={port} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Metadata */}
+      <div className={cn(surfaceCardVariants(), "p-4")}>
+        <SectionHeader icon={Tag} label={t("common.metadata")} />
+        <div className="space-y-0">
+          <div className="flex items-start gap-3 border-b border-border/50 py-2.5">
+            <span className="w-16 shrink-0 text-xs text-muted-foreground">ID</span>
+            <span className="min-w-0 break-all font-mono text-[11px] text-foreground">
+              {operation.id}
+            </span>
+          </div>
+          <div className="flex items-start gap-3 border-b border-border/50 py-2.5">
+            <span className="w-16 shrink-0 text-xs text-muted-foreground">
+              {t("common.createdAt")}
+            </span>
+            <span className="text-xs text-foreground">
+              {operation.meta?.createdAt?.toLocaleString() ?? "-"}
+            </span>
+          </div>
+          <div className="flex items-start gap-3 py-2.5">
+            <span className="w-16 shrink-0 text-xs text-muted-foreground">
+              {t("common.updatedAt")}
+            </span>
+            <span className="text-xs text-foreground">
+              {operation.meta?.updatedAt?.toLocaleString() ?? "-"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </aside>
   );
 };

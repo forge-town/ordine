@@ -14,7 +14,7 @@ import {
   ToastNotificationBridge,
 } from "@repo/views/store/notificationStore";
 import { ThemeApplier, ThemeStoreProvider } from "@repo/views/store/themeStore";
-import { GlobalAgentSurface } from "@repo/views/GlobalAgentControl";
+import { GlobalAgentDrawer, GlobalAgentSurface } from "@repo/views/GlobalAgentControl";
 import { AppStatusBar } from "@repo/views/AppStatusBar";
 import { StatusBarExecutionPopover, WorkspaceTabBar } from "@repo/views/WorkspaceTabBar";
 
@@ -85,19 +85,20 @@ export const AppLayout = ({
                     <WorkspaceTabBar>
                       <GlobalAgentSurface />
                     </WorkspaceTabBar>
-                    {canvasMode ? (
-                      <div className="relative min-h-0 flex-1 overflow-hidden">
+                    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+                      <div
+                        className={
+                          canvasMode
+                            ? "relative min-h-0 min-w-0 flex-1 overflow-hidden"
+                            : "relative min-h-0 min-w-0 flex-1 overflow-auto"
+                        }
+                      >
                         <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
                           {children}
                         </AppErrorBoundary>
                       </div>
-                    ) : (
-                      <div className="relative min-h-0 flex-1 overflow-auto">
-                        <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
-                          {children}
-                        </AppErrorBoundary>
-                      </div>
-                    )}
+                      <GlobalAgentDrawer />
+                    </div>
                   </SidebarInset>
                   <ToastContainer />
                   <SearchPipelineDialog />

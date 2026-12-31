@@ -23,11 +23,15 @@ import { getAgentRuntimeCatalogData } from "./agentRuntimeCatalogData";
 
 interface UseAgentExecutionChoiceOptions {
   allowedRuntimeIds?: readonly string[];
+  defaultCandidateIds?: readonly string[];
+  fallbackRuntimeConfigId?: string | null;
   requestedRuntimeConfigId?: string | null;
 }
 
 export const useAgentExecutionChoice = ({
   allowedRuntimeIds,
+  defaultCandidateIds,
+  fallbackRuntimeConfigId,
   requestedRuntimeConfigId,
 }: UseAgentExecutionChoiceOptions = {}) => {
   const platform = useOptionalPlatform();
@@ -77,8 +81,12 @@ export const useAgentExecutionChoice = ({
     }
   }, [settings?.agentRuntimePreferences, updateMutation.isPending]);
   const persistedChoice = useMemo(
-    () => resolveAgentExecutionChoice(catalog, settings, requestedRuntimeConfigId),
-    [catalog, requestedRuntimeConfigId, settings],
+    () =>
+      resolveAgentExecutionChoice(catalog, settings, requestedRuntimeConfigId, {
+        defaultCandidateIds,
+        fallbackRuntimeConfigId,
+      }),
+    [catalog, defaultCandidateIds, fallbackRuntimeConfigId, requestedRuntimeConfigId, settings],
   );
   const localEntry = catalog.find(
     (entry) => entry.runtimeConfigId === localChoice?.runtimeConfigId,

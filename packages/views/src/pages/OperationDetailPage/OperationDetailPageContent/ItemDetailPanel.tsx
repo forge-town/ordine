@@ -1,6 +1,6 @@
 import { useParams } from "@tanstack/react-router";
 import Markdown from "react-markdown";
-import { LayoutTemplate } from "lucide-react";
+import { FileOutput, LayoutTemplate } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
@@ -10,6 +10,7 @@ import { Button } from "@repo/ui/button";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { cn } from "@repo/ui/lib/utils";
 import { ResourceName } from "../../../constants";
+import { SectionHeader } from "../SectionHeader";
 import { useOperationDetailPageStore } from "../_store";
 import { TemplateContentView } from "./TemplateContentView";
 
@@ -28,6 +29,7 @@ export const ItemDetailPanel = () => {
     activeTab,
     selectedTemplateIndex,
     templates,
+    handleOutputItemRowClick,
     handleDefinitionTabButtonClick,
     handleTemplatesTabButtonClick,
     handleTemplateItemClick,
@@ -38,6 +40,7 @@ export const ItemDetailPanel = () => {
       activeTab: s.activeTab,
       selectedTemplateIndex: s.selectedTemplateIndex,
       templates: s.templates,
+      handleOutputItemRowClick: s.handleOutputItemRowClick,
       handleDefinitionTabButtonClick: s.handleDefinitionTabButtonClick,
       handleTemplatesTabButtonClick: s.handleTemplatesTabButtonClick,
       handleTemplateItemClick: s.handleTemplateItemClick,
@@ -45,11 +48,12 @@ export const ItemDetailPanel = () => {
   );
 
   const outputs = Array.isArray(operation?.config.outputs) ? operation.config.outputs : [];
-  const selectedItem = outputs[selectedItemIndex];
+  const selectedItem = outputs[selectedItemIndex] ?? outputs[0];
 
   if (!selectedItem) {
     return (
-      <div className="flex h-full items-center justify-center">
+      <div className={cn(surfaceCardVariants(), "p-5")}>
+        <SectionHeader icon={FileOutput} label={t("operations.outputItems")} />
         <p className="text-xs text-muted-foreground">{t("operations.noOutputItems")}</p>
       </div>
     );
@@ -71,56 +75,87 @@ export const ItemDetailPanel = () => {
   };
 
   return (
-    <div className="p-5">
-      {/* Tab bar */}
-      <div className="mb-4 flex gap-1 rounded-lg bg-muted p-1">
-        <Button
-          className={cn(
-            "flex-1 rounded-md px-3 py-1.5 text-xs font-medium",
-            activeTab === "definition"
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-          variant="ghost"
-          onClick={handleDefinitionTabButtonClick}
-        >
-          {t("operations.definition")}
-        </Button>
-        <Button
-          className={cn(
-            "flex-1 rounded-md px-3 py-1.5 text-xs font-medium",
-            activeTab === "templates"
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-          variant="ghost"
-          onClick={handleTemplatesTabClick}
-        >
-          <span className="flex items-center justify-center gap-1.5">
-            <LayoutTemplate className="h-3.5 w-3.5" />
-            Templates ({templateIds.length})
-          </span>
-        </Button>
+    <div className={cn(surfaceCardVariants(), "min-w-0 space-y-4 p-5")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionHeader
+          icon={FileOutput}
+          label={`${t("operations.outputItems")} (${outputs.length})`}
+        />
+        <div className="mb-3 flex gap-1 rounded-lg bg-muted p-0.5">
+          <Button
+            className={cn(
+              "h-7 rounded-md px-2.5 text-xs font-medium",
+              activeTab === "definition"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            variant="ghost"
+            onClick={handleDefinitionTabButtonClick}
+          >
+            {t("operations.definition")}
+          </Button>
+          <Button
+            className={cn(
+              "h-7 rounded-md px-2.5 text-xs font-medium",
+              activeTab === "templates"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            variant="ghost"
+            onClick={handleTemplatesTabClick}
+          >
+            <span className="flex items-center justify-center gap-1.5">
+              <LayoutTemplate className="h-3.5 w-3.5" />
+              Templates ({templateIds.length})
+            </span>
+          </Button>
+        </div>
       </div>
+
+      {outputs.length > 1 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {outputs.map((item, index) => (
+            <Button
+              key={item.name}
+              className={cn(
+                "h-7 gap-1.5 rounded-md border px-2.5 font-mono text-xs",
+                index === selectedItemIndex
+                  ? "border-primary/40 bg-primary/10 font-semibold text-primary hover:bg-primary/15 hover:text-primary"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground",
+              )}
+              size="xs"
+              type="button"
+              variant="ghost"
+              onClick={handleOutputItemRowClick.bind(null, index)}
+            >
+              <span>{item.name}</span>
+              <span className="text-[10px] opacity-70">{item.contentType}</span>
+            </Button>
+          ))}
+        </div>
+      ) : null}
 
       {/* Tab content */}
       {activeTab === "definition" ? (
-        <div className="space-y-4">
-          <div className={cn(surfaceCardVariants(), "p-4")}>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="font-mono text-sm font-semibold text-foreground">
-                {selectedItem.name}
+        <div className="rounded-lg border border-border/70 bg-surface-2/40 p-4">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="font-mono text-sm font-semibold text-foreground">
+              {selectedItem.name}
+            </span>
+            <span className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+              {selectedItem.contentType}
+            </span>
+            {selectedItem.delivery ? (
+              <span className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                {selectedItem.delivery}
               </span>
-              <span className="rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                {selectedItem.contentType}
-              </span>
-            </div>
-            {selectedItem.description && (
-              <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground">
-                <Markdown>{selectedItem.description}</Markdown>
-              </div>
-            )}
+            ) : null}
           </div>
+          {selectedItem.description ? (
+            <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground">
+              <Markdown>{selectedItem.description}</Markdown>
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="space-y-3">

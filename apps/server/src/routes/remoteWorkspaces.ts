@@ -11,6 +11,7 @@ import {
   remoteWorkspacesStore,
   type createRemoteWorkspacesStore,
 } from "../lib/remoteWorkspacesStore";
+import { resolveLocalNodeDisplayName } from "../lib/nodeIdentity";
 import { validateJson, validationErrorJson } from "./result";
 
 type RemoteWorkspacesStore = ReturnType<typeof createRemoteWorkspacesStore>;
@@ -30,6 +31,8 @@ const BLOCKED_PROXY_REQUEST_HEADERS = new Set([
   "authorization",
   "x-desktop-token",
   "x-ordine-api-key",
+  "x-ordine-caller-client",
+  "x-ordine-caller-host",
 ]);
 
 const FORWARDED_RESPONSE_HEADER_ALLOWLIST = new Set([
@@ -255,6 +258,8 @@ export const createRemoteWorkspacesRoutes = (
       }
     });
     outgoingHeaders.set("Authorization", `Bearer ${binding.apiKey}`);
+    outgoingHeaders.set("X-Ordine-Caller-Client", "ordine-desktop");
+    outgoingHeaders.set("X-Ordine-Caller-Host", encodeURIComponent(resolveLocalNodeDisplayName()));
     outgoingHeaders.set("Connection", "close");
 
     const method = c.req.method.toUpperCase();

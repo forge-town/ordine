@@ -10,6 +10,7 @@ import {
   type ExecutionTriggerMetadata,
 } from "@repo/schemas";
 import { extractApiKeyHeader } from "../lib/apiKeysStore";
+import { resolveLocalNodeDisplayName } from "../lib/nodeIdentity";
 import { executionError } from "./errors";
 
 export type ExecutionAuthEnv = {
@@ -244,6 +245,7 @@ export const createExecutionAuthMiddleware = (
               context.req.header("X-Ordine-Trigger-Via-Relay") === "1",
             )
           : undefined;
+      const localNodeName = resolveLocalNodeDisplayName();
       const defaultTrigger: ExecutionTriggerMetadata = selected.triggerKind
         ? {
             kind: selected.triggerKind,
@@ -255,22 +257,25 @@ export const createExecutionAuthMiddleware = (
         : selected.audience === "app"
           ? {
               kind: "desktop",
-              label: "桌面端手动",
+              label: localNodeName,
               remote: viaRelay,
               viaRelay,
             }
           : {
               kind: "agent",
-              label: "智能体调用",
+              label: localNodeName,
               remote: viaRelay,
               viaRelay,
             };
+      const isWorkspaceOwner =
+        selected.audience === "app" && selected.scopes.includes("execution:approve");
       context.set(
         "principal",
         ExecutionPrincipalSchema.parse({
           subjectId: selected.subjectId,
           workspaceId: selected.workspaceId,
           scopes: selected.scopes,
+          ...(isWorkspaceOwner ? { includeWorkspaceSubjects: true } : {}),
           triggeredBy: trustedInternalTrigger ?? defaultTrigger,
         }),
       );
@@ -293,17 +298,32 @@ export const createExecutionAuthMiddleware = (
         if (verified.isOk() && verified.value) {
           const identity =
             typeof verified.value === "object" && verified.value !== null ? verified.value : null;
+          const isWorkspaceOwner =
+            config.apiKeyAuth.audience === "app" &&
+            config.apiKeyAuth.principal.scopes.includes("execution:approve");
+          const callerClient = context.req.header("X-Ordine-Caller-Client")?.trim();
+          const callerHost = decodeHeaderText(context.req.header("X-Ordine-Caller-Host"));
+          const isRemoteDesktopCaller = callerClient === "ordine-desktop" && Boolean(callerHost);
           context.set(
             "principal",
             ExecutionPrincipalSchema.parse({
               ...config.apiKeyAuth.principal,
-              triggeredBy: {
-                kind: "api_key",
-                label: identity?.name?.trim() || "API 密钥",
-                ...(identity?.id ? { actorId: identity.id } : {}),
-                remote: true,
-                viaRelay,
-              },
+              ...(isWorkspaceOwner ? { includeWorkspaceSubjects: true } : {}),
+              triggeredBy: isRemoteDesktopCaller
+                ? {
+                    kind: "desktop",
+                    label: callerHost!,
+                    ...(identity?.id ? { actorId: identity.id } : {}),
+                    remote: true,
+                    viaRelay,
+                  }
+                : {
+                    kind: "api_key",
+                    label: identity?.name?.trim() || "API 密钥",
+                    ...(identity?.id ? { actorId: identity.id } : {}),
+                    remote: true,
+                    viaRelay,
+                  },
             }),
           );
           context.set("credentialAudience", config.apiKeyAuth.audience);

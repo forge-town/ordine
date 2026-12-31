@@ -9,67 +9,61 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from "./routes/__root";
-import { Route as SignUpRouteImport } from "./routes/sign-up";
-import { Route as LoginRouteImport } from "./routes/login";
-import { Route as CanvasRouteImport } from "./routes/canvas";
 import { Route as LayoutRouteImport } from "./routes/_layout";
+import { Route as CanvasRouteImport } from "./routes/canvas";
+import { Route as LoginRouteImport } from "./routes/login";
+import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as LayoutIndexRouteImport } from "./routes/_layout/index";
-import { Route as ApiRemoteWorkspacesRouteImport } from "./routes/api/remote-workspaces";
-import { Route as ApiPipelineAgentSessionsRouteImport } from "./routes/api/pipeline-agent-sessions";
-import { Route as ApiLocalSessionRouteImport } from "./routes/api/local-session";
-import { Route as ApiApiKeysRouteImport } from "./routes/api/api-keys";
-import { Route as ApiAgentThreadsRouteImport } from "./routes/api/agent-threads";
-import { Route as LayoutUsageRouteImport } from "./routes/_layout/usage";
-import { Route as LayoutSkillsRouteImport } from "./routes/_layout/skills";
-import { Route as LayoutSettingsRouteImport } from "./routes/_layout/settings";
-import { Route as LayoutScheduleRouteImport } from "./routes/_layout/schedule";
-import { Route as LayoutRuntimesRouteImport } from "./routes/_layout/runtimes";
-import { Route as LayoutPluginsRouteImport } from "./routes/_layout/plugins";
-import { Route as LayoutPipelinesRouteImport } from "./routes/_layout/pipelines";
-import { Route as LayoutDistillationsRouteImport } from "./routes/_layout/distillations";
-import { Route as LayoutDistillationStudioRouteImport } from "./routes/_layout/distillation-studio";
-import { Route as LayoutConnectorsRouteImport } from "./routes/_layout/connectors";
 import { Route as LayoutComponentsRouteImport } from "./routes/_layout/components";
-import { Route as LayoutRuntimesIndexRouteImport } from "./routes/_layout/runtimes.index";
-import { Route as LayoutPipelinesIndexRouteImport } from "./routes/_layout/pipelines.index";
-import { Route as LayoutDistillationsIndexRouteImport } from "./routes/_layout/distillations.index";
+import { Route as LayoutConnectorsRouteImport } from "./routes/_layout/connectors";
+import { Route as LayoutDistillationStudioRouteImport } from "./routes/_layout/distillation-studio";
+import { Route as LayoutDistillationsRouteImport } from "./routes/_layout/distillations";
+import { Route as LayoutPipelinesRouteImport } from "./routes/_layout/pipelines";
+import { Route as LayoutPluginsRouteImport } from "./routes/_layout/plugins";
+import { Route as LayoutRuntimesRouteImport } from "./routes/_layout/runtimes";
+import { Route as LayoutScheduleRouteImport } from "./routes/_layout/schedule";
+import { Route as LayoutSettingsRouteImport } from "./routes/_layout/settings";
+import { Route as LayoutSkillsRouteImport } from "./routes/_layout/skills";
+import { Route as LayoutUsageRouteImport } from "./routes/_layout/usage";
+import { Route as ApiAgentThreadsRouteImport } from "./routes/api/agent-threads";
+import { Route as ApiApiKeysRouteImport } from "./routes/api/api-keys";
+import { Route as ApiLocalSessionRouteImport } from "./routes/api/local-session";
+import { Route as ApiPipelineAgentSessionsRouteImport } from "./routes/api/pipeline-agent-sessions";
+import { Route as ApiRemoteWorkspacesRouteImport } from "./routes/api/remote-workspaces";
 import { Route as LayoutAgentsIndexRouteImport } from "./routes/_layout/agents.index";
-import { Route as ApiUsageSplatRouteImport } from "./routes/api/usage.$";
-import { Route as ApiTrpcSplatRouteImport } from "./routes/api/trpc.$";
-import { Route as ApiRemoteWorkspacesSplatRouteImport } from "./routes/api/remote-workspaces.$";
-import { Route as ApiPipelinesSplatRouteImport } from "./routes/api/pipelines.$";
-import { Route as ApiPipelineAgentSessionsSplatRouteImport } from "./routes/api/pipeline-agent-sessions.$";
-import { Route as ApiOperationsSplatRouteImport } from "./routes/api/operations.$";
-import { Route as ApiExecutionSplatRouteImport } from "./routes/api/execution.$";
-import { Route as ApiAuthSplatRouteImport } from "./routes/api/auth.$";
-import { Route as ApiApiKeysSplatRouteImport } from "./routes/api/api-keys.$";
-import { Route as ApiAgentThreadsSplatRouteImport } from "./routes/api/agent-threads.$";
-import { Route as ApiAgentRuntimesSplatRouteImport } from "./routes/api/agent-runtimes.$";
-import { Route as ApiAgentRunsSplatRouteImport } from "./routes/api/agent-runs.$";
-import { Route as LayoutPipelinesJobsRouteImport } from "./routes/_layout/pipelines.jobs";
-import { Route as LayoutPipelinesPipelineIdRouteImport } from "./routes/_layout/pipelines.$pipelineId";
-import { Route as LayoutDistillationsNewRouteImport } from "./routes/_layout/distillations.new";
+import { Route as LayoutDistillationsIndexRouteImport } from "./routes/_layout/distillations.index";
 import { Route as LayoutDistillationsDistillationIdRouteImport } from "./routes/_layout/distillations.$distillationId";
-import { Route as LayoutRuntimesRuntimeIdIndexRouteImport } from "./routes/_layout/runtimes.$runtimeId.index";
-import { Route as LayoutPipelinesOperationsIndexRouteImport } from "./routes/_layout/pipelines.operations.index";
-import { Route as LayoutPipelinesObjectsIndexRouteImport } from "./routes/_layout/pipelines.objects.index";
-import { Route as LayoutPipelinesJobsIndexRouteImport } from "./routes/_layout/pipelines.jobs.index";
+import { Route as LayoutDistillationsNewRouteImport } from "./routes/_layout/distillations.new";
+import { Route as LayoutPipelinesIndexRouteImport } from "./routes/_layout/pipelines.index";
+import { Route as LayoutPipelinesPipelineIdRouteImport } from "./routes/_layout/pipelines.$pipelineId";
+import { Route as LayoutPipelinesJobsRouteImport } from "./routes/_layout/pipelines.jobs";
+import { Route as LayoutRuntimesIndexRouteImport } from "./routes/_layout/runtimes.index";
+import { Route as ApiAgentRunsSplatRouteImport } from "./routes/api/agent-runs.$";
+import { Route as ApiAgentRuntimesSplatRouteImport } from "./routes/api/agent-runtimes.$";
+import { Route as ApiAgentThreadsSplatRouteImport } from "./routes/api/agent-threads.$";
+import { Route as ApiApiKeysSplatRouteImport } from "./routes/api/api-keys.$";
+import { Route as ApiAuthSplatRouteImport } from "./routes/api/auth.$";
+import { Route as ApiExecutionSplatRouteImport } from "./routes/api/execution.$";
+import { Route as ApiOperationsSplatRouteImport } from "./routes/api/operations.$";
+import { Route as ApiPipelineAgentSessionsSplatRouteImport } from "./routes/api/pipeline-agent-sessions.$";
+import { Route as ApiPipelinesSplatRouteImport } from "./routes/api/pipelines.$";
+import { Route as ApiRemoteWorkspacesSplatRouteImport } from "./routes/api/remote-workspaces.$";
+import { Route as ApiTrpcSplatRouteImport } from "./routes/api/trpc.$";
+import { Route as ApiUsageSplatRouteImport } from "./routes/api/usage.$";
 import { Route as LayoutAgentsAgentIdIndexRouteImport } from "./routes/_layout/agents.$agentId.index";
-import { Route as LayoutRuntimesRuntimeIdEditRouteImport } from "./routes/_layout/runtimes.$runtimeId.edit";
-import { Route as LayoutPipelinesOperationsNewRouteImport } from "./routes/_layout/pipelines.operations.new";
-import { Route as LayoutPipelinesObjectsObjectTypeIdRouteImport } from "./routes/_layout/pipelines.objects.$objectTypeId";
+import { Route as LayoutPipelinesJobsIndexRouteImport } from "./routes/_layout/pipelines.jobs.index";
 import { Route as LayoutPipelinesJobsJobIdRouteImport } from "./routes/_layout/pipelines.jobs.$jobId";
+import { Route as LayoutPipelinesObjectsIndexRouteImport } from "./routes/_layout/pipelines.objects.index";
+import { Route as LayoutPipelinesObjectsObjectTypeIdRouteImport } from "./routes/_layout/pipelines.objects.$objectTypeId";
+import { Route as LayoutPipelinesOperationsIndexRouteImport } from "./routes/_layout/pipelines.operations.index";
+import { Route as LayoutPipelinesOperationsNewRouteImport } from "./routes/_layout/pipelines.operations.new";
+import { Route as LayoutRuntimesRuntimeIdIndexRouteImport } from "./routes/_layout/runtimes.$runtimeId.index";
+import { Route as LayoutRuntimesRuntimeIdEditRouteImport } from "./routes/_layout/runtimes.$runtimeId.edit";
 import { Route as LayoutPipelinesOperationsOperationIdIndexRouteImport } from "./routes/_layout/pipelines.operations.$operationId.index";
 import { Route as LayoutPipelinesOperationsOperationIdEditRouteImport } from "./routes/_layout/pipelines.operations.$operationId.edit";
 
-const SignUpRoute = SignUpRouteImport.update({
-  id: "/sign-up",
-  path: "/sign-up",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const LoginRoute = LoginRouteImport.update({
-  id: "/login",
-  path: "/login",
+const LayoutRoute = LayoutRouteImport.update({
+  id: "/_layout",
   getParentRoute: () => rootRouteImport,
 } as any);
 const CanvasRoute = CanvasRouteImport.update({
@@ -77,8 +71,14 @@ const CanvasRoute = CanvasRouteImport.update({
   path: "/canvas",
   getParentRoute: () => rootRouteImport,
 } as any);
-const LayoutRoute = LayoutRouteImport.update({
-  id: "/_layout",
+const LoginRoute = LoginRouteImport.update({
+  id: "/login",
+  path: "/login",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SignUpRoute = SignUpRouteImport.update({
+  id: "/sign-up",
+  path: "/sign-up",
   getParentRoute: () => rootRouteImport,
 } as any);
 const LayoutIndexRoute = LayoutIndexRouteImport.update({
@@ -86,74 +86,9 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: "/",
   getParentRoute: () => LayoutRoute,
 } as any);
-const ApiRemoteWorkspacesRoute = ApiRemoteWorkspacesRouteImport.update({
-  id: "/api/remote-workspaces",
-  path: "/api/remote-workspaces",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiPipelineAgentSessionsRoute = ApiPipelineAgentSessionsRouteImport.update({
-  id: "/api/pipeline-agent-sessions",
-  path: "/api/pipeline-agent-sessions",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiLocalSessionRoute = ApiLocalSessionRouteImport.update({
-  id: "/api/local-session",
-  path: "/api/local-session",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiApiKeysRoute = ApiApiKeysRouteImport.update({
-  id: "/api/api-keys",
-  path: "/api/api-keys",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiAgentThreadsRoute = ApiAgentThreadsRouteImport.update({
-  id: "/api/agent-threads",
-  path: "/api/agent-threads",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const LayoutUsageRoute = LayoutUsageRouteImport.update({
-  id: "/usage",
-  path: "/usage",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutSkillsRoute = LayoutSkillsRouteImport.update({
-  id: "/skills",
-  path: "/skills",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
-  id: "/settings",
-  path: "/settings",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutScheduleRoute = LayoutScheduleRouteImport.update({
-  id: "/schedule",
-  path: "/schedule",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutRuntimesRoute = LayoutRuntimesRouteImport.update({
-  id: "/runtimes",
-  path: "/runtimes",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutPluginsRoute = LayoutPluginsRouteImport.update({
-  id: "/plugins",
-  path: "/plugins",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutPipelinesRoute = LayoutPipelinesRouteImport.update({
-  id: "/pipelines",
-  path: "/pipelines",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutDistillationsRoute = LayoutDistillationsRouteImport.update({
-  id: "/distillations",
-  path: "/distillations",
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutDistillationStudioRoute = LayoutDistillationStudioRouteImport.update({
-  id: "/distillation-studio",
-  path: "/distillation-studio",
+const LayoutComponentsRoute = LayoutComponentsRouteImport.update({
+  id: "/components",
+  path: "/components",
   getParentRoute: () => LayoutRoute,
 } as any);
 const LayoutConnectorsRoute = LayoutConnectorsRouteImport.update({
@@ -161,104 +96,84 @@ const LayoutConnectorsRoute = LayoutConnectorsRouteImport.update({
   path: "/connectors",
   getParentRoute: () => LayoutRoute,
 } as any);
-const LayoutComponentsRoute = LayoutComponentsRouteImport.update({
-  id: "/components",
-  path: "/components",
+const LayoutDistillationStudioRoute = LayoutDistillationStudioRouteImport.update({
+  id: "/distillation-studio",
+  path: "/distillation-studio",
   getParentRoute: () => LayoutRoute,
 } as any);
-const LayoutRuntimesIndexRoute = LayoutRuntimesIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => LayoutRuntimesRoute,
+const LayoutDistillationsRoute = LayoutDistillationsRouteImport.update({
+  id: "/distillations",
+  path: "/distillations",
+  getParentRoute: () => LayoutRoute,
 } as any);
-const LayoutPipelinesIndexRoute = LayoutPipelinesIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => LayoutPipelinesRoute,
+const LayoutPipelinesRoute = LayoutPipelinesRouteImport.update({
+  id: "/pipelines",
+  path: "/pipelines",
+  getParentRoute: () => LayoutRoute,
 } as any);
-const LayoutDistillationsIndexRoute = LayoutDistillationsIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => LayoutDistillationsRoute,
+const LayoutPluginsRoute = LayoutPluginsRouteImport.update({
+  id: "/plugins",
+  path: "/plugins",
+  getParentRoute: () => LayoutRoute,
+} as any);
+const LayoutRuntimesRoute = LayoutRuntimesRouteImport.update({
+  id: "/runtimes",
+  path: "/runtimes",
+  getParentRoute: () => LayoutRoute,
+} as any);
+const LayoutScheduleRoute = LayoutScheduleRouteImport.update({
+  id: "/schedule",
+  path: "/schedule",
+  getParentRoute: () => LayoutRoute,
+} as any);
+const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
+  id: "/settings",
+  path: "/settings",
+  getParentRoute: () => LayoutRoute,
+} as any);
+const LayoutSkillsRoute = LayoutSkillsRouteImport.update({
+  id: "/skills",
+  path: "/skills",
+  getParentRoute: () => LayoutRoute,
+} as any);
+const LayoutUsageRoute = LayoutUsageRouteImport.update({
+  id: "/usage",
+  path: "/usage",
+  getParentRoute: () => LayoutRoute,
+} as any);
+const ApiAgentThreadsRoute = ApiAgentThreadsRouteImport.update({
+  id: "/api/agent-threads",
+  path: "/api/agent-threads",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiApiKeysRoute = ApiApiKeysRouteImport.update({
+  id: "/api/api-keys",
+  path: "/api/api-keys",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiLocalSessionRoute = ApiLocalSessionRouteImport.update({
+  id: "/api/local-session",
+  path: "/api/local-session",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiPipelineAgentSessionsRoute = ApiPipelineAgentSessionsRouteImport.update({
+  id: "/api/pipeline-agent-sessions",
+  path: "/api/pipeline-agent-sessions",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiRemoteWorkspacesRoute = ApiRemoteWorkspacesRouteImport.update({
+  id: "/api/remote-workspaces",
+  path: "/api/remote-workspaces",
+  getParentRoute: () => rootRouteImport,
 } as any);
 const LayoutAgentsIndexRoute = LayoutAgentsIndexRouteImport.update({
   id: "/agents/",
   path: "/agents/",
   getParentRoute: () => LayoutRoute,
 } as any);
-const ApiUsageSplatRoute = ApiUsageSplatRouteImport.update({
-  id: "/api/usage/$",
-  path: "/api/usage/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
-  id: "/api/trpc/$",
-  path: "/api/trpc/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiRemoteWorkspacesSplatRoute = ApiRemoteWorkspacesSplatRouteImport.update({
-  id: "/$",
-  path: "/$",
-  getParentRoute: () => ApiRemoteWorkspacesRoute,
-} as any);
-const ApiPipelinesSplatRoute = ApiPipelinesSplatRouteImport.update({
-  id: "/api/pipelines/$",
-  path: "/api/pipelines/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiPipelineAgentSessionsSplatRoute = ApiPipelineAgentSessionsSplatRouteImport.update({
-  id: "/$",
-  path: "/$",
-  getParentRoute: () => ApiPipelineAgentSessionsRoute,
-} as any);
-const ApiOperationsSplatRoute = ApiOperationsSplatRouteImport.update({
-  id: "/api/operations/$",
-  path: "/api/operations/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiExecutionSplatRoute = ApiExecutionSplatRouteImport.update({
-  id: "/api/execution/$",
-  path: "/api/execution/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: "/api/auth/$",
-  path: "/api/auth/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiApiKeysSplatRoute = ApiApiKeysSplatRouteImport.update({
-  id: "/$",
-  path: "/$",
-  getParentRoute: () => ApiApiKeysRoute,
-} as any);
-const ApiAgentThreadsSplatRoute = ApiAgentThreadsSplatRouteImport.update({
-  id: "/$",
-  path: "/$",
-  getParentRoute: () => ApiAgentThreadsRoute,
-} as any);
-const ApiAgentRuntimesSplatRoute = ApiAgentRuntimesSplatRouteImport.update({
-  id: "/api/agent-runtimes/$",
-  path: "/api/agent-runtimes/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiAgentRunsSplatRoute = ApiAgentRunsSplatRouteImport.update({
-  id: "/api/agent-runs/$",
-  path: "/api/agent-runs/$",
-  getParentRoute: () => rootRouteImport,
-} as any);
-const LayoutPipelinesJobsRoute = LayoutPipelinesJobsRouteImport.update({
-  id: "/jobs",
-  path: "/jobs",
-  getParentRoute: () => LayoutPipelinesRoute,
-} as any);
-const LayoutPipelinesPipelineIdRoute = LayoutPipelinesPipelineIdRouteImport.update({
-  id: "/$pipelineId",
-  path: "/$pipelineId",
-  getParentRoute: () => LayoutPipelinesRoute,
-} as any);
-const LayoutDistillationsNewRoute = LayoutDistillationsNewRouteImport.update({
-  id: "/new",
-  path: "/new",
+const LayoutDistillationsIndexRoute = LayoutDistillationsIndexRouteImport.update({
+  id: "/",
+  path: "/",
   getParentRoute: () => LayoutDistillationsRoute,
 } as any);
 const LayoutDistillationsDistillationIdRoute = LayoutDistillationsDistillationIdRouteImport.update({
@@ -266,39 +181,109 @@ const LayoutDistillationsDistillationIdRoute = LayoutDistillationsDistillationId
   path: "/$distillationId",
   getParentRoute: () => LayoutDistillationsRoute,
 } as any);
-const LayoutRuntimesRuntimeIdIndexRoute = LayoutRuntimesRuntimeIdIndexRouteImport.update({
-  id: "/$runtimeId/",
-  path: "/$runtimeId/",
-  getParentRoute: () => LayoutRuntimesRoute,
+const LayoutDistillationsNewRoute = LayoutDistillationsNewRouteImport.update({
+  id: "/new",
+  path: "/new",
+  getParentRoute: () => LayoutDistillationsRoute,
 } as any);
-const LayoutPipelinesOperationsIndexRoute = LayoutPipelinesOperationsIndexRouteImport.update({
-  id: "/operations/",
-  path: "/operations/",
-  getParentRoute: () => LayoutPipelinesRoute,
-} as any);
-const LayoutPipelinesObjectsIndexRoute = LayoutPipelinesObjectsIndexRouteImport.update({
-  id: "/objects/",
-  path: "/objects/",
-  getParentRoute: () => LayoutPipelinesRoute,
-} as any);
-const LayoutPipelinesJobsIndexRoute = LayoutPipelinesJobsIndexRouteImport.update({
+const LayoutPipelinesIndexRoute = LayoutPipelinesIndexRouteImport.update({
   id: "/",
   path: "/",
-  getParentRoute: () => LayoutPipelinesJobsRoute,
+  getParentRoute: () => LayoutPipelinesRoute,
+} as any);
+const LayoutPipelinesPipelineIdRoute = LayoutPipelinesPipelineIdRouteImport.update({
+  id: "/$pipelineId",
+  path: "/$pipelineId",
+  getParentRoute: () => LayoutPipelinesRoute,
+} as any);
+const LayoutPipelinesJobsRoute = LayoutPipelinesJobsRouteImport.update({
+  id: "/jobs",
+  path: "/jobs",
+  getParentRoute: () => LayoutPipelinesRoute,
+} as any);
+const LayoutRuntimesIndexRoute = LayoutRuntimesIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => LayoutRuntimesRoute,
+} as any);
+const ApiAgentRunsSplatRoute = ApiAgentRunsSplatRouteImport.update({
+  id: "/api/agent-runs/$",
+  path: "/api/agent-runs/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiAgentRuntimesSplatRoute = ApiAgentRuntimesSplatRouteImport.update({
+  id: "/api/agent-runtimes/$",
+  path: "/api/agent-runtimes/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiAgentThreadsSplatRoute = ApiAgentThreadsSplatRouteImport.update({
+  id: "/$",
+  path: "/$",
+  getParentRoute: () => ApiAgentThreadsRoute,
+} as any);
+const ApiApiKeysSplatRoute = ApiApiKeysSplatRouteImport.update({
+  id: "/$",
+  path: "/$",
+  getParentRoute: () => ApiApiKeysRoute,
+} as any);
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: "/api/auth/$",
+  path: "/api/auth/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiExecutionSplatRoute = ApiExecutionSplatRouteImport.update({
+  id: "/api/execution/$",
+  path: "/api/execution/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiOperationsSplatRoute = ApiOperationsSplatRouteImport.update({
+  id: "/api/operations/$",
+  path: "/api/operations/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiPipelineAgentSessionsSplatRoute = ApiPipelineAgentSessionsSplatRouteImport.update({
+  id: "/$",
+  path: "/$",
+  getParentRoute: () => ApiPipelineAgentSessionsRoute,
+} as any);
+const ApiPipelinesSplatRoute = ApiPipelinesSplatRouteImport.update({
+  id: "/api/pipelines/$",
+  path: "/api/pipelines/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiRemoteWorkspacesSplatRoute = ApiRemoteWorkspacesSplatRouteImport.update({
+  id: "/$",
+  path: "/$",
+  getParentRoute: () => ApiRemoteWorkspacesRoute,
+} as any);
+const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
+  id: "/api/trpc/$",
+  path: "/api/trpc/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiUsageSplatRoute = ApiUsageSplatRouteImport.update({
+  id: "/api/usage/$",
+  path: "/api/usage/$",
+  getParentRoute: () => rootRouteImport,
 } as any);
 const LayoutAgentsAgentIdIndexRoute = LayoutAgentsAgentIdIndexRouteImport.update({
   id: "/agents/$agentId/",
   path: "/agents/$agentId/",
   getParentRoute: () => LayoutRoute,
 } as any);
-const LayoutRuntimesRuntimeIdEditRoute = LayoutRuntimesRuntimeIdEditRouteImport.update({
-  id: "/$runtimeId/edit",
-  path: "/$runtimeId/edit",
-  getParentRoute: () => LayoutRuntimesRoute,
+const LayoutPipelinesJobsIndexRoute = LayoutPipelinesJobsIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => LayoutPipelinesJobsRoute,
 } as any);
-const LayoutPipelinesOperationsNewRoute = LayoutPipelinesOperationsNewRouteImport.update({
-  id: "/operations/new",
-  path: "/operations/new",
+const LayoutPipelinesJobsJobIdRoute = LayoutPipelinesJobsJobIdRouteImport.update({
+  id: "/$jobId",
+  path: "/$jobId",
+  getParentRoute: () => LayoutPipelinesJobsRoute,
+} as any);
+const LayoutPipelinesObjectsIndexRoute = LayoutPipelinesObjectsIndexRouteImport.update({
+  id: "/objects/",
+  path: "/objects/",
   getParentRoute: () => LayoutPipelinesRoute,
 } as any);
 const LayoutPipelinesObjectsObjectTypeIdRoute =
@@ -307,10 +292,25 @@ const LayoutPipelinesObjectsObjectTypeIdRoute =
     path: "/objects/$objectTypeId",
     getParentRoute: () => LayoutPipelinesRoute,
   } as any);
-const LayoutPipelinesJobsJobIdRoute = LayoutPipelinesJobsJobIdRouteImport.update({
-  id: "/$jobId",
-  path: "/$jobId",
-  getParentRoute: () => LayoutPipelinesJobsRoute,
+const LayoutPipelinesOperationsIndexRoute = LayoutPipelinesOperationsIndexRouteImport.update({
+  id: "/operations/",
+  path: "/operations/",
+  getParentRoute: () => LayoutPipelinesRoute,
+} as any);
+const LayoutPipelinesOperationsNewRoute = LayoutPipelinesOperationsNewRouteImport.update({
+  id: "/operations/new",
+  path: "/operations/new",
+  getParentRoute: () => LayoutPipelinesRoute,
+} as any);
+const LayoutRuntimesRuntimeIdIndexRoute = LayoutRuntimesRuntimeIdIndexRouteImport.update({
+  id: "/$runtimeId/",
+  path: "/$runtimeId/",
+  getParentRoute: () => LayoutRuntimesRoute,
+} as any);
+const LayoutRuntimesRuntimeIdEditRoute = LayoutRuntimesRuntimeIdEditRouteImport.update({
+  id: "/$runtimeId/edit",
+  path: "/$runtimeId/edit",
+  getParentRoute: () => LayoutRuntimesRoute,
 } as any);
 const LayoutPipelinesOperationsOperationIdIndexRoute =
   LayoutPipelinesOperationsOperationIdIndexRouteImport.update({
@@ -663,18 +663,11 @@ export interface RootRouteChildren {
 
 declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    "/sign-up": {
-      id: "/sign-up";
-      path: "/sign-up";
-      fullPath: "/sign-up";
-      preLoaderRoute: typeof SignUpRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/login": {
-      id: "/login";
-      path: "/login";
-      fullPath: "/login";
-      preLoaderRoute: typeof LoginRouteImport;
+    "/_layout": {
+      id: "/_layout";
+      path: "";
+      fullPath: "/";
+      preLoaderRoute: typeof LayoutRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/canvas": {
@@ -684,11 +677,18 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof CanvasRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/_layout": {
-      id: "/_layout";
-      path: "";
-      fullPath: "/";
-      preLoaderRoute: typeof LayoutRouteImport;
+    "/login": {
+      id: "/login";
+      path: "/login";
+      fullPath: "/login";
+      preLoaderRoute: typeof LoginRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/sign-up": {
+      id: "/sign-up";
+      path: "/sign-up";
+      fullPath: "/sign-up";
+      preLoaderRoute: typeof SignUpRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/_layout/": {
@@ -698,102 +698,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutIndexRouteImport;
       parentRoute: typeof LayoutRoute;
     };
-    "/api/remote-workspaces": {
-      id: "/api/remote-workspaces";
-      path: "/api/remote-workspaces";
-      fullPath: "/api/remote-workspaces";
-      preLoaderRoute: typeof ApiRemoteWorkspacesRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/pipeline-agent-sessions": {
-      id: "/api/pipeline-agent-sessions";
-      path: "/api/pipeline-agent-sessions";
-      fullPath: "/api/pipeline-agent-sessions";
-      preLoaderRoute: typeof ApiPipelineAgentSessionsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/local-session": {
-      id: "/api/local-session";
-      path: "/api/local-session";
-      fullPath: "/api/local-session";
-      preLoaderRoute: typeof ApiLocalSessionRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/api-keys": {
-      id: "/api/api-keys";
-      path: "/api/api-keys";
-      fullPath: "/api/api-keys";
-      preLoaderRoute: typeof ApiApiKeysRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/agent-threads": {
-      id: "/api/agent-threads";
-      path: "/api/agent-threads";
-      fullPath: "/api/agent-threads";
-      preLoaderRoute: typeof ApiAgentThreadsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/_layout/usage": {
-      id: "/_layout/usage";
-      path: "/usage";
-      fullPath: "/usage";
-      preLoaderRoute: typeof LayoutUsageRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/skills": {
-      id: "/_layout/skills";
-      path: "/skills";
-      fullPath: "/skills";
-      preLoaderRoute: typeof LayoutSkillsRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/settings": {
-      id: "/_layout/settings";
-      path: "/settings";
-      fullPath: "/settings";
-      preLoaderRoute: typeof LayoutSettingsRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/schedule": {
-      id: "/_layout/schedule";
-      path: "/schedule";
-      fullPath: "/schedule";
-      preLoaderRoute: typeof LayoutScheduleRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/runtimes": {
-      id: "/_layout/runtimes";
-      path: "/runtimes";
-      fullPath: "/runtimes";
-      preLoaderRoute: typeof LayoutRuntimesRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/plugins": {
-      id: "/_layout/plugins";
-      path: "/plugins";
-      fullPath: "/plugins";
-      preLoaderRoute: typeof LayoutPluginsRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/pipelines": {
-      id: "/_layout/pipelines";
-      path: "/pipelines";
-      fullPath: "/pipelines";
-      preLoaderRoute: typeof LayoutPipelinesRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/distillations": {
-      id: "/_layout/distillations";
-      path: "/distillations";
-      fullPath: "/distillations";
-      preLoaderRoute: typeof LayoutDistillationsRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    "/_layout/distillation-studio": {
-      id: "/_layout/distillation-studio";
-      path: "/distillation-studio";
-      fullPath: "/distillation-studio";
-      preLoaderRoute: typeof LayoutDistillationStudioRouteImport;
+    "/_layout/components": {
+      id: "/_layout/components";
+      path: "/components";
+      fullPath: "/components";
+      preLoaderRoute: typeof LayoutComponentsRouteImport;
       parentRoute: typeof LayoutRoute;
     };
     "/_layout/connectors": {
@@ -803,33 +712,103 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutConnectorsRouteImport;
       parentRoute: typeof LayoutRoute;
     };
-    "/_layout/components": {
-      id: "/_layout/components";
-      path: "/components";
-      fullPath: "/components";
-      preLoaderRoute: typeof LayoutComponentsRouteImport;
+    "/_layout/distillation-studio": {
+      id: "/_layout/distillation-studio";
+      path: "/distillation-studio";
+      fullPath: "/distillation-studio";
+      preLoaderRoute: typeof LayoutDistillationStudioRouteImport;
       parentRoute: typeof LayoutRoute;
     };
-    "/_layout/runtimes/": {
-      id: "/_layout/runtimes/";
-      path: "/";
-      fullPath: "/runtimes/";
-      preLoaderRoute: typeof LayoutRuntimesIndexRouteImport;
-      parentRoute: typeof LayoutRuntimesRoute;
+    "/_layout/distillations": {
+      id: "/_layout/distillations";
+      path: "/distillations";
+      fullPath: "/distillations";
+      preLoaderRoute: typeof LayoutDistillationsRouteImport;
+      parentRoute: typeof LayoutRoute;
     };
-    "/_layout/pipelines/": {
-      id: "/_layout/pipelines/";
-      path: "/";
-      fullPath: "/pipelines/";
-      preLoaderRoute: typeof LayoutPipelinesIndexRouteImport;
-      parentRoute: typeof LayoutPipelinesRoute;
+    "/_layout/pipelines": {
+      id: "/_layout/pipelines";
+      path: "/pipelines";
+      fullPath: "/pipelines";
+      preLoaderRoute: typeof LayoutPipelinesRouteImport;
+      parentRoute: typeof LayoutRoute;
     };
-    "/_layout/distillations/": {
-      id: "/_layout/distillations/";
-      path: "/";
-      fullPath: "/distillations/";
-      preLoaderRoute: typeof LayoutDistillationsIndexRouteImport;
-      parentRoute: typeof LayoutDistillationsRoute;
+    "/_layout/plugins": {
+      id: "/_layout/plugins";
+      path: "/plugins";
+      fullPath: "/plugins";
+      preLoaderRoute: typeof LayoutPluginsRouteImport;
+      parentRoute: typeof LayoutRoute;
+    };
+    "/_layout/runtimes": {
+      id: "/_layout/runtimes";
+      path: "/runtimes";
+      fullPath: "/runtimes";
+      preLoaderRoute: typeof LayoutRuntimesRouteImport;
+      parentRoute: typeof LayoutRoute;
+    };
+    "/_layout/schedule": {
+      id: "/_layout/schedule";
+      path: "/schedule";
+      fullPath: "/schedule";
+      preLoaderRoute: typeof LayoutScheduleRouteImport;
+      parentRoute: typeof LayoutRoute;
+    };
+    "/_layout/settings": {
+      id: "/_layout/settings";
+      path: "/settings";
+      fullPath: "/settings";
+      preLoaderRoute: typeof LayoutSettingsRouteImport;
+      parentRoute: typeof LayoutRoute;
+    };
+    "/_layout/skills": {
+      id: "/_layout/skills";
+      path: "/skills";
+      fullPath: "/skills";
+      preLoaderRoute: typeof LayoutSkillsRouteImport;
+      parentRoute: typeof LayoutRoute;
+    };
+    "/_layout/usage": {
+      id: "/_layout/usage";
+      path: "/usage";
+      fullPath: "/usage";
+      preLoaderRoute: typeof LayoutUsageRouteImport;
+      parentRoute: typeof LayoutRoute;
+    };
+    "/api/agent-threads": {
+      id: "/api/agent-threads";
+      path: "/api/agent-threads";
+      fullPath: "/api/agent-threads";
+      preLoaderRoute: typeof ApiAgentThreadsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/api-keys": {
+      id: "/api/api-keys";
+      path: "/api/api-keys";
+      fullPath: "/api/api-keys";
+      preLoaderRoute: typeof ApiApiKeysRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/local-session": {
+      id: "/api/local-session";
+      path: "/api/local-session";
+      fullPath: "/api/local-session";
+      preLoaderRoute: typeof ApiLocalSessionRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/pipeline-agent-sessions": {
+      id: "/api/pipeline-agent-sessions";
+      path: "/api/pipeline-agent-sessions";
+      fullPath: "/api/pipeline-agent-sessions";
+      preLoaderRoute: typeof ApiPipelineAgentSessionsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/remote-workspaces": {
+      id: "/api/remote-workspaces";
+      path: "/api/remote-workspaces";
+      fullPath: "/api/remote-workspaces";
+      preLoaderRoute: typeof ApiRemoteWorkspacesRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
     "/_layout/agents/": {
       id: "/_layout/agents/";
@@ -838,109 +817,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutAgentsIndexRouteImport;
       parentRoute: typeof LayoutRoute;
     };
-    "/api/usage/$": {
-      id: "/api/usage/$";
-      path: "/api/usage/$";
-      fullPath: "/api/usage/$";
-      preLoaderRoute: typeof ApiUsageSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/trpc/$": {
-      id: "/api/trpc/$";
-      path: "/api/trpc/$";
-      fullPath: "/api/trpc/$";
-      preLoaderRoute: typeof ApiTrpcSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/remote-workspaces/$": {
-      id: "/api/remote-workspaces/$";
-      path: "/$";
-      fullPath: "/api/remote-workspaces/$";
-      preLoaderRoute: typeof ApiRemoteWorkspacesSplatRouteImport;
-      parentRoute: typeof ApiRemoteWorkspacesRoute;
-    };
-    "/api/pipelines/$": {
-      id: "/api/pipelines/$";
-      path: "/api/pipelines/$";
-      fullPath: "/api/pipelines/$";
-      preLoaderRoute: typeof ApiPipelinesSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/pipeline-agent-sessions/$": {
-      id: "/api/pipeline-agent-sessions/$";
-      path: "/$";
-      fullPath: "/api/pipeline-agent-sessions/$";
-      preLoaderRoute: typeof ApiPipelineAgentSessionsSplatRouteImport;
-      parentRoute: typeof ApiPipelineAgentSessionsRoute;
-    };
-    "/api/operations/$": {
-      id: "/api/operations/$";
-      path: "/api/operations/$";
-      fullPath: "/api/operations/$";
-      preLoaderRoute: typeof ApiOperationsSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/execution/$": {
-      id: "/api/execution/$";
-      path: "/api/execution/$";
-      fullPath: "/api/execution/$";
-      preLoaderRoute: typeof ApiExecutionSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/auth/$": {
-      id: "/api/auth/$";
-      path: "/api/auth/$";
-      fullPath: "/api/auth/$";
-      preLoaderRoute: typeof ApiAuthSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/api-keys/$": {
-      id: "/api/api-keys/$";
-      path: "/$";
-      fullPath: "/api/api-keys/$";
-      preLoaderRoute: typeof ApiApiKeysSplatRouteImport;
-      parentRoute: typeof ApiApiKeysRoute;
-    };
-    "/api/agent-threads/$": {
-      id: "/api/agent-threads/$";
-      path: "/$";
-      fullPath: "/api/agent-threads/$";
-      preLoaderRoute: typeof ApiAgentThreadsSplatRouteImport;
-      parentRoute: typeof ApiAgentThreadsRoute;
-    };
-    "/api/agent-runtimes/$": {
-      id: "/api/agent-runtimes/$";
-      path: "/api/agent-runtimes/$";
-      fullPath: "/api/agent-runtimes/$";
-      preLoaderRoute: typeof ApiAgentRuntimesSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/api/agent-runs/$": {
-      id: "/api/agent-runs/$";
-      path: "/api/agent-runs/$";
-      fullPath: "/api/agent-runs/$";
-      preLoaderRoute: typeof ApiAgentRunsSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/_layout/pipelines/jobs": {
-      id: "/_layout/pipelines/jobs";
-      path: "/jobs";
-      fullPath: "/pipelines/jobs";
-      preLoaderRoute: typeof LayoutPipelinesJobsRouteImport;
-      parentRoute: typeof LayoutPipelinesRoute;
-    };
-    "/_layout/pipelines/$pipelineId": {
-      id: "/_layout/pipelines/$pipelineId";
-      path: "/$pipelineId";
-      fullPath: "/pipelines/$pipelineId";
-      preLoaderRoute: typeof LayoutPipelinesPipelineIdRouteImport;
-      parentRoute: typeof LayoutPipelinesRoute;
-    };
-    "/_layout/distillations/new": {
-      id: "/_layout/distillations/new";
-      path: "/new";
-      fullPath: "/distillations/new";
-      preLoaderRoute: typeof LayoutDistillationsNewRouteImport;
+    "/_layout/distillations/": {
+      id: "/_layout/distillations/";
+      path: "/";
+      fullPath: "/distillations/";
+      preLoaderRoute: typeof LayoutDistillationsIndexRouteImport;
       parentRoute: typeof LayoutDistillationsRoute;
     };
     "/_layout/distillations/$distillationId": {
@@ -950,33 +831,124 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutDistillationsDistillationIdRouteImport;
       parentRoute: typeof LayoutDistillationsRoute;
     };
-    "/_layout/runtimes/$runtimeId/": {
-      id: "/_layout/runtimes/$runtimeId/";
-      path: "/$runtimeId";
-      fullPath: "/runtimes/$runtimeId/";
-      preLoaderRoute: typeof LayoutRuntimesRuntimeIdIndexRouteImport;
+    "/_layout/distillations/new": {
+      id: "/_layout/distillations/new";
+      path: "/new";
+      fullPath: "/distillations/new";
+      preLoaderRoute: typeof LayoutDistillationsNewRouteImport;
+      parentRoute: typeof LayoutDistillationsRoute;
+    };
+    "/_layout/pipelines/": {
+      id: "/_layout/pipelines/";
+      path: "/";
+      fullPath: "/pipelines/";
+      preLoaderRoute: typeof LayoutPipelinesIndexRouteImport;
+      parentRoute: typeof LayoutPipelinesRoute;
+    };
+    "/_layout/pipelines/$pipelineId": {
+      id: "/_layout/pipelines/$pipelineId";
+      path: "/$pipelineId";
+      fullPath: "/pipelines/$pipelineId";
+      preLoaderRoute: typeof LayoutPipelinesPipelineIdRouteImport;
+      parentRoute: typeof LayoutPipelinesRoute;
+    };
+    "/_layout/pipelines/jobs": {
+      id: "/_layout/pipelines/jobs";
+      path: "/jobs";
+      fullPath: "/pipelines/jobs";
+      preLoaderRoute: typeof LayoutPipelinesJobsRouteImport;
+      parentRoute: typeof LayoutPipelinesRoute;
+    };
+    "/_layout/runtimes/": {
+      id: "/_layout/runtimes/";
+      path: "/";
+      fullPath: "/runtimes/";
+      preLoaderRoute: typeof LayoutRuntimesIndexRouteImport;
       parentRoute: typeof LayoutRuntimesRoute;
     };
-    "/_layout/pipelines/operations/": {
-      id: "/_layout/pipelines/operations/";
-      path: "/operations";
-      fullPath: "/pipelines/operations/";
-      preLoaderRoute: typeof LayoutPipelinesOperationsIndexRouteImport;
-      parentRoute: typeof LayoutPipelinesRoute;
+    "/api/agent-runs/$": {
+      id: "/api/agent-runs/$";
+      path: "/api/agent-runs/$";
+      fullPath: "/api/agent-runs/$";
+      preLoaderRoute: typeof ApiAgentRunsSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
-    "/_layout/pipelines/objects/": {
-      id: "/_layout/pipelines/objects/";
-      path: "/objects";
-      fullPath: "/pipelines/objects/";
-      preLoaderRoute: typeof LayoutPipelinesObjectsIndexRouteImport;
-      parentRoute: typeof LayoutPipelinesRoute;
+    "/api/agent-runtimes/$": {
+      id: "/api/agent-runtimes/$";
+      path: "/api/agent-runtimes/$";
+      fullPath: "/api/agent-runtimes/$";
+      preLoaderRoute: typeof ApiAgentRuntimesSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
-    "/_layout/pipelines/jobs/": {
-      id: "/_layout/pipelines/jobs/";
-      path: "/";
-      fullPath: "/pipelines/jobs/";
-      preLoaderRoute: typeof LayoutPipelinesJobsIndexRouteImport;
-      parentRoute: typeof LayoutPipelinesJobsRoute;
+    "/api/agent-threads/$": {
+      id: "/api/agent-threads/$";
+      path: "/$";
+      fullPath: "/api/agent-threads/$";
+      preLoaderRoute: typeof ApiAgentThreadsSplatRouteImport;
+      parentRoute: typeof ApiAgentThreadsRoute;
+    };
+    "/api/api-keys/$": {
+      id: "/api/api-keys/$";
+      path: "/$";
+      fullPath: "/api/api-keys/$";
+      preLoaderRoute: typeof ApiApiKeysSplatRouteImport;
+      parentRoute: typeof ApiApiKeysRoute;
+    };
+    "/api/auth/$": {
+      id: "/api/auth/$";
+      path: "/api/auth/$";
+      fullPath: "/api/auth/$";
+      preLoaderRoute: typeof ApiAuthSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/execution/$": {
+      id: "/api/execution/$";
+      path: "/api/execution/$";
+      fullPath: "/api/execution/$";
+      preLoaderRoute: typeof ApiExecutionSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/operations/$": {
+      id: "/api/operations/$";
+      path: "/api/operations/$";
+      fullPath: "/api/operations/$";
+      preLoaderRoute: typeof ApiOperationsSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/pipeline-agent-sessions/$": {
+      id: "/api/pipeline-agent-sessions/$";
+      path: "/$";
+      fullPath: "/api/pipeline-agent-sessions/$";
+      preLoaderRoute: typeof ApiPipelineAgentSessionsSplatRouteImport;
+      parentRoute: typeof ApiPipelineAgentSessionsRoute;
+    };
+    "/api/pipelines/$": {
+      id: "/api/pipelines/$";
+      path: "/api/pipelines/$";
+      fullPath: "/api/pipelines/$";
+      preLoaderRoute: typeof ApiPipelinesSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/remote-workspaces/$": {
+      id: "/api/remote-workspaces/$";
+      path: "/$";
+      fullPath: "/api/remote-workspaces/$";
+      preLoaderRoute: typeof ApiRemoteWorkspacesSplatRouteImport;
+      parentRoute: typeof ApiRemoteWorkspacesRoute;
+    };
+    "/api/trpc/$": {
+      id: "/api/trpc/$";
+      path: "/api/trpc/$";
+      fullPath: "/api/trpc/$";
+      preLoaderRoute: typeof ApiTrpcSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/api/usage/$": {
+      id: "/api/usage/$";
+      path: "/api/usage/$";
+      fullPath: "/api/usage/$";
+      preLoaderRoute: typeof ApiUsageSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
     };
     "/_layout/agents/$agentId/": {
       id: "/_layout/agents/$agentId/";
@@ -985,18 +957,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutAgentsAgentIdIndexRouteImport;
       parentRoute: typeof LayoutRoute;
     };
-    "/_layout/runtimes/$runtimeId/edit": {
-      id: "/_layout/runtimes/$runtimeId/edit";
-      path: "/$runtimeId/edit";
-      fullPath: "/runtimes/$runtimeId/edit";
-      preLoaderRoute: typeof LayoutRuntimesRuntimeIdEditRouteImport;
-      parentRoute: typeof LayoutRuntimesRoute;
+    "/_layout/pipelines/jobs/": {
+      id: "/_layout/pipelines/jobs/";
+      path: "/";
+      fullPath: "/pipelines/jobs/";
+      preLoaderRoute: typeof LayoutPipelinesJobsIndexRouteImport;
+      parentRoute: typeof LayoutPipelinesJobsRoute;
     };
-    "/_layout/pipelines/operations/new": {
-      id: "/_layout/pipelines/operations/new";
-      path: "/operations/new";
-      fullPath: "/pipelines/operations/new";
-      preLoaderRoute: typeof LayoutPipelinesOperationsNewRouteImport;
+    "/_layout/pipelines/jobs/$jobId": {
+      id: "/_layout/pipelines/jobs/$jobId";
+      path: "/$jobId";
+      fullPath: "/pipelines/jobs/$jobId";
+      preLoaderRoute: typeof LayoutPipelinesJobsJobIdRouteImport;
+      parentRoute: typeof LayoutPipelinesJobsRoute;
+    };
+    "/_layout/pipelines/objects/": {
+      id: "/_layout/pipelines/objects/";
+      path: "/objects";
+      fullPath: "/pipelines/objects/";
+      preLoaderRoute: typeof LayoutPipelinesObjectsIndexRouteImport;
       parentRoute: typeof LayoutPipelinesRoute;
     };
     "/_layout/pipelines/objects/$objectTypeId": {
@@ -1006,12 +985,33 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutPipelinesObjectsObjectTypeIdRouteImport;
       parentRoute: typeof LayoutPipelinesRoute;
     };
-    "/_layout/pipelines/jobs/$jobId": {
-      id: "/_layout/pipelines/jobs/$jobId";
-      path: "/$jobId";
-      fullPath: "/pipelines/jobs/$jobId";
-      preLoaderRoute: typeof LayoutPipelinesJobsJobIdRouteImport;
-      parentRoute: typeof LayoutPipelinesJobsRoute;
+    "/_layout/pipelines/operations/": {
+      id: "/_layout/pipelines/operations/";
+      path: "/operations";
+      fullPath: "/pipelines/operations/";
+      preLoaderRoute: typeof LayoutPipelinesOperationsIndexRouteImport;
+      parentRoute: typeof LayoutPipelinesRoute;
+    };
+    "/_layout/pipelines/operations/new": {
+      id: "/_layout/pipelines/operations/new";
+      path: "/operations/new";
+      fullPath: "/pipelines/operations/new";
+      preLoaderRoute: typeof LayoutPipelinesOperationsNewRouteImport;
+      parentRoute: typeof LayoutPipelinesRoute;
+    };
+    "/_layout/runtimes/$runtimeId/": {
+      id: "/_layout/runtimes/$runtimeId/";
+      path: "/$runtimeId";
+      fullPath: "/runtimes/$runtimeId/";
+      preLoaderRoute: typeof LayoutRuntimesRuntimeIdIndexRouteImport;
+      parentRoute: typeof LayoutRuntimesRoute;
+    };
+    "/_layout/runtimes/$runtimeId/edit": {
+      id: "/_layout/runtimes/$runtimeId/edit";
+      path: "/$runtimeId/edit";
+      fullPath: "/runtimes/$runtimeId/edit";
+      preLoaderRoute: typeof LayoutRuntimesRuntimeIdEditRouteImport;
+      parentRoute: typeof LayoutRuntimesRoute;
     };
     "/_layout/pipelines/operations/$operationId/": {
       id: "/_layout/pipelines/operations/$operationId/";

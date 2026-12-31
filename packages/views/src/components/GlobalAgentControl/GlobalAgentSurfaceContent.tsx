@@ -3,11 +3,11 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { Bot } from "lucide-react";
 import { Button } from "@repo/ui/button";
-import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from "@repo/ui/sheet";
-import { GlobalAgentPanel } from "./GlobalAgentPanel";
+import { OrdineMark } from "@repo/ui/ordine-mark";
+import { cn } from "@repo/ui/lib/utils";
 import { ResourceName } from "../../constants";
+import { useOptionalPlatform } from "../../platform";
 import { useSidebarStore } from "../../store/sidebarStore";
 import { useAgentControl } from "./GlobalAgentControlProvider";
 
@@ -16,8 +16,10 @@ export const GlobalAgentSurfaceContent = () => {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const router = useRouter();
   const invalidate = useInvalidate();
+  const platform = useOptionalPlatform();
   const sidebarStore = useSidebarStore();
   const workspaceId = useStore(sidebarStore, (state) => state.currentWorkspaceId);
+  const effectiveWorkspaceId = platform?.activeRemoteWorkspace?.remoteWorkspaceId ?? workspaceId;
   const capabilities = useAgentControl((state) => state.capabilities);
   const drawerOpen = useAgentControl((state) => state.isDrawerOpen);
   const setDrawerOpen = useAgentControl((state) => state.setDrawerOpen);
@@ -28,9 +30,9 @@ export const GlobalAgentSurfaceContent = () => {
   useEffect(() => {
     updateContext({
       route: { pathname },
-      workspaceId,
+      workspaceId: effectiveWorkspaceId,
     });
-  }, [pathname, workspaceId, updateContext]);
+  }, [pathname, effectiveWorkspaceId, updateContext]);
 
   useEffect(() => {
     const resourceNames: Partial<Record<string, string>> = {
@@ -69,33 +71,29 @@ export const GlobalAgentSurfaceContent = () => {
 
   if (!capabilities?.enabled || pathname === "/canvas") return null;
 
-  const handleDrawerChange = setDrawerOpen;
+  const handleToggleDrawer = () => {
+    setDrawerOpen(!drawerOpen);
+  };
 
   return (
-    <Sheet open={drawerOpen} onOpenChange={handleDrawerChange}>
-      <SheetTrigger
-        render={
-          <Button
-            aria-label={t("agentControl.surface.openActivity")}
-            data-testid="agent-surface-open"
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          />
-        }
-      >
-        <Bot className="size-4" />
-      </SheetTrigger>
-      <SheetContent
-        className="max-w-none gap-0 p-0"
-        side="right"
-        style={{ width: "min(100vw, 30rem)", maxWidth: "100vw" }}
-      >
-        <SheetHeader className="sr-only">
-          <SheetTitle>{t("agentControl.surface.title")}</SheetTitle>
-        </SheetHeader>
-        <GlobalAgentPanel />
-      </SheetContent>
-    </Sheet>
+    <Button
+      aria-expanded={drawerOpen}
+      aria-label={t("agentControl.surface.openActivity")}
+      aria-pressed={drawerOpen}
+      className={cn(
+        "relative transition-colors",
+        drawerOpen
+          ? "bg-surface-3 text-foreground ring-1 ring-border-strong/70 hover:bg-surface-3"
+          : "text-foreground/75 hover:bg-surface-2 hover:text-foreground",
+      )}
+      data-state={drawerOpen ? "open" : "closed"}
+      data-testid="agent-surface-open"
+      size="icon-sm"
+      type="button"
+      variant="ghost"
+      onClick={handleToggleDrawer}
+    >
+      <OrdineMark className="size-4" />
+    </Button>
   );
 };

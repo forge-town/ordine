@@ -32,26 +32,36 @@ export const resolveApiAuthentication = async (environment: NodeJS.ProcessEnv = 
   if (!parsed.success)
     return err(apiFailure("API_CONFIG_INVALID", "CLI API configuration is invalid."));
   const env = parsed.data;
-  const token =
-    env.ORDINE_AUTH_MODE === "bearer" ? env.ORDINE_AGENT_API_TOKEN : env.ORDINE_DESKTOP_AUTH_TOKEN;
-  const file =
+  const bearerSources =
     env.ORDINE_AUTH_MODE === "bearer"
-      ? env.ORDINE_AGENT_API_TOKEN_FILE
-      : env.ORDINE_DESKTOP_AUTH_TOKEN_FILE;
-  if (token !== undefined && file !== undefined)
+      ? [
+          { kind: "token" as const, value: env.ORDINE_AGENT_API_TOKEN },
+          { kind: "file" as const, value: env.ORDINE_AGENT_API_TOKEN_FILE },
+          { kind: "token" as const, value: env.ORDINE_API_KEY },
+          { kind: "file" as const, value: env.ORDINE_API_KEY_FILE },
+        ].filter((entry) => entry.value !== undefined)
+      : [
+          { kind: "token" as const, value: env.ORDINE_DESKTOP_AUTH_TOKEN },
+          { kind: "file" as const, value: env.ORDINE_DESKTOP_AUTH_TOKEN_FILE },
+        ].filter((entry) => entry.value !== undefined);
+
+  if (bearerSources.length > 1)
     return err(
       apiFailure(
         "AUTH_CONFIG_CONFLICT",
         "Configure either a token or a token file for the selected identity, not both.",
       ),
     );
-  if (token === undefined && file === undefined)
+  const selected = bearerSources[0];
+  if (!selected)
     return err(
       apiFailure(
         "AUTH_NOT_CONFIGURED",
         "Authentication is not configured for the selected identity.",
       ),
     );
+  const token = selected.kind === "token" ? selected.value : undefined;
+  const file = selected.kind === "file" ? selected.value : undefined;
   if (file !== undefined && file.trim().length === 0)
     return err(
       apiFailure("AUTH_FILE_UNREADABLE", "The configured authentication file cannot be read."),

@@ -51,8 +51,12 @@ const CallMetadataSchema = z.object({
 });
 
 const ChangeSetMetadataSchema = CallMetadataSchema.extend({
-  threadId: z.string().min(1),
-  runId: z.string().min(1).optional(),
+  threadId: z.string().min(1).describe("Authenticated Agent thread id from the system prompt."),
+  runId: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("Omit this field; ORDINE automatically binds the authenticated Agent run."),
   changeSetId: z.string().min(1).optional(),
 });
 

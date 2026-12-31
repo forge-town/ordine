@@ -23,7 +23,7 @@ export const AgentExecutionRequests = () => {
   return (
     <>
       {requestIds.map((requestId) => (
-        <ExecutionRequestCard key={requestId} requestId={requestId} />
+        <ExecutionRequestCard key={requestId} requestId={requestId} surface="agent" />
       ))}
     </>
   );

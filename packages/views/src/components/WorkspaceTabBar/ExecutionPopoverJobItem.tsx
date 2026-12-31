@@ -269,7 +269,7 @@ export const ExecutionPopoverJobItem = ({
                       <Button
                         aria-label={`从 ${step.label} 重试`}
                         className={cn(
-                          "absolute inset-y-0 right-0 my-auto size-6 rounded-md transition-opacity active:translate-y-0!",
+                          "absolute inset-y-0 right-0 my-auto size-6 rounded-md transition-opacity",
                           isStepFailed
                             ? "text-destructive hover:bg-destructive/12 hover:text-destructive"
                             : "text-muted-foreground hover:bg-accent hover:text-foreground",

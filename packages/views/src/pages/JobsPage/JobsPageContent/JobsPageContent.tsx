@@ -68,7 +68,9 @@ export const JobsPageContent = () => {
     resource: ResourceName.pipelines,
   });
   const workspaceId = useWorkspaceId();
-  const jobs = jobsResult.data.filter((job) => job.workspaceId === workspaceId);
+  const jobs = jobsResult.data.filter(
+    (job) => job.workspaceId === workspaceId || (!job.workspaceId && workspaceId === "default"),
+  );
   const pipelines = pipelinesResult.data;
   const pipelineIds = new Set(pipelines.map((pipeline) => pipeline.id));
   const routines = routinesResult.data.filter((routine) => pipelineIds.has(routine.pipelineId));
@@ -98,7 +100,9 @@ export const JobsPageContent = () => {
       !q ||
       job.id.toLowerCase().includes(q) ||
       job.pipelineName.toLowerCase().includes(q) ||
-      job.requestId.toLowerCase().includes(q);
+      job.requestId.toLowerCase().includes(q) ||
+      (job.triggeredBy?.label.toLowerCase().includes(q) ?? false) ||
+      (job.subjectId?.toLowerCase().includes(q) ?? false);
 
     return matchStatus && matchSearch;
   });

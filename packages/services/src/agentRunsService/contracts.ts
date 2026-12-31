@@ -27,10 +27,19 @@ import type {
   AgentRunTransientFactory,
   AgentControlModeUnsupportedError,
 } from "./agentRuns.service";
-export const SUPPORTED_RUNTIMES = new Set<AgentRuntime>(["claude-code", "codex", "opencode"]);
-export const CONTROL_MODE_SUPPORTED_RUNTIMES = new Set<AgentRuntime>(["claude-code", "codex"]);
+export const SUPPORTED_RUNTIMES = new Set<AgentRuntime>([
+  "claude-code",
+  "codex",
+  "opencode",
+  "pi-agent",
+]);
+export const CONTROL_MODE_SUPPORTED_RUNTIMES = new Set<AgentRuntime>([
+  "claude-code",
+  "codex",
+  "pi-agent",
+]);
 export const EVENT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-export const FIRST_OUTPUT_TIMEOUT_MS = 45_000;
+export const FIRST_OUTPUT_TIMEOUT_MS = 180_000;
 export const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000;
 export const EXECUTOR_LEASE_MS = 15_000;
 export const EXECUTOR_HEARTBEAT_MS = 2000;

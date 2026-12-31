@@ -295,7 +295,7 @@ export const WorkspaceTabItem = ({
         <Button
           aria-label={`关闭 ${tab.title}`}
           className={cn(
-            "absolute top-1/2 right-1 size-[18px] -translate-y-1/2 rounded-sm p-0 text-muted-foreground/75 transition-opacity hover:bg-foreground/10 hover:text-foreground",
+            "absolute inset-y-0 right-1 my-auto size-[18px] rounded-sm p-0 text-muted-foreground/75 transition-opacity hover:bg-foreground/10 hover:text-foreground",
             isActive
               ? "opacity-65 hover:opacity-100"
               : "opacity-0 group-hover/ws-tab:opacity-100 group-focus-within/ws-tab:opacity-100",

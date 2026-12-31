@@ -23,9 +23,12 @@ const RouteComponent = () => {
 };
 
 export const Route = createFileRoute("/canvas")({
-  validateSearch: (search: Record<string, unknown>): { id?: string; mode?: "canvas" | "app" } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { id?: string; mode?: "canvas" | "app"; remote?: string } => ({
     id: search.id as string | undefined,
     mode: search.mode === "app" ? "app" : undefined,
+    remote: search.remote as string | undefined,
   }),
   component: RouteComponent,
 });

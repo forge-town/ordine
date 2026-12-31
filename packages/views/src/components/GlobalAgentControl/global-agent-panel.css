@@ -1,0 +1,91 @@
+.ordine-agent-pixel-panel {
+  position: relative;
+  isolation: isolate;
+  background-color: #eff1f5;
+  background-image:
+    radial-gradient(rgb(23 25 29 / 11%) 1px, transparent 1px),
+    linear-gradient(180deg, #f2f4f8 0%, #edf0f5 100%);
+  background-size:
+    12px 12px,
+    100% 100%;
+  background-position:
+    6px 6px,
+    0 0;
+}
+
+.ordine-agent-pixel-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgb(23 25 29 / 1.8%) 3px,
+    rgb(23 25 29 / 1.8%) 4px
+  );
+}
+
+.dark .ordine-agent-pixel-panel {
+  background-color: #12151c;
+  background-image:
+    radial-gradient(rgb(255 255 255 / 9%) 1px, transparent 1px),
+    linear-gradient(180deg, #151922 0%, #10131a 100%);
+  background-size:
+    12px 12px,
+    100% 100%;
+  background-position:
+    6px 6px,
+    0 0;
+}
+
+.dark .ordine-agent-pixel-panel::before {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgb(255 255 255 / 1.6%) 3px,
+    rgb(255 255 255 / 1.6%) 4px
+  );
+}
+
+.ordine-pixel-dither-bar {
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    to right,
+    rgb(23 25 29 / 16%) 0,
+    rgb(23 25 29 / 16%) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+}
+
+.dark .ordine-pixel-dither-bar {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgb(255 255 255 / 16%) 0,
+    rgb(255 255 255 / 16%) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+}
+
+@keyframes ordine-pixel-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ordine-pixel-cursor {
+    animation: ordine-pixel-blink 1.1s steps(2, end) infinite;
+  }
+}

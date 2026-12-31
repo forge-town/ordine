@@ -79,6 +79,21 @@ if (env.DESKTOP_MODE) {
     return c.json({ error: "Unauthorized" }, 401);
   });
 } else {
+  app.use(
+    "*",
+    cors({
+      origin: env.ORDINE_DESKTOP_ALLOWED_ORIGINS ?? "*",
+      allowHeaders: [
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "Last-Event-ID",
+        "X-Ordine-Api-Key",
+        "X-Ordine-Api-Version",
+      ],
+      allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    }),
+  );
   app.use("*", async (c, next) => {
     const isTriggerRoute = c.req.path.startsWith("/api/triggers/");
     if (

@@ -24,16 +24,66 @@ import {
 import { registerExecutionCommands } from "./executionCommands";
 import { startDaemon } from "./daemon";
 import { registerAgentSetupCommands, registerMcpCommands } from "./mcp/cliCommands";
+import { registerPipelineCommands } from "./pipelineCommands";
+import { applyCliTargetEnvironment, registerRemoteCommands } from "./remotes";
 
 const program = new Command();
 
 program
   .name("ordine")
-  .description("Ordine CLI — manage pipelines, rules, skills, and more")
+  .description("Ordine CLI — manage pipelines, rules, skills, and remote servers")
   .option("--json", "Print machine-readable JSON for supported commands")
+  .option("--remote <name>", "Target a saved remote Ordine server profile")
+  .option("--api-url <url>", "Override target Ordine API base URL")
+  .option("--web-url <url>", "Override Web client base URL used for preview links")
   .version(packageJson.version);
 
-const outputOptions = (): { json?: boolean } => program.opts<{ json?: boolean }>();
+const targetState: { remoteName?: string; workspaceId?: string } = {};
+
+const outputOptions = (): {
+  json?: boolean;
+  remote?: string;
+  apiUrl?: string;
+  webUrl?: string;
+  workspaceId?: string;
+} => {
+  const opts = program.opts<{
+    json?: boolean;
+    remote?: string;
+    apiUrl?: string;
+    webUrl?: string;
+  }>();
+
+  return {
+    ...opts,
+    remote: opts.remote ?? targetState.remoteName,
+    workspaceId: targetState.workspaceId,
+  };
+};
+
+program.hook("preAction", (_thisCommand, actionCommand) => {
+  // Skip target auto-injection for commands that manage remote profiles themselves.
+  if (actionCommand.parent?.name() === "remote") return;
+  const opts = program.opts<{
+    json?: boolean;
+    remote?: string;
+    apiUrl?: string;
+    webUrl?: string;
+  }>();
+  const applied = applyCliTargetEnvironment({
+    remote: opts.remote,
+    apiUrl: opts.apiUrl,
+    webUrl: opts.webUrl,
+  });
+  if (applied.isErr()) throw applied.error;
+  targetState.remoteName = applied.value.remote?.name;
+  targetState.workspaceId = applied.value.remote?.workspaceId;
+});
+
+// ─── Remote Profiles, Pipelines & Operations ────────────────────────
+
+registerRemoteCommands(program, outputOptions);
+registerPipelineCommands(program, outputOptions);
 
 // ─── MCP / Runtime Compatibility ────────────────────────────────────
 

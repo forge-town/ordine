@@ -60,7 +60,7 @@ export const createAgentRunEventCoalescer = (
   const flushIntervalMs = options.flushIntervalMs ?? AGENT_ACTIVITY_DELTA_FLUSH_MS;
   const maxFlushIntervalMs = options.maxFlushIntervalMs ?? AGENT_ACTIVITY_DELTA_MAX_FLUSH_MS;
   const maxBytes = options.maxBytes ?? AGENT_ACTIVITY_DELTA_MAX_BYTES;
-  let pending: Extract<RuntimeEvent, { type: "text_delta" }> | undefined;
+  let pending: Extract<RuntimeEvent, { type: "text_delta" | "thinking_delta" }> | undefined;
   let pendingBytes = 0;
   let pendingDeltaCount = 0;
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
@@ -108,7 +108,7 @@ export const createAgentRunEventCoalescer = (
 
   return {
     async push(event: RuntimeEvent): Promise<void> {
-      if (event.type !== "text_delta") {
+      if (event.type !== "text_delta" && event.type !== "thinking_delta") {
         await flush();
         await queue(event, { coalesced: false, deltaCount: 1 });
 
@@ -117,7 +117,12 @@ export const createAgentRunEventCoalescer = (
 
       for (const text of splitUtf8(event.text, maxBytes)) {
         const bytes = new TextEncoder().encode(text).byteLength;
-        if (pending && pending.runtime === event.runtime && pendingBytes + bytes <= maxBytes) {
+        if (
+          pending &&
+          pending.type === event.type &&
+          pending.runtime === event.runtime &&
+          pendingBytes + bytes <= maxBytes
+        ) {
           pending = { ...pending, text: `${pending.text}${text}`, timestamp: event.timestamp };
           pendingBytes += bytes;
           pendingDeltaCount += 1;

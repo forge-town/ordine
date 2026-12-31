@@ -251,7 +251,7 @@ export const WorkspaceTabBar = ({ children }: { children?: ReactNode }) => {
 
       <div
         aria-label={t("nav.workspaces")}
-        className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 items-center gap-1 overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-testid="workspace-tab-strip"
         role="navigation"
       >

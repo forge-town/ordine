@@ -10,7 +10,7 @@ import { ResourceName } from "../../../constants";
 import { PageLoadingState } from "../../../components/PageLoadingState";
 import { PageHeader } from "../../../components/PageHeader";
 import { useOperationDetailPageStore } from "../_store";
-import { OutputItemsPanel } from "./OutputItemsPanel";
+import { ExecutorCard } from "./ExecutorCard";
 import { ItemDetailPanel } from "./ItemDetailPanel";
 import { OperationMetaPanel } from "./OperationMetaPanel";
 import { OperationRunPanel } from "../OperationRunPanel";
@@ -104,15 +104,18 @@ export const OperationDetailPageContent = () => {
         title={operation.name}
       />
 
-      {/* Three-column body */}
-      <div className="flex flex-1 overflow-hidden">
-        <OutputItemsPanel />
+      {/* Two-column body: spacious primary execution/outputs + compact metadata rail */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0 space-y-5">
+            {operation.config.executor ? (
+              <ExecutorCard executor={operation.config.executor} />
+            ) : null}
+            <ItemDetailPanel />
+          </div>
 
-        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
-          <ItemDetailPanel />
+          <OperationMetaPanel />
         </div>
-
-        <OperationMetaPanel />
       </div>
 
       {/* Run panel */}

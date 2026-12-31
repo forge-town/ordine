@@ -12,7 +12,7 @@ import {
 import type { createAgentRunsService } from "../..";
 
 type AgentRunsService = ReturnType<typeof createAgentRunsService>;
-const PRODUCT_RUNTIMES = new Set(["codex", "claude-code", "opencode"]);
+const PRODUCT_RUNTIMES = new Set(["codex", "claude-code", "opencode", "pi-agent"]);
 
 const deliverEvent = async (
   options: AgentRunOptions,

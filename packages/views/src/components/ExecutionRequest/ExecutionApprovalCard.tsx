@@ -1,16 +1,21 @@
 import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { useCreate, useOne } from "@refinedev/core";
+import { LoaderCircle } from "lucide-react";
 import { ResultAsync } from "neverthrow";
 import type { ExecutionApproval, RunRequestReceipt } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
+import { cn } from "@repo/ui/lib/utils";
+import type { ExecutionCardSurface } from "./ExecutionRequestCard";
 
 export const ExecutionApprovalCard = ({
   approvalId,
+  surface = "default",
   onDecision,
 }: {
   approvalId: string;
-  onDecision: () => void;
+  surface?: ExecutionCardSurface;
+  onDecision: (receipt?: RunRequestReceipt) => void;
 }) => {
   const { t } = useTranslation();
 
@@ -22,18 +27,19 @@ export const ExecutionApprovalCard = ({
   });
   const { mutateAsync } = useCreate<RunRequestReceipt>({ mutationOptions: { retry: false } });
   const lock = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const [submittedAction, setSubmittedAction] = useState<"approve" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const handleDecide = async (action: "approve" | "reject") => {
     if (
       lock.current ||
+      submittedAction !== null ||
       !approval ||
       approval.state !== "pending" ||
       Date.parse(approval.expiresAt) <= Date.now()
     )
       return;
     lock.current = true;
-    setBusy(true);
+    setSubmittedAction(action);
     setError(null);
     const response = await ResultAsync.fromPromise(
       mutateAsync({
@@ -47,19 +53,31 @@ export const ExecutionApprovalCard = ({
           : t("executionUi.couldNotConfirmApprovalCheckTheOriginal"),
     );
     lock.current = false;
-    setBusy(false);
-    if (response.isErr()) setError(response.error);
-    onDecision();
+    if (response.isErr()) {
+      setSubmittedAction(null);
+      setError(response.error);
+      onDecision();
+      void query.refetch();
+
+      return;
+    }
+    onDecision(response.value.data);
     void query.refetch();
   };
   const pending = approval?.state === "pending" && Date.parse(approval.expiresAt) > Date.now();
+  const isSubmitting = submittedAction !== null;
   const handleRetry = () => void query.refetch();
   const handleApprove = () => void handleDecide("approve");
   const handleReject = () => void handleDecide("reject");
 
   return (
     <article
-      className="space-y-3 rounded-xl border border-warning/35 bg-warning/5 p-3 text-xs"
+      className={cn(
+        "space-y-3 border p-3 text-xs",
+        surface === "agent"
+          ? "rounded-[4px] border-warning/40 bg-warning/8 shadow-[2px_2px_0_rgb(23_25_29/8%)] dark:shadow-[2px_2px_0_rgb(0_0_0/45%)]"
+          : "rounded-xl border-warning/35 bg-warning/5",
+      )}
       data-testid="execution-approval-card"
     >
       <p className="font-medium">{t("executionUi.reviewThisRun")}</p>
@@ -119,15 +137,44 @@ export const ExecutionApprovalCard = ({
           {error}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button disabled={!pending || busy} size="sm" onClick={handleApprove}>
-          {busy ? t("executionUi.confirming") : t("executionUi.confirmRun")}
+      <div className="flex items-center gap-2">
+        <Button
+          className={cn(
+            "min-w-[5.25rem] transition-colors",
+            surface === "agent" && "rounded-[3px]",
+          )}
+          disabled={!pending || isSubmitting}
+          size="sm"
+          type="button"
+          onClick={handleApprove}
+        >
+          {submittedAction === "approve" ? (
+            <>
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" />
+              <span>{t("executionUi.confirming")}</span>
+            </>
+          ) : (
+            t("executionUi.confirmRun")
+          )}
         </Button>
-        <Button disabled={!pending || busy} size="sm" variant="outline" onClick={handleReject}>
+        <Button
+          className={cn("transition-colors", surface === "agent" && "rounded-[3px]")}
+          disabled={!pending || isSubmitting}
+          size="sm"
+          type="button"
+          variant="outline"
+          onClick={handleReject}
+        >
           {t("executionUi.reject")}
         </Button>
         {query.error && (
-          <Button size="sm" variant="ghost" onClick={handleRetry}>
+          <Button
+            className={cn("transition-colors", surface === "agent" && "rounded-[3px]")}
+            size="sm"
+            type="button"
+            variant="ghost"
+            onClick={handleRetry}
+          >
             {t("executionUi.retry")}
           </Button>
         )}

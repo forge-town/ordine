@@ -18,8 +18,11 @@ import {
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@repo/ui/dialog";
+import { Switch } from "@repo/ui/switch";
 import { cn } from "@repo/ui/lib/utils";
+import { CodeBlock } from "../../../components/CodeBlock";
 import { HtmlPreviewFrame, parseHtmlReply } from "../../../components/HtmlPreviewFrame";
+import { parseJsonOutput } from "../../../components/JsonOutputView";
 import { MarkdownContent } from "../../../components/MarkdownContent";
 import { toastStore } from "../../../store/toastStore";
 import {
@@ -87,6 +90,7 @@ export const JobStepTimeline = ({
 }: JobStepTimelineProps) => {
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
   const [viewModeMap, setViewModeMap] = useState<Record<string, "rendered" | "raw">>({});
+  const [jsonFormatMap, setJsonFormatMap] = useState<Record<string, boolean>>({});
   const [expandedHtml, setExpandedHtml] = useState<{ label: string; html: string } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -96,6 +100,10 @@ export const JobStepTimeline = ({
 
   const handleSelectViewMode = (nodeId: string, mode: "rendered" | "raw") => {
     setViewModeMap((prev) => ({ ...prev, [nodeId]: mode }));
+  };
+
+  const handleToggleJsonFormat = (nodeId: string, checked: boolean) => {
+    setJsonFormatMap((prev) => ({ ...prev, [nodeId]: checked }));
   };
 
   const handleExpandHtml = (label: string, html: string) => {
@@ -266,7 +274,7 @@ export const JobStepTimeline = ({
                         </span>
                         <Button
                           className={cn(
-                            "absolute right-0 h-6 gap-1 whitespace-nowrap bg-surface px-2 text-[11px] transition-opacity active:translate-y-0!",
+                            "absolute right-0 h-6 gap-1 whitespace-nowrap bg-surface px-2 text-[11px] transition-opacity",
                             isStepFailed
                               ? "border-destructive/35 text-destructive hover:bg-destructive/10 hover:text-destructive"
                               : "text-muted-foreground hover:bg-surface-2 hover:text-foreground",
@@ -348,6 +356,9 @@ export const JobStepTimeline = ({
                       ? (() => {
                           const parsedHtml = parseHtmlReply(step.replyText);
                           const htmlDocument = parsedHtml?.html ?? null;
+                          const parsedJson = htmlDocument ? null : parseJsonOutput(step.replyText);
+                          const isJsonOutput = Boolean(parsedJson?.isJson);
+                          const jsonFormatted = jsonFormatMap[step.nodeId] ?? true;
                           const viewMode = viewModeMap[step.nodeId] ?? "rendered";
 
                           return (
@@ -361,37 +372,58 @@ export const JobStepTimeline = ({
                                     <Badge className="font-mono text-[10px]" variant="secondary">
                                       HTML
                                     </Badge>
+                                  ) : isJsonOutput ? (
+                                    <Badge className="font-mono text-[10px]" variant="secondary">
+                                      JSON
+                                    </Badge>
                                   ) : null}
                                 </div>
                                 <div className="flex items-center gap-1.5">
-                                  <div className="inline-flex items-center rounded-md border border-border/70 bg-background p-0.5">
-                                    <Button
-                                      unstyled
-                                      className={cn(
-                                        "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-                                        viewMode === "rendered"
-                                          ? "bg-surface-2 text-foreground"
-                                          : "text-muted-foreground hover:text-foreground",
-                                      )}
-                                      type="button"
-                                      onClick={() => handleSelectViewMode(step.nodeId, "rendered")}
-                                    >
-                                      {htmlDocument ? "HTML 预览" : "渲染"}
-                                    </Button>
-                                    <Button
-                                      unstyled
-                                      className={cn(
-                                        "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-                                        viewMode === "raw"
-                                          ? "bg-surface-2 text-foreground"
-                                          : "text-muted-foreground hover:text-foreground",
-                                      )}
-                                      type="button"
-                                      onClick={() => handleSelectViewMode(step.nodeId, "raw")}
-                                    >
-                                      {htmlDocument ? "源码" : "原文"}
-                                    </Button>
-                                  </div>
+                                  {isJsonOutput ? (
+                                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10.5px] text-muted-foreground select-none hover:text-foreground">
+                                      <span>格式化</span>
+                                      <Switch
+                                        aria-label="格式化 JSON"
+                                        checked={jsonFormatted}
+                                        className="h-4 w-7 [&_[data-slot=switch-thumb]]:size-3"
+                                        data-testid={`job-step-json-format-${step.nodeId}`}
+                                        onCheckedChange={(checked) =>
+                                          handleToggleJsonFormat(step.nodeId, checked)
+                                        }
+                                      />
+                                    </label>
+                                  ) : (
+                                    <div className="inline-flex items-center rounded-md border border-border/70 bg-background p-0.5">
+                                      <Button
+                                        unstyled
+                                        className={cn(
+                                          "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
+                                          viewMode === "rendered"
+                                            ? "bg-surface-2 text-foreground"
+                                            : "text-muted-foreground hover:text-foreground",
+                                        )}
+                                        type="button"
+                                        onClick={() =>
+                                          handleSelectViewMode(step.nodeId, "rendered")
+                                        }
+                                      >
+                                        {htmlDocument ? "HTML 预览" : "渲染"}
+                                      </Button>
+                                      <Button
+                                        unstyled
+                                        className={cn(
+                                          "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
+                                          viewMode === "raw"
+                                            ? "bg-surface-2 text-foreground"
+                                            : "text-muted-foreground hover:text-foreground",
+                                        )}
+                                        type="button"
+                                        onClick={() => handleSelectViewMode(step.nodeId, "raw")}
+                                      >
+                                        {htmlDocument ? "源码" : "原文"}
+                                      </Button>
+                                    </div>
+                                  )}
                                   {htmlDocument ? (
                                     <Button
                                       className="h-6 gap-1 px-2 text-[11px]"
@@ -410,7 +442,13 @@ export const JobStepTimeline = ({
                                     type="button"
                                     variant="ghost"
                                     onClick={() =>
-                                      handleCopyReply(step.nodeId, htmlDocument ?? step.replyText)
+                                      handleCopyReply(
+                                        step.nodeId,
+                                        htmlDocument ??
+                                          (isJsonOutput && jsonFormatted && parsedJson?.formatted
+                                            ? parsedJson.formatted
+                                            : step.replyText),
+                                      )
                                     }
                                   >
                                     {copiedId === step.nodeId ? (
@@ -422,7 +460,21 @@ export const JobStepTimeline = ({
                                   </Button>
                                 </div>
                               </div>
-                              {viewMode === "rendered" && htmlDocument ? (
+                              {isJsonOutput && parsedJson?.isJson ? (
+                                jsonFormatted ? (
+                                  <div className="p-2.5">
+                                    <CodeBlock
+                                      code={parsedJson.formatted}
+                                      language="json"
+                                      maxHeightClassName="max-h-[420px]"
+                                    />
+                                  </div>
+                                ) : (
+                                  <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-all px-4 py-3 font-mono text-xs leading-relaxed text-foreground">
+                                    {parsedJson.raw}
+                                  </pre>
+                                )
+                              ) : viewMode === "rendered" && htmlDocument ? (
                                 <div>
                                   {parsedHtml?.preamble ? (
                                     <div className="border-b border-border/60 bg-surface-2/25 px-3.5 py-2 text-xs text-muted-foreground">

@@ -12,7 +12,7 @@ import { AutonomyStoreProvider } from "../store/autonomyStore";
 import { NotificationStoreProvider, ToastNotificationBridge } from "../store/notificationStore";
 import { ThemeApplier, ThemeStoreProvider } from "../store/themeStore";
 import { SearchPipelineDialog } from "./SearchPipelineDialog";
-import { GlobalAgentSurface } from "./GlobalAgentControl";
+import { GlobalAgentDrawer, GlobalAgentSurface } from "./GlobalAgentControl";
 import { AppStatusBar } from "./AppStatusBar";
 import { StatusBarExecutionPopover, WorkspaceTabBar } from "./WorkspaceTabBar";
 
@@ -54,10 +54,13 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
                     <WorkspaceTabBar>
                       <GlobalAgentSurface />
                     </WorkspaceTabBar>
-                    <div className="relative min-h-0 flex-1 overflow-auto">
-                      <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
-                        {children}
-                      </AppErrorBoundary>
+                    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+                      <div className="relative min-h-0 min-w-0 flex-1 overflow-auto">
+                        <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
+                          {children}
+                        </AppErrorBoundary>
+                      </div>
+                      <GlobalAgentDrawer />
                     </div>
                   </SidebarInset>
                   <ToastContainer />

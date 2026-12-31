@@ -1,34 +1,42 @@
 ---
 name: ordine-control
-description: Use the local Ordine CLI to inspect pipelines, execute authorized runs, and read jobs or traces.
+description: Use the Ordine CLI to manage remote server profiles, inspect/pull/validate/push pipelines and operations, and inspect or execute authorized v2 runs.
 ---
 
 # Ordine Control
 
-Use the installed `ordine` CLI or, from the repository root, `bun apps/cli/src/index.ts`. This skill covers CLI control; MCP and UI behavior have separate interfaces.
+Use the installed `ordine` CLI or, from the repository root, `bun apps/cli/src/index.ts`.
 
 ## Target and authorization
 
-- Confirm the intended `ORDINE_API_URL` (default `http://localhost:9433`) before a write or run. Check `/health` when establishing or diagnosing the connection, not before every command.
-- The CLI reads `ORDINE_DESKTOP_AUTH_TOKEN` or `ORDINE_DESKTOP_AUTH_TOKEN_FILE` from the environment. Reuse configured authentication; never print or copy token values into arguments, files, logs or responses.
-- Use the supplied verified ID directly; list candidates only when the target is unknown. Inspect a pipeline's configuration and input before running it unless already established in this task.
-- Execute when the user asked to run it or execution is part of the authorized validation. Delete only explicitly requested, verified resources. Local startup/configuration follows the task scope; do not change authentication to bypass a failure.
+- Confirm the target server (`--remote <name>`, active profile via `ordine remote list`, or `ORDINE_API_URL`, default `http://localhost:19433`) before any write or run.
+- Authentication supports saved remote profiles (`~/.ordine/cli-remotes.json`, `0600`), `ORDINE_API_KEY` / `ORDINE_API_KEY_FILE`, `ORDINE_AGENT_API_TOKEN` / `ORDINE_AGENT_API_TOKEN_FILE`, or desktop mode (`ORDINE_AUTH_MODE=desktop` with `ORDINE_DESKTOP_AUTH_TOKEN(_FILE)`). Never print or copy token values into arguments, files, logs, or responses.
+- Use `ordine --json remote check` when establishing or diagnosing a connection.
+- For authoring and pushing complete Pipeline Bundles from Codex / Antigravity, see `skills/ordine-pipeline/SKILL.md`.
 
 ## Commands
 
-Place the global `--json` option before the command:
+Place global options (`--json`, `--remote <name>`, `--api-url <url>`, `--web-url <url>`) before the subcommand:
 
 ```bash
-bun apps/cli/src/index.ts --json pipelines list
-bun apps/cli/src/index.ts --json pipelines get <pipeline-id>
-bun apps/cli/src/index.ts --json run <pipeline-id> --no-follow
-bun apps/cli/src/index.ts --json run <pipeline-id>
-bun apps/cli/src/index.ts --json jobs get <job-id>
-bun apps/cli/src/index.ts --json jobs traces <job-id>
+# Remote profiles
+bun apps/cli/src/index.ts --json remote list
+bun apps/cli/src/index.ts --json remote check [name]
+
+# Authoring: operations & pipelines
+bun apps/cli/src/index.ts --json operation list [--workspace default]
+bun apps/cli/src/index.ts --json pipeline list [--workspace default]
+bun apps/cli/src/index.ts --json pipeline get <pipeline-id>
+bun apps/cli/src/index.ts pipeline pull <pipeline-id> --out ./bundle.json
+bun apps/cli/src/index.ts --json pipeline validate ./bundle.json [--strict-operations]
+bun apps/cli/src/index.ts --json pipeline push ./bundle.json [--dry-run] [--web-url <url>]
+
+# Execution v2
+bun apps/cli/src/index.ts execution readiness
+bun apps/cli/src/index.ts execution jobs list
+bun apps/cli/src/index.ts execution jobs get <job-id>
+bun apps/cli/src/index.ts execution jobs result <job-id>
+bun apps/cli/src/index.ts execution jobs events <job-id>
 ```
 
-`--no-follow` returns `{ "jobId": "..." }`; otherwise `run` follows and returns `{ "job": {...}, "traces": [...] }`. Choose based on whether other work can proceed. A successful read does not require a second health probe or a pipeline run.
-
-Only a `done` run exits zero. `paused`, `failed`, `cancelled`, `expired`, and `skipped` stop following and exit nonzero. A trace-fetch failure also exits nonzero and adds `tracesError`; inspect stdout JSON and stderr. Diagnose a repeated failure before retrying; do not create another run just to poll.
-
-Report the pipeline/job IDs, actual status, relevant traces, and live versus mocked path. For an artifact-producing task, verify the requested file/content and provenance; `done` alone is insufficient. CLI/REST evidence does not establish Canvas rendering, browser authentication, drag-and-drop or Desktop IPC behavior.
+Execute only when the user asked to run a pipeline or execution is part of authorized validation. Do not self-approve `awaiting_approval` run requests; direct the user to approve them in the Ordine client.
