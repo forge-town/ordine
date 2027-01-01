@@ -18,6 +18,7 @@ import { Route as LayoutComponentsRouteImport } from "./routes/_layout/component
 import { Route as LayoutConnectorsRouteImport } from "./routes/_layout/connectors";
 import { Route as LayoutDistillationStudioRouteImport } from "./routes/_layout/distillation-studio";
 import { Route as LayoutDistillationsRouteImport } from "./routes/_layout/distillations";
+import { Route as LayoutOrdersRouteImport } from "./routes/_layout/orders";
 import { Route as LayoutPipelinesRouteImport } from "./routes/_layout/pipelines";
 import { Route as LayoutPluginsRouteImport } from "./routes/_layout/plugins";
 import { Route as LayoutRuntimesRouteImport } from "./routes/_layout/runtimes";
@@ -28,12 +29,14 @@ import { Route as LayoutUsageRouteImport } from "./routes/_layout/usage";
 import { Route as ApiAgentThreadsRouteImport } from "./routes/api/agent-threads";
 import { Route as ApiApiKeysRouteImport } from "./routes/api/api-keys";
 import { Route as ApiLocalSessionRouteImport } from "./routes/api/local-session";
+import { Route as ApiOrdersRouteImport } from "./routes/api/orders";
 import { Route as ApiPipelineAgentSessionsRouteImport } from "./routes/api/pipeline-agent-sessions";
 import { Route as ApiRemoteWorkspacesRouteImport } from "./routes/api/remote-workspaces";
 import { Route as LayoutAgentsIndexRouteImport } from "./routes/_layout/agents.index";
 import { Route as LayoutDistillationsIndexRouteImport } from "./routes/_layout/distillations.index";
 import { Route as LayoutDistillationsDistillationIdRouteImport } from "./routes/_layout/distillations.$distillationId";
 import { Route as LayoutDistillationsNewRouteImport } from "./routes/_layout/distillations.new";
+import { Route as LayoutOrdersIndexRouteImport } from "./routes/_layout/orders.index";
 import { Route as LayoutPipelinesIndexRouteImport } from "./routes/_layout/pipelines.index";
 import { Route as LayoutPipelinesPipelineIdRouteImport } from "./routes/_layout/pipelines.$pipelineId";
 import { Route as LayoutPipelinesJobsRouteImport } from "./routes/_layout/pipelines.jobs";
@@ -45,12 +48,14 @@ import { Route as ApiApiKeysSplatRouteImport } from "./routes/api/api-keys.$";
 import { Route as ApiAuthSplatRouteImport } from "./routes/api/auth.$";
 import { Route as ApiExecutionSplatRouteImport } from "./routes/api/execution.$";
 import { Route as ApiOperationsSplatRouteImport } from "./routes/api/operations.$";
+import { Route as ApiOrdersSplatRouteImport } from "./routes/api/orders.$";
 import { Route as ApiPipelineAgentSessionsSplatRouteImport } from "./routes/api/pipeline-agent-sessions.$";
 import { Route as ApiPipelinesSplatRouteImport } from "./routes/api/pipelines.$";
 import { Route as ApiRemoteWorkspacesSplatRouteImport } from "./routes/api/remote-workspaces.$";
 import { Route as ApiTrpcSplatRouteImport } from "./routes/api/trpc.$";
 import { Route as ApiUsageSplatRouteImport } from "./routes/api/usage.$";
 import { Route as LayoutAgentsAgentIdIndexRouteImport } from "./routes/_layout/agents.$agentId.index";
+import { Route as LayoutOrdersOrderIdIndexRouteImport } from "./routes/_layout/orders.$orderId.index";
 import { Route as LayoutPipelinesJobsIndexRouteImport } from "./routes/_layout/pipelines.jobs.index";
 import { Route as LayoutPipelinesJobsJobIdRouteImport } from "./routes/_layout/pipelines.jobs.$jobId";
 import { Route as LayoutPipelinesObjectsIndexRouteImport } from "./routes/_layout/pipelines.objects.index";
@@ -59,6 +64,7 @@ import { Route as LayoutPipelinesOperationsIndexRouteImport } from "./routes/_la
 import { Route as LayoutPipelinesOperationsNewRouteImport } from "./routes/_layout/pipelines.operations.new";
 import { Route as LayoutRuntimesRuntimeIdIndexRouteImport } from "./routes/_layout/runtimes.$runtimeId.index";
 import { Route as LayoutRuntimesRuntimeIdEditRouteImport } from "./routes/_layout/runtimes.$runtimeId.edit";
+import { Route as LayoutOrdersOrderIdStepsStepIdRouteImport } from "./routes/_layout/orders.$orderId.steps.$stepId";
 import { Route as LayoutPipelinesOperationsOperationIdIndexRouteImport } from "./routes/_layout/pipelines.operations.$operationId.index";
 import { Route as LayoutPipelinesOperationsOperationIdEditRouteImport } from "./routes/_layout/pipelines.operations.$operationId.edit";
 
@@ -104,6 +110,11 @@ const LayoutDistillationStudioRoute = LayoutDistillationStudioRouteImport.update
 const LayoutDistillationsRoute = LayoutDistillationsRouteImport.update({
   id: "/distillations",
   path: "/distillations",
+  getParentRoute: () => LayoutRoute,
+} as any);
+const LayoutOrdersRoute = LayoutOrdersRouteImport.update({
+  id: "/orders",
+  path: "/orders",
   getParentRoute: () => LayoutRoute,
 } as any);
 const LayoutPipelinesRoute = LayoutPipelinesRouteImport.update({
@@ -156,6 +167,11 @@ const ApiLocalSessionRoute = ApiLocalSessionRouteImport.update({
   path: "/api/local-session",
   getParentRoute: () => rootRouteImport,
 } as any);
+const ApiOrdersRoute = ApiOrdersRouteImport.update({
+  id: "/api/orders",
+  path: "/api/orders",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const ApiPipelineAgentSessionsRoute = ApiPipelineAgentSessionsRouteImport.update({
   id: "/api/pipeline-agent-sessions",
   path: "/api/pipeline-agent-sessions",
@@ -185,6 +201,11 @@ const LayoutDistillationsNewRoute = LayoutDistillationsNewRouteImport.update({
   id: "/new",
   path: "/new",
   getParentRoute: () => LayoutDistillationsRoute,
+} as any);
+const LayoutOrdersIndexRoute = LayoutOrdersIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => LayoutOrdersRoute,
 } as any);
 const LayoutPipelinesIndexRoute = LayoutPipelinesIndexRouteImport.update({
   id: "/",
@@ -241,6 +262,11 @@ const ApiOperationsSplatRoute = ApiOperationsSplatRouteImport.update({
   path: "/api/operations/$",
   getParentRoute: () => rootRouteImport,
 } as any);
+const ApiOrdersSplatRoute = ApiOrdersSplatRouteImport.update({
+  id: "/$",
+  path: "/$",
+  getParentRoute: () => ApiOrdersRoute,
+} as any);
 const ApiPipelineAgentSessionsSplatRoute = ApiPipelineAgentSessionsSplatRouteImport.update({
   id: "/$",
   path: "/$",
@@ -270,6 +296,11 @@ const LayoutAgentsAgentIdIndexRoute = LayoutAgentsAgentIdIndexRouteImport.update
   id: "/agents/$agentId/",
   path: "/agents/$agentId/",
   getParentRoute: () => LayoutRoute,
+} as any);
+const LayoutOrdersOrderIdIndexRoute = LayoutOrdersOrderIdIndexRouteImport.update({
+  id: "/$orderId/",
+  path: "/$orderId/",
+  getParentRoute: () => LayoutOrdersRoute,
 } as any);
 const LayoutPipelinesJobsIndexRoute = LayoutPipelinesJobsIndexRouteImport.update({
   id: "/",
@@ -312,6 +343,11 @@ const LayoutRuntimesRuntimeIdEditRoute = LayoutRuntimesRuntimeIdEditRouteImport.
   path: "/$runtimeId/edit",
   getParentRoute: () => LayoutRuntimesRoute,
 } as any);
+const LayoutOrdersOrderIdStepsStepIdRoute = LayoutOrdersOrderIdStepsStepIdRouteImport.update({
+  id: "/$orderId/steps/$stepId",
+  path: "/$orderId/steps/$stepId",
+  getParentRoute: () => LayoutOrdersRoute,
+} as any);
 const LayoutPipelinesOperationsOperationIdIndexRoute =
   LayoutPipelinesOperationsOperationIdIndexRouteImport.update({
     id: "/operations/$operationId/",
@@ -334,6 +370,7 @@ export interface FileRoutesByFullPath {
   "/connectors": typeof LayoutConnectorsRoute;
   "/distillation-studio": typeof LayoutDistillationStudioRoute;
   "/distillations": typeof LayoutDistillationsRouteWithChildren;
+  "/orders": typeof LayoutOrdersRouteWithChildren;
   "/pipelines": typeof LayoutPipelinesRouteWithChildren;
   "/plugins": typeof LayoutPluginsRoute;
   "/runtimes": typeof LayoutRuntimesRouteWithChildren;
@@ -344,6 +381,7 @@ export interface FileRoutesByFullPath {
   "/api/agent-threads": typeof ApiAgentThreadsRouteWithChildren;
   "/api/api-keys": typeof ApiApiKeysRouteWithChildren;
   "/api/local-session": typeof ApiLocalSessionRoute;
+  "/api/orders": typeof ApiOrdersRouteWithChildren;
   "/api/pipeline-agent-sessions": typeof ApiPipelineAgentSessionsRouteWithChildren;
   "/api/remote-workspaces": typeof ApiRemoteWorkspacesRouteWithChildren;
   "/distillations/$distillationId": typeof LayoutDistillationsDistillationIdRoute;
@@ -357,6 +395,7 @@ export interface FileRoutesByFullPath {
   "/api/auth/$": typeof ApiAuthSplatRoute;
   "/api/execution/$": typeof ApiExecutionSplatRoute;
   "/api/operations/$": typeof ApiOperationsSplatRoute;
+  "/api/orders/$": typeof ApiOrdersSplatRoute;
   "/api/pipeline-agent-sessions/$": typeof ApiPipelineAgentSessionsSplatRoute;
   "/api/pipelines/$": typeof ApiPipelinesSplatRoute;
   "/api/remote-workspaces/$": typeof ApiRemoteWorkspacesSplatRoute;
@@ -364,6 +403,7 @@ export interface FileRoutesByFullPath {
   "/api/usage/$": typeof ApiUsageSplatRoute;
   "/agents/": typeof LayoutAgentsIndexRoute;
   "/distillations/": typeof LayoutDistillationsIndexRoute;
+  "/orders/": typeof LayoutOrdersIndexRoute;
   "/pipelines/": typeof LayoutPipelinesIndexRoute;
   "/runtimes/": typeof LayoutRuntimesIndexRoute;
   "/pipelines/jobs/$jobId": typeof LayoutPipelinesJobsJobIdRoute;
@@ -371,10 +411,12 @@ export interface FileRoutesByFullPath {
   "/pipelines/operations/new": typeof LayoutPipelinesOperationsNewRoute;
   "/runtimes/$runtimeId/edit": typeof LayoutRuntimesRuntimeIdEditRoute;
   "/agents/$agentId/": typeof LayoutAgentsAgentIdIndexRoute;
+  "/orders/$orderId/": typeof LayoutOrdersOrderIdIndexRoute;
   "/pipelines/jobs/": typeof LayoutPipelinesJobsIndexRoute;
   "/pipelines/objects/": typeof LayoutPipelinesObjectsIndexRoute;
   "/pipelines/operations/": typeof LayoutPipelinesOperationsIndexRoute;
   "/runtimes/$runtimeId/": typeof LayoutRuntimesRuntimeIdIndexRoute;
+  "/orders/$orderId/steps/$stepId": typeof LayoutOrdersOrderIdStepsStepIdRoute;
   "/pipelines/operations/$operationId/edit": typeof LayoutPipelinesOperationsOperationIdEditRoute;
   "/pipelines/operations/$operationId/": typeof LayoutPipelinesOperationsOperationIdIndexRoute;
 }
@@ -393,6 +435,7 @@ export interface FileRoutesByTo {
   "/api/agent-threads": typeof ApiAgentThreadsRouteWithChildren;
   "/api/api-keys": typeof ApiApiKeysRouteWithChildren;
   "/api/local-session": typeof ApiLocalSessionRoute;
+  "/api/orders": typeof ApiOrdersRouteWithChildren;
   "/api/pipeline-agent-sessions": typeof ApiPipelineAgentSessionsRouteWithChildren;
   "/api/remote-workspaces": typeof ApiRemoteWorkspacesRouteWithChildren;
   "/": typeof LayoutIndexRoute;
@@ -406,6 +449,7 @@ export interface FileRoutesByTo {
   "/api/auth/$": typeof ApiAuthSplatRoute;
   "/api/execution/$": typeof ApiExecutionSplatRoute;
   "/api/operations/$": typeof ApiOperationsSplatRoute;
+  "/api/orders/$": typeof ApiOrdersSplatRoute;
   "/api/pipeline-agent-sessions/$": typeof ApiPipelineAgentSessionsSplatRoute;
   "/api/pipelines/$": typeof ApiPipelinesSplatRoute;
   "/api/remote-workspaces/$": typeof ApiRemoteWorkspacesSplatRoute;
@@ -413,6 +457,7 @@ export interface FileRoutesByTo {
   "/api/usage/$": typeof ApiUsageSplatRoute;
   "/agents": typeof LayoutAgentsIndexRoute;
   "/distillations": typeof LayoutDistillationsIndexRoute;
+  "/orders": typeof LayoutOrdersIndexRoute;
   "/pipelines": typeof LayoutPipelinesIndexRoute;
   "/runtimes": typeof LayoutRuntimesIndexRoute;
   "/pipelines/jobs/$jobId": typeof LayoutPipelinesJobsJobIdRoute;
@@ -420,10 +465,12 @@ export interface FileRoutesByTo {
   "/pipelines/operations/new": typeof LayoutPipelinesOperationsNewRoute;
   "/runtimes/$runtimeId/edit": typeof LayoutRuntimesRuntimeIdEditRoute;
   "/agents/$agentId": typeof LayoutAgentsAgentIdIndexRoute;
+  "/orders/$orderId": typeof LayoutOrdersOrderIdIndexRoute;
   "/pipelines/jobs": typeof LayoutPipelinesJobsIndexRoute;
   "/pipelines/objects": typeof LayoutPipelinesObjectsIndexRoute;
   "/pipelines/operations": typeof LayoutPipelinesOperationsIndexRoute;
   "/runtimes/$runtimeId": typeof LayoutRuntimesRuntimeIdIndexRoute;
+  "/orders/$orderId/steps/$stepId": typeof LayoutOrdersOrderIdStepsStepIdRoute;
   "/pipelines/operations/$operationId/edit": typeof LayoutPipelinesOperationsOperationIdEditRoute;
   "/pipelines/operations/$operationId": typeof LayoutPipelinesOperationsOperationIdIndexRoute;
 }
@@ -437,6 +484,7 @@ export interface FileRoutesById {
   "/_layout/connectors": typeof LayoutConnectorsRoute;
   "/_layout/distillation-studio": typeof LayoutDistillationStudioRoute;
   "/_layout/distillations": typeof LayoutDistillationsRouteWithChildren;
+  "/_layout/orders": typeof LayoutOrdersRouteWithChildren;
   "/_layout/pipelines": typeof LayoutPipelinesRouteWithChildren;
   "/_layout/plugins": typeof LayoutPluginsRoute;
   "/_layout/runtimes": typeof LayoutRuntimesRouteWithChildren;
@@ -447,6 +495,7 @@ export interface FileRoutesById {
   "/api/agent-threads": typeof ApiAgentThreadsRouteWithChildren;
   "/api/api-keys": typeof ApiApiKeysRouteWithChildren;
   "/api/local-session": typeof ApiLocalSessionRoute;
+  "/api/orders": typeof ApiOrdersRouteWithChildren;
   "/api/pipeline-agent-sessions": typeof ApiPipelineAgentSessionsRouteWithChildren;
   "/api/remote-workspaces": typeof ApiRemoteWorkspacesRouteWithChildren;
   "/_layout/": typeof LayoutIndexRoute;
@@ -461,6 +510,7 @@ export interface FileRoutesById {
   "/api/auth/$": typeof ApiAuthSplatRoute;
   "/api/execution/$": typeof ApiExecutionSplatRoute;
   "/api/operations/$": typeof ApiOperationsSplatRoute;
+  "/api/orders/$": typeof ApiOrdersSplatRoute;
   "/api/pipeline-agent-sessions/$": typeof ApiPipelineAgentSessionsSplatRoute;
   "/api/pipelines/$": typeof ApiPipelinesSplatRoute;
   "/api/remote-workspaces/$": typeof ApiRemoteWorkspacesSplatRoute;
@@ -468,6 +518,7 @@ export interface FileRoutesById {
   "/api/usage/$": typeof ApiUsageSplatRoute;
   "/_layout/agents/": typeof LayoutAgentsIndexRoute;
   "/_layout/distillations/": typeof LayoutDistillationsIndexRoute;
+  "/_layout/orders/": typeof LayoutOrdersIndexRoute;
   "/_layout/pipelines/": typeof LayoutPipelinesIndexRoute;
   "/_layout/runtimes/": typeof LayoutRuntimesIndexRoute;
   "/_layout/pipelines/jobs/$jobId": typeof LayoutPipelinesJobsJobIdRoute;
@@ -475,10 +526,12 @@ export interface FileRoutesById {
   "/_layout/pipelines/operations/new": typeof LayoutPipelinesOperationsNewRoute;
   "/_layout/runtimes/$runtimeId/edit": typeof LayoutRuntimesRuntimeIdEditRoute;
   "/_layout/agents/$agentId/": typeof LayoutAgentsAgentIdIndexRoute;
+  "/_layout/orders/$orderId/": typeof LayoutOrdersOrderIdIndexRoute;
   "/_layout/pipelines/jobs/": typeof LayoutPipelinesJobsIndexRoute;
   "/_layout/pipelines/objects/": typeof LayoutPipelinesObjectsIndexRoute;
   "/_layout/pipelines/operations/": typeof LayoutPipelinesOperationsIndexRoute;
   "/_layout/runtimes/$runtimeId/": typeof LayoutRuntimesRuntimeIdIndexRoute;
+  "/_layout/orders/$orderId/steps/$stepId": typeof LayoutOrdersOrderIdStepsStepIdRoute;
   "/_layout/pipelines/operations/$operationId/edit": typeof LayoutPipelinesOperationsOperationIdEditRoute;
   "/_layout/pipelines/operations/$operationId/": typeof LayoutPipelinesOperationsOperationIdIndexRoute;
 }
@@ -493,6 +546,7 @@ export interface FileRouteTypes {
     | "/connectors"
     | "/distillation-studio"
     | "/distillations"
+    | "/orders"
     | "/pipelines"
     | "/plugins"
     | "/runtimes"
@@ -503,6 +557,7 @@ export interface FileRouteTypes {
     | "/api/agent-threads"
     | "/api/api-keys"
     | "/api/local-session"
+    | "/api/orders"
     | "/api/pipeline-agent-sessions"
     | "/api/remote-workspaces"
     | "/distillations/$distillationId"
@@ -516,6 +571,7 @@ export interface FileRouteTypes {
     | "/api/auth/$"
     | "/api/execution/$"
     | "/api/operations/$"
+    | "/api/orders/$"
     | "/api/pipeline-agent-sessions/$"
     | "/api/pipelines/$"
     | "/api/remote-workspaces/$"
@@ -523,6 +579,7 @@ export interface FileRouteTypes {
     | "/api/usage/$"
     | "/agents/"
     | "/distillations/"
+    | "/orders/"
     | "/pipelines/"
     | "/runtimes/"
     | "/pipelines/jobs/$jobId"
@@ -530,10 +587,12 @@ export interface FileRouteTypes {
     | "/pipelines/operations/new"
     | "/runtimes/$runtimeId/edit"
     | "/agents/$agentId/"
+    | "/orders/$orderId/"
     | "/pipelines/jobs/"
     | "/pipelines/objects/"
     | "/pipelines/operations/"
     | "/runtimes/$runtimeId/"
+    | "/orders/$orderId/steps/$stepId"
     | "/pipelines/operations/$operationId/edit"
     | "/pipelines/operations/$operationId/";
   fileRoutesByTo: FileRoutesByTo;
@@ -552,6 +611,7 @@ export interface FileRouteTypes {
     | "/api/agent-threads"
     | "/api/api-keys"
     | "/api/local-session"
+    | "/api/orders"
     | "/api/pipeline-agent-sessions"
     | "/api/remote-workspaces"
     | "/"
@@ -565,6 +625,7 @@ export interface FileRouteTypes {
     | "/api/auth/$"
     | "/api/execution/$"
     | "/api/operations/$"
+    | "/api/orders/$"
     | "/api/pipeline-agent-sessions/$"
     | "/api/pipelines/$"
     | "/api/remote-workspaces/$"
@@ -572,6 +633,7 @@ export interface FileRouteTypes {
     | "/api/usage/$"
     | "/agents"
     | "/distillations"
+    | "/orders"
     | "/pipelines"
     | "/runtimes"
     | "/pipelines/jobs/$jobId"
@@ -579,10 +641,12 @@ export interface FileRouteTypes {
     | "/pipelines/operations/new"
     | "/runtimes/$runtimeId/edit"
     | "/agents/$agentId"
+    | "/orders/$orderId"
     | "/pipelines/jobs"
     | "/pipelines/objects"
     | "/pipelines/operations"
     | "/runtimes/$runtimeId"
+    | "/orders/$orderId/steps/$stepId"
     | "/pipelines/operations/$operationId/edit"
     | "/pipelines/operations/$operationId";
   id:
@@ -595,6 +659,7 @@ export interface FileRouteTypes {
     | "/_layout/connectors"
     | "/_layout/distillation-studio"
     | "/_layout/distillations"
+    | "/_layout/orders"
     | "/_layout/pipelines"
     | "/_layout/plugins"
     | "/_layout/runtimes"
@@ -605,6 +670,7 @@ export interface FileRouteTypes {
     | "/api/agent-threads"
     | "/api/api-keys"
     | "/api/local-session"
+    | "/api/orders"
     | "/api/pipeline-agent-sessions"
     | "/api/remote-workspaces"
     | "/_layout/"
@@ -619,6 +685,7 @@ export interface FileRouteTypes {
     | "/api/auth/$"
     | "/api/execution/$"
     | "/api/operations/$"
+    | "/api/orders/$"
     | "/api/pipeline-agent-sessions/$"
     | "/api/pipelines/$"
     | "/api/remote-workspaces/$"
@@ -626,6 +693,7 @@ export interface FileRouteTypes {
     | "/api/usage/$"
     | "/_layout/agents/"
     | "/_layout/distillations/"
+    | "/_layout/orders/"
     | "/_layout/pipelines/"
     | "/_layout/runtimes/"
     | "/_layout/pipelines/jobs/$jobId"
@@ -633,10 +701,12 @@ export interface FileRouteTypes {
     | "/_layout/pipelines/operations/new"
     | "/_layout/runtimes/$runtimeId/edit"
     | "/_layout/agents/$agentId/"
+    | "/_layout/orders/$orderId/"
     | "/_layout/pipelines/jobs/"
     | "/_layout/pipelines/objects/"
     | "/_layout/pipelines/operations/"
     | "/_layout/runtimes/$runtimeId/"
+    | "/_layout/orders/$orderId/steps/$stepId"
     | "/_layout/pipelines/operations/$operationId/edit"
     | "/_layout/pipelines/operations/$operationId/";
   fileRoutesById: FileRoutesById;
@@ -649,6 +719,7 @@ export interface RootRouteChildren {
   ApiAgentThreadsRoute: typeof ApiAgentThreadsRouteWithChildren;
   ApiApiKeysRoute: typeof ApiApiKeysRouteWithChildren;
   ApiLocalSessionRoute: typeof ApiLocalSessionRoute;
+  ApiOrdersRoute: typeof ApiOrdersRouteWithChildren;
   ApiPipelineAgentSessionsRoute: typeof ApiPipelineAgentSessionsRouteWithChildren;
   ApiRemoteWorkspacesRoute: typeof ApiRemoteWorkspacesRouteWithChildren;
   ApiAgentRunsSplatRoute: typeof ApiAgentRunsSplatRoute;
@@ -726,6 +797,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutDistillationsRouteImport;
       parentRoute: typeof LayoutRoute;
     };
+    "/_layout/orders": {
+      id: "/_layout/orders";
+      path: "/orders";
+      fullPath: "/orders";
+      preLoaderRoute: typeof LayoutOrdersRouteImport;
+      parentRoute: typeof LayoutRoute;
+    };
     "/_layout/pipelines": {
       id: "/_layout/pipelines";
       path: "/pipelines";
@@ -796,6 +874,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ApiLocalSessionRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/api/orders": {
+      id: "/api/orders";
+      path: "/api/orders";
+      fullPath: "/api/orders";
+      preLoaderRoute: typeof ApiOrdersRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/api/pipeline-agent-sessions": {
       id: "/api/pipeline-agent-sessions";
       path: "/api/pipeline-agent-sessions";
@@ -837,6 +922,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/distillations/new";
       preLoaderRoute: typeof LayoutDistillationsNewRouteImport;
       parentRoute: typeof LayoutDistillationsRoute;
+    };
+    "/_layout/orders/": {
+      id: "/_layout/orders/";
+      path: "/";
+      fullPath: "/orders/";
+      preLoaderRoute: typeof LayoutOrdersIndexRouteImport;
+      parentRoute: typeof LayoutOrdersRoute;
     };
     "/_layout/pipelines/": {
       id: "/_layout/pipelines/";
@@ -915,6 +1007,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ApiOperationsSplatRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/api/orders/$": {
+      id: "/api/orders/$";
+      path: "/$";
+      fullPath: "/api/orders/$";
+      preLoaderRoute: typeof ApiOrdersSplatRouteImport;
+      parentRoute: typeof ApiOrdersRoute;
+    };
     "/api/pipeline-agent-sessions/$": {
       id: "/api/pipeline-agent-sessions/$";
       path: "/$";
@@ -956,6 +1055,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/agents/$agentId/";
       preLoaderRoute: typeof LayoutAgentsAgentIdIndexRouteImport;
       parentRoute: typeof LayoutRoute;
+    };
+    "/_layout/orders/$orderId/": {
+      id: "/_layout/orders/$orderId/";
+      path: "/$orderId";
+      fullPath: "/orders/$orderId/";
+      preLoaderRoute: typeof LayoutOrdersOrderIdIndexRouteImport;
+      parentRoute: typeof LayoutOrdersRoute;
     };
     "/_layout/pipelines/jobs/": {
       id: "/_layout/pipelines/jobs/";
@@ -1013,6 +1119,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof LayoutRuntimesRuntimeIdEditRouteImport;
       parentRoute: typeof LayoutRuntimesRoute;
     };
+    "/_layout/orders/$orderId/steps/$stepId": {
+      id: "/_layout/orders/$orderId/steps/$stepId";
+      path: "/$orderId/steps/$stepId";
+      fullPath: "/orders/$orderId/steps/$stepId";
+      preLoaderRoute: typeof LayoutOrdersOrderIdStepsStepIdRouteImport;
+      parentRoute: typeof LayoutOrdersRoute;
+    };
     "/_layout/pipelines/operations/$operationId/": {
       id: "/_layout/pipelines/operations/$operationId/";
       path: "/operations/$operationId";
@@ -1045,6 +1158,20 @@ const LayoutDistillationsRouteChildren: LayoutDistillationsRouteChildren = {
 const LayoutDistillationsRouteWithChildren = LayoutDistillationsRoute._addFileChildren(
   LayoutDistillationsRouteChildren,
 );
+
+interface LayoutOrdersRouteChildren {
+  LayoutOrdersIndexRoute: typeof LayoutOrdersIndexRoute;
+  LayoutOrdersOrderIdIndexRoute: typeof LayoutOrdersOrderIdIndexRoute;
+  LayoutOrdersOrderIdStepsStepIdRoute: typeof LayoutOrdersOrderIdStepsStepIdRoute;
+}
+
+const LayoutOrdersRouteChildren: LayoutOrdersRouteChildren = {
+  LayoutOrdersIndexRoute: LayoutOrdersIndexRoute,
+  LayoutOrdersOrderIdIndexRoute: LayoutOrdersOrderIdIndexRoute,
+  LayoutOrdersOrderIdStepsStepIdRoute: LayoutOrdersOrderIdStepsStepIdRoute,
+};
+
+const LayoutOrdersRouteWithChildren = LayoutOrdersRoute._addFileChildren(LayoutOrdersRouteChildren);
 
 interface LayoutPipelinesJobsRouteChildren {
   LayoutPipelinesJobsJobIdRoute: typeof LayoutPipelinesJobsJobIdRoute;
@@ -1109,6 +1236,7 @@ interface LayoutRouteChildren {
   LayoutConnectorsRoute: typeof LayoutConnectorsRoute;
   LayoutDistillationStudioRoute: typeof LayoutDistillationStudioRoute;
   LayoutDistillationsRoute: typeof LayoutDistillationsRouteWithChildren;
+  LayoutOrdersRoute: typeof LayoutOrdersRouteWithChildren;
   LayoutPipelinesRoute: typeof LayoutPipelinesRouteWithChildren;
   LayoutPluginsRoute: typeof LayoutPluginsRoute;
   LayoutRuntimesRoute: typeof LayoutRuntimesRouteWithChildren;
@@ -1126,6 +1254,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutConnectorsRoute: LayoutConnectorsRoute,
   LayoutDistillationStudioRoute: LayoutDistillationStudioRoute,
   LayoutDistillationsRoute: LayoutDistillationsRouteWithChildren,
+  LayoutOrdersRoute: LayoutOrdersRouteWithChildren,
   LayoutPipelinesRoute: LayoutPipelinesRouteWithChildren,
   LayoutPluginsRoute: LayoutPluginsRoute,
   LayoutRuntimesRoute: LayoutRuntimesRouteWithChildren,
@@ -1162,6 +1291,16 @@ const ApiApiKeysRouteChildren: ApiApiKeysRouteChildren = {
 
 const ApiApiKeysRouteWithChildren = ApiApiKeysRoute._addFileChildren(ApiApiKeysRouteChildren);
 
+interface ApiOrdersRouteChildren {
+  ApiOrdersSplatRoute: typeof ApiOrdersSplatRoute;
+}
+
+const ApiOrdersRouteChildren: ApiOrdersRouteChildren = {
+  ApiOrdersSplatRoute: ApiOrdersSplatRoute,
+};
+
+const ApiOrdersRouteWithChildren = ApiOrdersRoute._addFileChildren(ApiOrdersRouteChildren);
+
 interface ApiPipelineAgentSessionsRouteChildren {
   ApiPipelineAgentSessionsSplatRoute: typeof ApiPipelineAgentSessionsSplatRoute;
 }
@@ -1194,6 +1333,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAgentThreadsRoute: ApiAgentThreadsRouteWithChildren,
   ApiApiKeysRoute: ApiApiKeysRouteWithChildren,
   ApiLocalSessionRoute: ApiLocalSessionRoute,
+  ApiOrdersRoute: ApiOrdersRouteWithChildren,
   ApiPipelineAgentSessionsRoute: ApiPipelineAgentSessionsRouteWithChildren,
   ApiRemoteWorkspacesRoute: ApiRemoteWorkspacesRouteWithChildren,
   ApiAgentRunsSplatRoute: ApiAgentRunsSplatRoute,

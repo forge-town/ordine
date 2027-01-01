@@ -123,7 +123,7 @@ export const SchedulePageContent = () => {
         title={t("schedule.title")}
       />
 
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 pb-8 pt-3.5">
         {routines.length === 0 ? (
           <PageState
             className="min-h-0 py-3 [&_p:first-child]:mt-0"

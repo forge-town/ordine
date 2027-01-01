@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { agentRunsTable } from "@repo/db-schema";
 import type { AgentRunStatus } from "@repo/schemas";
 import type { DbExecutor } from "../../types";
@@ -50,6 +50,14 @@ export const createAgentRunsDao = (executor: DbExecutor) => ({
       .limit(1);
 
     return rows[0] ?? null;
+  },
+
+  async findManyByOwner(ownerType: string, ownerId: string) {
+    return executor
+      .select()
+      .from(agentRunsTable)
+      .where(and(eq(agentRunsTable.ownerType, ownerType), eq(agentRunsTable.ownerId, ownerId)))
+      .orderBy(asc(agentRunsTable.createdAt));
   },
 
   async update(

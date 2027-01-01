@@ -139,7 +139,7 @@ describe("runMigrations", () => {
     const result = await runMigrations(resolvedDatabaseUrl, migrationsDir);
 
     expect(result.isOk()).toBe(true);
-    expect(result._unsafeUnwrap()).toBe(15);
+    expect(result._unsafeUnwrap()).toBe(16);
     const migrations = await db.unsafe<{ name: string }[]>(
       `SELECT name FROM _ordine_migrations ORDER BY name`,
     );
@@ -160,6 +160,7 @@ describe("runMigrations", () => {
       "0013_job_execution_leases.sql",
       "0014_workspaces.sql",
       "0015_planning_workspace.sql",
+      "0016_add_agent_avatar.sql",
     ]);
     const workspaces = await db.unsafe<{ table_name: string }[]>(
       `SELECT table_name FROM information_schema.tables WHERE table_name = 'workspaces'`,
@@ -176,7 +177,7 @@ describe("runMigrations", () => {
     const result = await runMigrations(resolvedDatabaseUrl, migrationsDir);
 
     expect(result.isOk()).toBe(true);
-    expect(result._unsafeUnwrap()).toBe(15);
+    expect(result._unsafeUnwrap()).toBe(16);
 
     const migrations = await db.unsafe<{ name: string }[]>(
       `SELECT name FROM _ordine_migrations ORDER BY name`,
@@ -198,6 +199,7 @@ describe("runMigrations", () => {
       "0013_job_execution_leases.sql",
       "0014_workspaces.sql",
       "0015_planning_workspace.sql",
+      "0016_add_agent_avatar.sql",
     ]);
 
     const columns = await db.unsafe<{ column_name: string; table_name: string }[]>(

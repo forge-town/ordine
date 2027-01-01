@@ -92,7 +92,7 @@ const renderDetailSkeleton = () => (
 
 const renderPipelinesSkeleton = () => (
   <>
-    <div className="flex shrink-0 flex-col gap-2 px-4 py-4 sm:px-7">
+    <div className="flex shrink-0 flex-col gap-2 px-3 py-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <Skeleton className="h-7 w-16 rounded-full" />
@@ -102,7 +102,7 @@ const renderPipelinesSkeleton = () => (
         <Skeleton className="ml-auto h-8 w-full rounded-lg sm:w-60" />
       </div>
     </div>
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-px sm:px-7">
+    <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-px">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
         {SIX.map((item) => (
           <div key={item} className={cn(surfaceCardVariants(), "flex min-h-64 flex-col p-4")}>
@@ -279,10 +279,10 @@ const renderJobDetailSkeleton = () => (
 
 const renderTableSkeleton = () => (
   <>
-    <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-4 sm:px-7">
+    <div className="flex shrink-0 flex-wrap items-center gap-3 px-3 py-3.5">
       <Skeleton className="h-8 w-full rounded-lg sm:w-64" />
     </div>
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-px sm:px-7">
+    <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-px">
       <div className={cn(surfaceCardVariants(), "overflow-hidden")}>
         <div className="grid grid-cols-[minmax(180px,2fr)_1fr_1fr_1fr_1fr] items-center gap-4 border-b border-border/70 bg-surface-2/40 px-4 py-2.5">
           {FIVE.map((col) => (

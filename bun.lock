@@ -484,6 +484,7 @@
       "dependencies": {
         "@animate-ui/react": "2.5.1",
         "@base-ui/react": "^1.10.0",
+        "@fontpkg/vonwaon-bitmap-16px": "^1.0.0",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "lucide-react": "^1.7.0",
@@ -861,6 +862,8 @@
     "@floating-ui/react-dom": ["@floating-ui/react-dom@2.1.10", "", { "dependencies": { "@floating-ui/dom": "^1.8.1" }, "peerDependencies": { "react": ">=16.8.0", "react-dom": ">=16.8.0" } }, "sha512-rbjyfi7cBNlrZQ1lV1v1WDz3U8C9licdR8uN0f2c3k3Oe7ows+ZEX8wXeMAeJDPaum007laTEP2P3KesMNOd3Q=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
+
+    "@fontpkg/vonwaon-bitmap-16px": ["@fontpkg/vonwaon-bitmap-16px@1.0.0", "", {}, "sha512-WQX8jvrvnw4vch67/uhq2F/VQg35mZUDYxkJfjCAdCOn3J20SWbi2EKC101IObjxJCC25/SeJfaK/vWHNH4JZg=="],
 
     "@fontsource-variable/geist": ["@fontsource-variable/geist@5.2.9", "https://registry.npmmirror.com/@fontsource-variable/geist/-/geist-5.2.9.tgz", {}, "sha512-TP+QSBG3wxKGPE33CbMy/L0Nu3qvJ6Fy81Yc4LnQ95xH+i+cfEp8fyU8/kfV14YwszxIFPhnoMTbjL71waVpyQ=="],
 

@@ -1,14 +1,9 @@
 import { useMemo } from "react";
-import { useCustom, useList } from "@refinedev/core";
-import type { AgentRuntime, AgentRuntimeCatalogEntry, AgentRuntimeConfig } from "@repo/schemas";
+import { useList } from "@refinedev/core";
+import type { AgentRuntime, AgentRuntimeConfig } from "@repo/schemas";
 import { ResourceName } from "../../../constants";
-import { useOptionalPlatform } from "../../../platform";
+import { useRuntimeCatalog } from "../../../hooks/useRuntimeCatalog";
 import { runtimeCatalogEntryIsSelectable } from "../../../components/AgentExecutionPicker/agentExecutionChoice";
-import {
-  getRuntimeCatalogScopeKey,
-  readAgentRuntimeCatalogCache,
-} from "../../../components/AgentExecutionPicker/agentRuntimeCatalogCache";
-import { getAgentRuntimeCatalogData } from "../../../components/AgentExecutionPicker/agentRuntimeCatalogData";
 
 export interface SelectableLocalRuntime {
   id: string;
@@ -17,25 +12,12 @@ export interface SelectableLocalRuntime {
 }
 
 export const useSelectableLocalRuntimes = (): SelectableLocalRuntime[] => {
-  const platform = useOptionalPlatform();
-  const catalogScopeKey = getRuntimeCatalogScopeKey(platform?.activeRemoteWorkspace?.id);
   const { result: runtimesResult } = useList<AgentRuntimeConfig>({
     resource: ResourceName.agentRuntimes,
   });
-  const { result: catalogResult } = useCustom<AgentRuntimeCatalogEntry[]>({
-    method: "get",
-    url: "agentRuntimes/getCatalog",
-    queryOptions: { retry: false },
-  });
+  const { catalog: catalogEntries } = useRuntimeCatalog();
 
   const savedRuntimes = runtimesResult.data;
-  const catalogEntries = useMemo(() => {
-    const live = getAgentRuntimeCatalogData(catalogResult?.data);
-
-    return catalogResult?.data === undefined
-      ? readAgentRuntimeCatalogCache(undefined, undefined, catalogScopeKey)
-      : live;
-  }, [catalogResult?.data, catalogScopeKey]);
 
   return useMemo(() => {
     const byId = new Map<string, SelectableLocalRuntime>();

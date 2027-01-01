@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useStore } from "zustand";
-import { Activity, CalendarClock, Search, Workflow } from "lucide-react";
+import { Activity, CalendarClock, Orbit, Search, Workflow } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
 import {
@@ -20,10 +20,13 @@ import {
 } from "@repo/ui/sidebar";
 import { cn } from "@repo/ui/lib/utils";
 import { executionActivityStore } from "../execution/executionActivity";
+import { useWorkspaceScopeKey } from "../hooks/useWorkspace";
+import { useOptionalPlatform } from "../platform";
 import { useSidebarStore } from "../store/sidebarStore";
+import { workspaceTabsStore } from "../store/workspaceTabsStore";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
-import { NotificationCenter } from "./NotificationCenter";
 import { DefaultFooter } from "./DefaultFooter";
+import { SidebarOrdersSection } from "./SidebarOrdersSection";
 
 const SETTINGS_PATHS = [
   "/settings",
@@ -44,8 +47,15 @@ export interface AppSidebarProps {
 export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) => {
   const currentPath = useRouterState({ select: (state) => state.location.pathname });
   const { t } = useTranslation();
+  const platform = useOptionalPlatform();
+  const isWebCloud = platform?.clientSurface === "web-cloud";
   const { state: sidebarState, isMobile, setOpenMobile } = useSidebar();
+  const tabScopeKey = useWorkspaceScopeKey();
+  const isWorkspaceEmpty = useStore(workspaceTabsStore, (state) =>
+    Boolean(state.emptyByWorkspace[tabScopeKey]),
+  );
   const handleNavigationClick = () => {
+    workspaceTabsStore.getState().exitEmptyState(tabScopeKey);
     if (isMobile) setOpenMobile(false);
   };
   const store = useSidebarStore();
@@ -54,13 +64,18 @@ export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) 
   const handleSearchClick = handleSearch ?? handleDefaultSearch;
   const activeJobCount = useStore(executionActivityStore, (state) => state.activeJobCount);
 
-  const isSettingsActive = SETTINGS_PATHS.some(
-    (prefix) => currentPath === prefix || currentPath.startsWith(`${prefix}/`),
-  );
+  const isSettingsActive =
+    !isWorkspaceEmpty &&
+    SETTINGS_PATHS.some((prefix) => currentPath === prefix || currentPath.startsWith(`${prefix}/`));
+  const isOrdersActive =
+    !isWorkspaceEmpty && (currentPath === "/orders" || currentPath.startsWith("/orders/"));
   const isJobsActive =
-    currentPath === "/pipelines/jobs" || currentPath.startsWith("/pipelines/jobs/");
-  const isScheduleActive = currentPath === "/schedule" || currentPath.startsWith("/schedule/");
+    !isWorkspaceEmpty &&
+    (currentPath === "/pipelines/jobs" || currentPath.startsWith("/pipelines/jobs/"));
+  const isScheduleActive =
+    !isWorkspaceEmpty && (currentPath === "/schedule" || currentPath.startsWith("/schedule/"));
   const isPipelinesActive =
+    !isWorkspaceEmpty &&
     !isJobsActive &&
     (currentPath === "/pipelines" ||
       currentPath === "/canvas" ||
@@ -72,7 +87,7 @@ export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) 
 
   return (
     <>
-      {sidebarState === "collapsed" && !isMobile ? (
+      {sidebarState === "collapsed" && !isMobile && !isWebCloud ? (
         <>
           <div
             aria-hidden="true"
@@ -93,15 +108,22 @@ export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) 
       ) : null}
 
       <Sidebar className="border-r border-border/70 bg-sidebar" collapsible="icon">
-        <div
-          className="flex h-[38px] shrink-0 items-center justify-start px-2.5"
-          data-slot="sidebar-titlebar"
-          data-tauri-drag-region=""
-        >
-          <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/70 shadow-none hover:text-foreground focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
-        </div>
+        {isWebCloud ? null : (
+          <div
+            className="flex h-[38px] shrink-0 items-center justify-start px-2.5"
+            data-slot="sidebar-titlebar"
+            data-tauri-drag-region=""
+          >
+            <SidebarTrigger className="size-7 shrink-0 rounded-md text-foreground/70 shadow-none hover:text-foreground focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-inset" />
+          </div>
+        )}
 
-        <SidebarHeader className="px-2 pb-1 pt-1.5 group-data-[collapsible=icon]/sidebar:px-2 group-data-[collapsible=icon]/sidebar:pt-2">
+        <SidebarHeader
+          className={cn(
+            "px-2 pb-1 group-data-[collapsible=icon]/sidebar:px-2 group-data-[collapsible=icon]/sidebar:pt-2",
+            isWebCloud ? "pt-2.5" : "pt-1.5",
+          )}
+        >
           <div className="flex h-8 items-center gap-1 group-data-[collapsible=icon]/sidebar:h-auto group-data-[collapsible=icon]/sidebar:flex-col group-data-[collapsible=icon]/sidebar:gap-1">
             <div className="flex min-w-0 flex-1 items-center overflow-hidden group-data-[collapsible=icon]/sidebar:w-full group-data-[collapsible=icon]/sidebar:flex-none group-data-[collapsible=icon]/sidebar:justify-center">
               <WorkspaceSwitcher compact />
@@ -125,6 +147,33 @@ export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) 
           <SidebarGroup className="overflow-hidden px-2 py-1" data-testid="sidebar-primary-nav">
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    className="h-8 gap-2 text-xs group-data-[collapsible=icon]/sidebar:justify-center"
+                    data-testid="sidebar-nav-orders"
+                    isActive={isOrdersActive}
+                    render={
+                      <Link
+                        preload="intent"
+                        preloadDelay={30}
+                        to="/orders"
+                        onClick={handleNavigationClick}
+                      />
+                    }
+                    tooltip={t("nav.orders", { defaultValue: "指令" })}
+                  >
+                    <Orbit
+                      className={cn(
+                        "size-4 shrink-0",
+                        isOrdersActive ? "text-sidebar-accent-foreground" : "text-muted-foreground",
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-medium group-data-[collapsible=icon]/sidebar:hidden">
+                      {t("nav.orders", { defaultValue: "指令" })}
+                    </span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     className="h-8 gap-2 text-xs group-data-[collapsible=icon]/sidebar:justify-center"
@@ -220,13 +269,12 @@ export const AppSidebar = ({ footer, onSearch: handleSearch }: AppSidebarProps) 
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+
+          <SidebarOrdersSection onNavigate={handleNavigationClick} />
         </SidebarContent>
 
         <SidebarFooter className="p-2 pt-1">
           <SidebarMenu className="gap-0.5">
-            <SidebarMenuItem>
-              <NotificationCenter />
-            </SidebarMenuItem>
             <DefaultFooter active={isSettingsActive} onNavigate={handleNavigationClick} />
           </SidebarMenu>
           {footer}

@@ -1,22 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 22 212 212" width="256" height="256">
-  <defs>
-    <linearGradient id="porcelain" x2="0" y2="1">
-      <stop stop-color="#fffdf9" />
-      <stop offset=".07" stop-color="#f8f5ef" />
-      <stop offset=".90" stop-color="#f2eee7" />
-      <stop offset="1" stop-color="#e6e0d8" />
-    </linearGradient>
-    <linearGradient id="rim" x2="0" y2="1">
-      <stop stop-color="#fff" />
-      <stop offset=".55" stop-color="#ede9e2" />
-      <stop offset="1" stop-color="#d9d3cb" />
-    </linearGradient>
-  </defs>
-  <rect x="24" y="24" width="208" height="208" rx="48" fill="url(#porcelain)" stroke="url(#rim)" stroke-width="2" />
-  <g fill="#141412">
-    <path d="M120 80h16v125.59a78 78 0 0 1-16 0Z" />
-    <path d="M109 52.35a78 78 0 0 0 0 151.3v-16.63a62 62 0 0 1 0-118.04Z" />
-    <path d="M147 52.35a78 78 0 0 1 0 151.3v-16.63a62 62 0 0 0 0-118.04Z" />
-    <path d="M120 50.41a78 78 0 0 1 16 0v16.11a62 62 0 0 0-16 0Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 180 180" width="256" height="256">
+  <rect x="-10" y="-10" width="180" height="180" rx="42" fill="#fafafa" />
+  <g fill="#0a0a0a" fill-rule="evenodd">
+    <path d="M25 101.35A59 59 0 1 1 138.46 72Q86 106 25 101.35ZM52.12 67.54a8.55 8.55 0 0 1 16.56-4.23l3.6 13.95a8.55 8.55 0 0 1-16.56 4.23ZM90.12 58.54a8.55 8.55 0 0 1 16.56-4.23l3.6 13.95a8.55 8.55 0 0 1-16.56 4.23Z" />
+    <path d="M16 85Q-4 105 25 108Q86 113 141 78Q166 59 141 54L137 47C169 45 166 73 139 91Q80 128 20 121Q-18 114 16 85Z" />
+    <path d="M46.546 128.598C76.399 127.285 105.994 118.033 135.086 101.131A59 59 0 0 1 46.546 128.598Z" />
   </g>
 </svg>

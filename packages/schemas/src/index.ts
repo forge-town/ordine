@@ -16,6 +16,7 @@ export * from "./log";
 export * from "./meta";
 export * from "./object";
 export * from "./operation";
+export * from "./order";
 export * from "./pipeline";
 export * from "./pipeline-agent";
 export * from "./pipeline-asset";

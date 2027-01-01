@@ -14,9 +14,9 @@ export const RuntimeCell = ({ agent }: RuntimeCellProps) => {
   const meta = getRuntimeDisplayMeta(agent.defaultRuntime);
 
   return (
-    <div className="flex items-center gap-1.5 text-sm">
+    <div className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap text-sm">
       <RuntimeIcon className="h-3.5 w-3.5 shrink-0" type={agent.defaultRuntime} />
-      <span>{meta.label}</span>
+      <span className="truncate">{meta.label}</span>
     </div>
   );
 };

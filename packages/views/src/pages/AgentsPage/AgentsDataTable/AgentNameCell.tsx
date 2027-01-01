@@ -1,20 +1,25 @@
-import { Bot } from "lucide-react";
 import type { Agent } from "@repo/schemas";
+import { AgentAvatar } from "../../../components/AgentAvatar";
 
 interface AgentNameCellProps {
   agent: Agent;
 }
 
 export const AgentNameCell = ({ agent }: AgentNameCellProps) => (
-  <div className="flex items-center gap-3">
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-      <Bot className="h-4 w-4 text-primary" />
-    </div>
-    <div className="min-w-0">
-      <div className="truncate text-sm font-medium">{agent.name}</div>
-      {agent.description && (
-        <div className="truncate text-xs text-muted-foreground">{agent.description}</div>
-      )}
+  <div className="flex min-w-0 items-center gap-3">
+    <AgentAvatar avatar={agent.avatar} name={agent.name} seed={agent.id} size="md" />
+    <div className="min-w-0 flex-1">
+      <div className="truncate whitespace-nowrap text-sm font-medium" title={agent.name}>
+        {agent.name}
+      </div>
+      {agent.description ? (
+        <div
+          className="truncate whitespace-nowrap text-xs text-muted-foreground"
+          title={agent.description}
+        >
+          {agent.description}
+        </div>
+      ) : null}
     </div>
   </div>
 );

@@ -152,5 +152,15 @@ describe("workspaceTabsStore", () => {
 
     const fallback = store.getState().closeTab("ws-1", makePipelineTabId("p-2"));
     expect(fallback?.id).toBe("pipeline:p-1");
+    expect(store.getState().emptyByWorkspace["ws-1"]).toBe(false);
+
+    // Closing the final remaining tab enters empty state until a tab is opened or empty state is exited
+    const lastFallback = store.getState().closeTab("ws-1", makePipelineTabId("p-1"));
+    expect(lastFallback).toBeNull();
+    expect(store.getState().tabsByWorkspace["ws-1"]).toEqual([]);
+    expect(store.getState().emptyByWorkspace["ws-1"]).toBe(true);
+
+    store.getState().exitEmptyState("ws-1");
+    expect(store.getState().emptyByWorkspace["ws-1"]).toBe(false);
   });
 });

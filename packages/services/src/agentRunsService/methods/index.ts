@@ -4,6 +4,7 @@ export * from "./stopOwnedRuns";
 export * from "./execute";
 export * from "./getById";
 export * from "./getLatestByOwner";
+export * from "./listByOwner";
 export * from "./wait";
 export * from "./getEvents";
 export * from "./appendControlEvent";

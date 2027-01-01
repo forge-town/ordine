@@ -228,9 +228,10 @@ const renderWindowRow = (window: QuotaWindow) => {
 
 export interface AppStatusBarProps {
   executionSlot?: ReactNode;
+  notificationSlot?: ReactNode;
 }
 
-export const AppStatusBar = ({ executionSlot }: AppStatusBarProps = {}) => {
+export const AppStatusBar = ({ executionSlot, notificationSlot }: AppStatusBarProps = {}) => {
   const platform = useOptionalPlatform();
   const remoteWorkspace = platform?.activeRemoteWorkspace ?? null;
   const pinnedStorageKey = getPinnedStorageKey(remoteWorkspace?.id);
@@ -437,8 +438,15 @@ export const AppStatusBar = ({ executionSlot }: AppStatusBarProps = {}) => {
       data-slot="app-status-bar"
       data-testid="app-status-bar"
     >
-      {/* Left cluster: Host/Workspace connection + Running jobs */}
+      {/* Left cluster: Notifications + Host/Workspace connection + Running jobs */}
       <div className="flex min-w-0 items-center gap-2">
+        {notificationSlot ? (
+          <>
+            {notificationSlot}
+            <span aria-hidden="true" className="h-3 w-px bg-border/80" />
+          </>
+        ) : null}
+
         <Link
           className="inline-flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
           data-testid="status-bar-workspace"

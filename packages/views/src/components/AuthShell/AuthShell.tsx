@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { OrdineMark } from "@repo/ui/ordine-mark";
+import { OrdineMark, OrdineWordmark } from "@repo/ui/ordine-mark";
 import { ThemeApplier, ThemeStoreProvider } from "../../store/themeStore";
 
 export type AuthShellProps = {
@@ -16,10 +16,8 @@ export const AuthShell = ({ children }: AuthShellProps) => (
       />
       <div className="relative w-full max-w-[368px]">
         <div className="mb-7 flex items-center justify-center gap-2.5">
-          <OrdineMark className="size-6 shrink-0 text-foreground" />
-          <span className="text-[18px] font-semibold leading-none tracking-[-0.03em] text-foreground">
-            ordine
-          </span>
+          <OrdineMark className="size-7 shrink-0 text-foreground" />
+          <OrdineWordmark className="h-[18px] w-auto text-foreground" />
         </div>
         {children}
       </div>

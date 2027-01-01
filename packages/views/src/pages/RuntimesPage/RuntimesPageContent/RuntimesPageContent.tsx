@@ -1,4 +1,4 @@
-import { useCustom, useCustomMutation } from "@refinedev/core";
+import { useCustomMutation } from "@refinedev/core";
 import { ChevronRight, CircleAlert, Cpu, Laptop, Loader2, Radar, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
@@ -9,7 +9,7 @@ import { useOptionalAgentControlStore } from "../../../components/GlobalAgentCon
 import { PageHeader } from "../../../components/PageHeader";
 import { PageLoadingState } from "../../../components/PageLoadingState";
 import { PageState } from "../../../components/PageState";
-import { getAgentRuntimeCatalogData } from "../../../components/AgentExecutionPicker";
+import { useRuntimeCatalog } from "../../../hooks/useRuntimeCatalog";
 import { LocalAgentCard } from "../LocalAgentCard";
 import { RuntimeConnectionTestSheet } from "../RuntimeConnectionTestSheet";
 import { RuntimeIcon } from "../RuntimeIcon";
@@ -45,12 +45,8 @@ export const RuntimesPageContent = ({
   );
   const control = useOptionalAgentControlStore();
   const handleRescanButtonClick = useStore(store, (state) => state.handleRescanButtonClick);
-  const { result, query: catalogQuery } = useCustom<AgentRuntimeCatalogEntry[]>({
-    method: "get",
-    url: "agentRuntimes/getCatalog",
-  });
+  const { catalog, isLoading: catalogLoading, query: catalogQuery } = useRuntimeCatalog();
   const { mutateAsync: rescanCatalog } = useCustomMutation();
-  const catalog = getAgentRuntimeCatalogData(result?.data);
   const { detected, notDetected } = groupRuntimesCatalog(catalog);
   const connectionTestEntry = getConnectionTestEntry(catalog, connectionTestRuntimeConfigId);
 
@@ -91,7 +87,7 @@ export const RuntimesPageContent = ({
         title={t("runtimes.title")}
       />
 
-      {catalogQuery.isLoading ? (
+      {catalogLoading ? (
         <PageLoadingState variant="runtimes" />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-4 sm:px-7">

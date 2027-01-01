@@ -1,21 +1,50 @@
-@keyframes ordine-stem {
+@keyframes ordine-body {
   from {
-    transform: scaleY(0);
+    opacity: 0;
+    transform: scale(0.9);
   }
 }
-@keyframes ordine-arc {
+@keyframes ordine-ring {
   from {
-    clip-path: inset(0 0 100%);
+    clip-path: inset(0 100% 0 0);
   }
   to {
     clip-path: inset(0);
   }
 }
-@keyframes ordine-cap {
+@keyframes ordine-base {
   from {
     opacity: 0;
-    transform: translateY(-7%);
+    transform: translateY(6%);
   }
+}
+
+.ordine-mark-pixel {
+  display: none;
+}
+
+html[data-skin="pixel"] .ordine-mark-smooth {
+  display: none;
+}
+
+html[data-skin="pixel"] .ordine-mark-pixel {
+  display: inline;
+}
+
+[data-skin-preview="default"] .ordine-mark-smooth {
+  display: inline;
+}
+
+[data-skin-preview="default"] .ordine-mark-pixel {
+  display: none;
+}
+
+[data-skin-preview="pixel"] .ordine-mark-smooth {
+  display: none;
+}
+
+[data-skin-preview="pixel"] .ordine-mark-pixel {
+  display: inline;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -24,18 +53,18 @@
     --mark-ease: cubic-bezier(0.22, 0.76, 0.22, 1);
   }
 
-  .ordine-mark-stem {
+  .ordine-mark-body {
     transform-origin: center;
-    animation: ordine-stem calc(var(--mark-duration) * 0.57) var(--mark-ease) both;
+    animation: ordine-body calc(var(--mark-duration) * 0.57) var(--mark-ease) both;
   }
 
-  .ordine-mark-arc {
-    animation: ordine-arc calc(var(--mark-duration) * 0.78) cubic-bezier(0.56, 0, 0.24, 1)
+  .ordine-mark-ring {
+    animation: ordine-ring calc(var(--mark-duration) * 0.78) cubic-bezier(0.56, 0, 0.24, 1)
       calc(var(--mark-duration) * 0.12) both;
   }
 
-  .ordine-mark-cap {
-    animation: ordine-cap calc(var(--mark-duration) * 0.36) var(--mark-ease)
-      calc(var(--mark-duration) * 0.64) both;
+  .ordine-mark-base {
+    animation: ordine-base calc(var(--mark-duration) * 0.36) var(--mark-ease)
+      calc(var(--mark-duration) * 0.54) both;
   }
 }

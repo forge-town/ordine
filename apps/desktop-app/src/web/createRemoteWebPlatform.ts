@@ -9,13 +9,46 @@ export interface ProbedWorkspaceSummary {
 }
 
 export interface RemoteWebProbeResponse {
+  ok: true;
   reachable: true;
   remoteUrl: string;
+  instanceId: string | null;
   remoteInstanceId: string | null;
+  localAgentRuntimeIds: string[];
   workspaces: ProbedWorkspaceSummary[];
 }
 
 const REMOTE_PROXY_PREFIX = "/__ordine_remote_proxy";
+const LOCAL_PROXY_PREFIX = "/__ordine_local_proxy";
+
+const getLocalProxyBaseUrl = (): string => {
+  const origin =
+    globalThis.window === undefined ? "http://localhost:9431" : globalThis.window.location.origin;
+
+  return `${origin}${LOCAL_PROXY_PREFIX}`;
+};
+
+const normalizeUrlKey = (url: string): string => url.trim().replace(/\/+$/u, "").toLowerCase();
+
+const mergeRemoteWorkspaceBindings = (
+  primary: readonly RemoteWorkspaceBinding[],
+  secondary: readonly RemoteWorkspaceBinding[],
+): RemoteWorkspaceBinding[] => {
+  const result = [...primary];
+  for (const candidate of secondary) {
+    const duplicate = result.some(
+      (existing) =>
+        existing.id === candidate.id ||
+        (normalizeUrlKey(existing.remoteUrl) === normalizeUrlKey(candidate.remoteUrl) &&
+          existing.remoteWorkspaceId === candidate.remoteWorkspaceId),
+    );
+    if (!duplicate) result.push(candidate);
+  }
+
+  return result;
+};
+
+type RemoteWorkspaceBinding = NonNullable<PlatformCapabilities["activeRemoteWorkspace"]>;
 
 const buildTargetFetch = (
   target: { remoteUrl: string; apiKey?: string; cliRemoteName?: string },
@@ -58,9 +91,13 @@ export const probeRemoteWebServer = async (input: {
 }): Promise<RemoteWebProbeResponse> => {
   const cleanedUrl = input.remoteUrl.trim().replace(/\/+$/u, "");
   const trimmedKey = input.apiKey.trim();
-  const [healthRes, workspacesRes] = await Promise.all([
+  const [healthRes, workspacesRes, runtimesRes] = await Promise.all([
     buildTargetFetch({ remoteUrl: cleanedUrl, apiKey: trimmedKey }, "/health"),
     buildTargetFetch({ remoteUrl: cleanedUrl, apiKey: trimmedKey }, "/api/workspaces"),
+    ResultAsync.fromPromise(
+      buildTargetFetch({ remoteUrl: cleanedUrl, apiKey: trimmedKey }, "/api/agent-runtimes"),
+      () => null,
+    ).unwrapOr(null),
   ]);
 
   if (!healthRes.ok) {
@@ -78,11 +115,36 @@ export const probeRemoteWebServer = async (input: {
     name: string;
     description?: string;
   }>;
+  const localAgentRuntimeIds =
+    runtimesRes && runtimesRes.ok
+      ? await ResultAsync.fromPromise(
+          runtimesRes
+            .json()
+            .then((payload: unknown) =>
+              Array.isArray(payload)
+                ? payload
+                    .map((item) =>
+                      item &&
+                      typeof item === "object" &&
+                      "id" in item &&
+                      typeof item.id === "string"
+                        ? item.id
+                        : null,
+                    )
+                    .filter((id): id is string => id !== null)
+                : [],
+            ),
+          () => [] as string[],
+        ).unwrapOr([])
+      : [];
 
   return {
+    ok: true,
     reachable: true,
     remoteUrl: cleanedUrl,
+    instanceId: null,
     remoteInstanceId: null,
+    localAgentRuntimeIds,
     workspaces: workspaces.map((workspace) => ({
       id: workspace.id,
       name: workspace.name,
@@ -178,8 +240,109 @@ const handleVirtualRemoteWorkspacesRoute = async (
   return jsonResponse({ error: "Not found" }, 404);
 };
 
+const fetchMergedLocalRemoteBindings = async (): Promise<Response> => {
+  const localRes = await ResultAsync.fromPromise(
+    globalThis.fetch(`${LOCAL_PROXY_PREFIX}/api/remote-workspaces`),
+    () => null,
+  ).unwrapOr(null);
+  const localBindings =
+    localRes && localRes.ok
+      ? await ResultAsync.fromPromise(
+          localRes
+            .json()
+            .then((payload: unknown) =>
+              payload &&
+              typeof payload === "object" &&
+              "bindings" in payload &&
+              Array.isArray(payload.bindings)
+                ? (payload.bindings as RemoteWorkspaceBinding[])
+                : [],
+            ),
+          () => [] as RemoteWorkspaceBinding[],
+        ).unwrapOr([])
+      : [];
+  const webBindings = remoteWebStore.getState().servers.map(toRemoteWorkspaceBinding);
+
+  return jsonResponse({ bindings: mergeRemoteWorkspaceBindings(localBindings, webBindings) });
+};
+
+const handleLocalProxyRoute = async (
+  localPathname: string,
+  search: string,
+  method: string,
+  init?: RequestInit,
+): Promise<Response> => {
+  if (localPathname === "/api/remote-workspaces" && method === "GET") {
+    return fetchMergedLocalRemoteBindings();
+  }
+  const deleteMatch = /^\/api\/remote-workspaces\/([^/]+)$/u.exec(localPathname);
+  if (deleteMatch && method === "DELETE") {
+    const id = decodeURIComponent(deleteMatch[1]!);
+    if (remoteWebStore.getState().servers.some((item) => item.id === id)) {
+      remoteWebStore.removeServer(id);
+
+      return jsonResponse({ deleted: true, id });
+    }
+  }
+
+  return globalThis.fetch(`${LOCAL_PROXY_PREFIX}${localPathname}${search}`, init);
+};
+
+export const createLocalDevRequest = (): PlatformCapabilities["request"] => {
+  const localProxyBase = getLocalProxyBaseUrl();
+
+  return async (input, init) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(raw, localProxyBase);
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
+    const localPathname = url.pathname.startsWith(LOCAL_PROXY_PREFIX)
+      ? url.pathname.slice(LOCAL_PROXY_PREFIX.length) || "/"
+      : url.pathname;
+
+    return handleLocalProxyRoute(localPathname, url.search, method, init);
+  };
+};
+
+export const createLocalDevPlatform = (
+  activeRemoteWorkspace: RemoteWorkspaceBinding | null = null,
+): PlatformCapabilities => {
+  const localProxyBase = getLocalProxyBaseUrl();
+  const activeBase = activeRemoteWorkspace
+    ? `${localProxyBase}/api/remote-workspaces/${encodeURIComponent(activeRemoteWorkspace.id)}/proxy`
+    : localProxyBase;
+  const request = createLocalDevRequest();
+
+  return {
+    clientSurface: "web-cloud",
+    hasLocalServer: true,
+    apiBaseUrl: `${activeBase}/api`,
+    localApiBaseUrl: `${localProxyBase}/api`,
+    activeRemoteWorkspace,
+    request,
+    copyText: async (text) => {
+      if (!globalThis.navigator?.clipboard?.writeText) {
+        throw new Error("Clipboard API is unavailable");
+      }
+      await globalThis.navigator.clipboard.writeText(text);
+    },
+    downloadBlob: (blob, filename) => {
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    },
+  };
+};
+
 export const createRemoteWebRequest = (
   server: RemoteWebServer,
+  options: { hasLocalServer?: boolean } = {},
 ): PlatformCapabilities["request"] => {
   const virtualOrigin = "https://ordine-web.local";
 
@@ -190,10 +353,20 @@ export const createRemoteWebRequest = (
       init?.method ?? (input instanceof Request ? input.method : "GET")
     ).toUpperCase();
 
+    if (options.hasLocalServer && url.pathname.startsWith(LOCAL_PROXY_PREFIX)) {
+      const localPathname = url.pathname.slice(LOCAL_PROXY_PREFIX.length) || "/";
+
+      return handleLocalProxyRoute(localPathname, url.search, method, init);
+    }
+
     if (
       url.pathname === "/api/remote-workspaces" ||
       url.pathname.startsWith("/api/remote-workspaces/")
     ) {
+      if (options.hasLocalServer) {
+        return handleLocalProxyRoute(url.pathname, url.search, method, init);
+      }
+
       return handleVirtualRemoteWorkspacesRoute(url.pathname, method, init);
     }
 
@@ -216,13 +389,22 @@ export const createRemoteWebRequest = (
   };
 };
 
-export const createRemoteWebPlatform = (server: RemoteWebServer): PlatformCapabilities => {
+export const createRemoteWebPlatform = (
+  server: RemoteWebServer,
+  options: { onDisconnect?: () => void; hasLocalServer?: boolean } = {},
+): PlatformCapabilities => {
   const cleanedBase = server.remoteUrl.replace(/\/+$/u, "");
-  const request = createRemoteWebRequest(server);
+  const request = createRemoteWebRequest(server, { hasLocalServer: options.hasLocalServer });
+  const localApiBaseUrl = options.hasLocalServer
+    ? `${getLocalProxyBaseUrl()}/api`
+    : "https://ordine-web.local/api";
 
   return {
+    clientSurface: "web-cloud",
+    hasLocalServer: Boolean(options.hasLocalServer),
+    disconnectRemoteWorkspace: options.onDisconnect,
     apiBaseUrl: `${cleanedBase}/api`,
-    localApiBaseUrl: "https://ordine-web.local/api",
+    localApiBaseUrl,
     activeRemoteWorkspace: toRemoteWorkspaceBinding(server),
     request,
     copyText: async (text) => {
@@ -243,3 +425,5 @@ export const createRemoteWebPlatform = (server: RemoteWebServer): PlatformCapabi
     },
   };
 };
+
+export { getLocalProxyBaseUrl };

@@ -28,6 +28,7 @@ import { surfaceCardVariants } from "@repo/ui/card";
 import { cn } from "@repo/ui/lib/utils";
 import type { Agent } from "@repo/schemas";
 import { ResourceName } from "../../../constants";
+import { AgentAvatar } from "../../../components/AgentAvatar";
 import { PageHeader } from "../../../components/PageHeader";
 import { PageState } from "../../../components/PageState";
 import { RuntimeIcon } from "../../RuntimesPage/RuntimeIcon";
@@ -173,7 +174,7 @@ export const AgentDetailPageContent = () => {
           </div>
         }
         backTo="/agents"
-        icon={<Bot className="h-4 w-4 text-primary" />}
+        icon={<AgentAvatar avatar={agent.avatar} name={agent.name} seed={agent.id} size="xs" />}
         title={agent.name}
       />
 
@@ -182,9 +183,13 @@ export const AgentDetailPageContent = () => {
           {/* Left: Inspector sidebar */}
           <div className={cn(surfaceCardVariants(), "flex flex-col gap-4 p-5")}>
             <div className="flex flex-col items-center gap-3 pb-2">
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
-                <Bot className="h-7 w-7 text-primary" />
-              </div>
+              <AgentAvatar
+                avatar={agent.avatar}
+                className="shadow-xs"
+                name={agent.name}
+                seed={agent.id}
+                size="xl"
+              />
               <h2 className="text-center text-sm font-semibold">{agent.name}</h2>
               {agent.description && (
                 <p className="text-center text-xs text-muted-foreground line-clamp-3">

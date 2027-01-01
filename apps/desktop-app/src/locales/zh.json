@@ -49,6 +49,7 @@
     "home": "首页",
     "dashboard": "仪表盘",
     "canvas": "画布",
+    "orders": "指令",
     "pipelines": "流水线",
     "components": "组件",
     "jobs": "运行记录",
@@ -2458,7 +2459,7 @@
       "replayed": "已复用"
     },
     "empty": {
-      "title": "一步一步控制 ORDINE",
+      "title": "说说你想做什么",
       "description": "Agent 只读取当前需要的上下文，并通过小粒度工具实时执行、反馈和修正。"
     },
     "composer": {

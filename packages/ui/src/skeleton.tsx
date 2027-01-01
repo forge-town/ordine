@@ -6,7 +6,7 @@ function Skeleton({ className, ...props }: ComponentPropsWithoutRef<"div">) {
   return (
     <div
       data-slot="skeleton"
-      className={cn("rounded-md bg-foreground/[0.065]", className)}
+      className={cn("rounded-md bg-foreground/[0.1] dark:bg-foreground/[0.12]", className)}
       {...props}
     />
   );

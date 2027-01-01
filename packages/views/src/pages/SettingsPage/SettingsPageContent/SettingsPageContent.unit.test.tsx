@@ -94,6 +94,7 @@ vi.mock("../../UsagePage", () => ({
 
 vi.mock("../sections", () => ({
   AdvancedSection: () => <div>AdvancedSection</div>,
+  AppearanceSection: () => <div>AppearanceSection</div>,
   AutonomySection: () => <div>AutonomySection</div>,
   DefaultsSection: () => <div>DefaultsSection</div>,
   DeveloperSection: () => <div>DeveloperSection</div>,

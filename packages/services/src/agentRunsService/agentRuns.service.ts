@@ -69,6 +69,7 @@ import {
   createExecuteMethod,
   createGetByIdMethod,
   createGetLatestByOwnerMethod,
+  createListByOwnerMethod,
   createWaitMethod,
   createGetEventsMethod,
   createAppendControlEventMethod,
@@ -250,6 +251,8 @@ export const createAgentRunsService = (
     getById: createGetByIdMethod(serviceBindings),
 
     getLatestByOwner: createGetLatestByOwnerMethod(serviceBindings),
+
+    listByOwner: createListByOwnerMethod(serviceBindings),
 
     wait: createWaitMethod(serviceBindings),
 

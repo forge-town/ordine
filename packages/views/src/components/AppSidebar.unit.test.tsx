@@ -25,7 +25,19 @@ vi.mock("./WorkspaceSwitcher/WorkspaceSwitcher", () => ({
 }));
 
 const localUsername = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
-vi.mock("../platform", () => ({ usePlatform: () => ({ localUsername }) }));
+const platformState = vi.hoisted(() => ({
+  clientSurface: "desktop" as "desktop" | "web-cloud",
+}));
+vi.mock("../platform", () => ({
+  useOptionalPlatform: () => ({
+    localUsername,
+    clientSurface: platformState.clientSurface,
+  }),
+  usePlatform: () => ({
+    localUsername,
+    clientSurface: platformState.clientSurface,
+  }),
+}));
 
 describe("AppSidebar", () => {
   beforeAll(() => {
@@ -46,6 +58,7 @@ describe("AppSidebar", () => {
   beforeEach(() => {
     localStorage.clear();
     localUsername.mockResolvedValue(null);
+    platformState.clientSurface = "desktop";
     setActiveExecutionJobCount(0);
   });
 
@@ -93,6 +106,7 @@ describe("AppSidebar", () => {
     const settingsLink = screen.getByRole("link", { name: "设置" });
     expect(settingsLink).toHaveAttribute("href", "/settings");
     expect(settingsLink).not.toHaveAttribute("data-active");
+    expect(screen.queryByTestId("notification-center")).not.toBeInTheDocument();
     expect(screen.queryByText("Ada")).not.toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "Resize or toggle sidebar" })).toBeInTheDocument();
   });
@@ -136,5 +150,20 @@ describe("AppSidebar", () => {
     expect(screen.getByRole("link", { name: "流水线" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /运行记录/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "定时任务" })).toBeInTheDocument();
+  });
+
+  it("hides desktop titlebar cap in web-cloud surface", () => {
+    platformState.clientSurface = "web-cloud";
+    render(
+      <NotificationStoreContext.Provider value={createNotificationStore()}>
+        <SidebarStoreContext.Provider value={createSidebarStore()}>
+          <SidebarProvider>
+            <AppSidebar />
+          </SidebarProvider>
+        </SidebarStoreContext.Provider>
+      </NotificationStoreContext.Provider>,
+    );
+
+    expect(screen.queryByTestId("sidebar-titlebar")).not.toBeInTheDocument();
   });
 });

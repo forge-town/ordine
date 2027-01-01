@@ -1,25 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useCustom, useOne, useUpdate } from "@refinedev/core";
+import { useOne, useUpdate } from "@refinedev/core";
 import type {
   AgentExecutionChoice,
-  AgentRuntimeCatalogEntry,
   AgentRuntimePreference,
   AgentRuntimePreferences,
   Settings,
 } from "@repo/schemas";
 import { ResourceName } from "../../constants";
-import { useOptionalPlatform } from "../../platform";
+import { useRuntimeCatalog } from "../../hooks/useRuntimeCatalog";
 import {
   changeExecutionRuntime,
   resolveAgentExecutionChoice,
   runtimeCatalogEntryIsSelectable,
 } from "./agentExecutionChoice";
-import {
-  getRuntimeCatalogScopeKey,
-  readAgentRuntimeCatalogCache,
-  writeAgentRuntimeCatalogCache,
-} from "./agentRuntimeCatalogCache";
-import { getAgentRuntimeCatalogData } from "./agentRuntimeCatalogData";
 
 interface UseAgentExecutionChoiceOptions {
   allowedRuntimeIds?: readonly string[];
@@ -34,32 +27,21 @@ export const useAgentExecutionChoice = ({
   fallbackRuntimeConfigId,
   requestedRuntimeConfigId,
 }: UseAgentExecutionChoiceOptions = {}) => {
-  const platform = useOptionalPlatform();
-  const catalogScopeKey = getRuntimeCatalogScopeKey(platform?.activeRemoteWorkspace?.id);
-  const { result: catalogResult, query: catalogQuery } = useCustom<AgentRuntimeCatalogEntry[]>({
-    method: "get",
-    url: "agentRuntimes/getCatalog",
-  });
+  const {
+    catalog: availableCatalog,
+    query: catalogQuery,
+    scopeKey: catalogScopeKey,
+  } = useRuntimeCatalog();
   const { result: settings, query: settingsQuery } = useOne<Settings>({
     id: "default",
     resource: ResourceName.settings,
   });
   const { mutate: updateSettings, mutation: updateMutation } = useUpdate();
   const [localChoice, setLocalChoice] = useState<AgentExecutionChoice | null>(null);
-  const cachedCatalog = useMemo(
-    () => readAgentRuntimeCatalogCache(undefined, undefined, catalogScopeKey),
-    [catalogScopeKey],
-  );
   const preferencesRef = useRef<AgentRuntimePreferences>({});
   useEffect(() => {
     setLocalChoice(null);
   }, [catalogScopeKey]);
-  const liveCatalog = useMemo(
-    () => getAgentRuntimeCatalogData(catalogResult?.data),
-    [catalogResult?.data],
-  );
-  const hasLiveCatalog = catalogResult?.data !== undefined;
-  const availableCatalog = hasLiveCatalog ? liveCatalog : cachedCatalog;
   const catalog = useMemo(
     () =>
       allowedRuntimeIds === undefined
@@ -70,11 +52,6 @@ export const useAgentExecutionChoice = ({
           ),
     [availableCatalog, allowedRuntimeIds],
   );
-  useEffect(() => {
-    if (hasLiveCatalog) {
-      writeAgentRuntimeCatalogCache(liveCatalog, undefined, undefined, catalogScopeKey);
-    }
-  }, [catalogScopeKey, hasLiveCatalog, liveCatalog]);
   useEffect(() => {
     if (!updateMutation.isPending) {
       preferencesRef.current = settings?.agentRuntimePreferences ?? {};

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createStore } from "zustand/vanilla";
 import { GlobalAgentDrawerContent } from "./GlobalAgentDrawerContent";
 import { GlobalAgentSurfaceContent } from "./GlobalAgentSurfaceContent";
@@ -85,6 +85,7 @@ describe("GlobalAgentSurfaceContent & GlobalAgentDrawerContent", () => {
     fireEvent.click(trigger);
 
     expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("global-agent-drawer-region")).toHaveAttribute("data-state", "open");
     expect(screen.getByTestId("global-agent-drawer-shell")).toBeInTheDocument();
     expect(screen.getByTestId("global-agent-panel")).toBeInTheDocument();
     expect(document.querySelector('[data-slot="sheet-overlay"]')).toBeNull();
@@ -92,6 +93,48 @@ describe("GlobalAgentSurfaceContent & GlobalAgentDrawerContent", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("global-agent-drawer-shell")).not.toBeInTheDocument();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("animates open and close states when motion is enabled before unmounting", async () => {
+    const matchMediaSpy = vi.spyOn(globalThis, "matchMedia").mockImplementation((media) =>
+      Object.assign(new EventTarget(), {
+        media,
+        matches: false,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      }),
+    );
+
+    render(
+      <div className="flex">
+        <GlobalAgentSurfaceContent />
+        <GlobalAgentDrawerContent />
+      </div>,
+    );
+
+    fireEvent.click(screen.getByTestId("agent-surface-open"));
+    expect(screen.getByTestId("global-agent-drawer-region")).toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId("global-agent-drawer-region")).toHaveAttribute(
+        "data-state",
+        "open",
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByTestId("global-agent-drawer-region")).toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+    await waitFor(() => {
+      expect(screen.queryByTestId("global-agent-drawer-shell")).not.toBeInTheDocument();
+    });
+
+    matchMediaSpy.mockRestore();
   });
 
   it("resizes the right-side drawer via keyboard on the resize handle", () => {
@@ -120,5 +163,28 @@ describe("GlobalAgentSurfaceContent & GlobalAgentDrawerContent", () => {
 
     expect(screen.queryByTestId("agent-surface-open")).not.toBeInTheDocument();
     expect(screen.queryByTestId("global-agent-drawer-shell")).not.toBeInTheDocument();
+  });
+
+  it("renders the trigger immediately before capabilities finish loading and hides it only when explicitly disabled", () => {
+    mockAgentStore.setState({ capabilities: null, isDrawerOpen: false });
+
+    const { rerender } = render(
+      <>
+        <GlobalAgentSurfaceContent />
+        <GlobalAgentDrawerContent />
+      </>,
+    );
+
+    expect(screen.getByTestId("agent-surface-open")).toBeInTheDocument();
+
+    mockAgentStore.setState({ capabilities: { enabled: false, toolCount: 0 } });
+    rerender(
+      <>
+        <GlobalAgentSurfaceContent />
+        <GlobalAgentDrawerContent />
+      </>,
+    );
+
+    expect(screen.queryByTestId("agent-surface-open")).not.toBeInTheDocument();
   });
 });

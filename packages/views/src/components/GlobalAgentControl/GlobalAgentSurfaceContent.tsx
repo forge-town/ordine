@@ -69,7 +69,7 @@ export const GlobalAgentSurfaceContent = () => {
     };
   }, [invalidate, registerInvalidator, registerNavigator, router]);
 
-  if (!capabilities?.enabled || pathname === "/canvas") return null;
+  if (capabilities?.enabled === false || pathname === "/canvas") return null;
 
   const handleToggleDrawer = () => {
     setDrawerOpen(!drawerOpen);

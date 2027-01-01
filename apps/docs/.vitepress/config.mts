@@ -5,7 +5,10 @@ import type { DefaultTheme } from "vitepress";
 export default defineConfig({
   ...seo,
   title: "Ordine",
-  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/logo.svg" }]],
+  head: [
+    ["link", { rel: "icon", type: "image/svg+xml", href: "/logo.svg?v=2" }],
+    ["link", { rel: "icon", sizes: "any", href: "/favicon.ico?v=2" }],
+  ],
 
   locales: {
     root: {

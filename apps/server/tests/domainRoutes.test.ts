@@ -25,7 +25,24 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../src/services.js", () => ({
+  agentRunsService: {
+    get: vi.fn(),
+    listByOwner: vi.fn(),
+    listEvents: vi.fn(),
+  },
+  agentRuntimesService: {
+    getAll: vi.fn(),
+    getById: vi.fn(),
+  },
   agentsService: {},
+  canvasExecutionPublisher: {
+    publish: vi.fn(),
+    subscribe: vi.fn(),
+  },
+  operationExecutionPublisher: {
+    publish: vi.fn(),
+    subscribe: vi.fn(),
+  },
   connectorsService: {
     connect: mocks.connectorsConnect,
     getAll: mocks.connectorsGetAll,

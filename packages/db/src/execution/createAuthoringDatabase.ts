@@ -40,13 +40,22 @@ export const initializeAuthoringDatabase = (options: {
         throw safeError();
       const directoryEntries = await readdir(options.migrationsDirectory);
       const names = directoryEntries.filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/u.test(name)).sort();
-      if (names.length !== 16 || !names[0]!.startsWith("0000_") || !names[15]!.startsWith("0015_"))
-        throw safeError();
+      const hasSequentialNames =
+        names.length >= 16 &&
+        names.every((name, index) => name.startsWith(`${String(index).padStart(4, "0")}_`));
+      if (!hasSequentialNames) throw safeError();
       const sources = await Promise.all(
         names.map(
           async (name) =>
             `${name}\n${await readFile(join(options.migrationsDirectory, name), "utf8")}`,
         ),
+      );
+      const prefixHashIndex = new Map<string, number>(
+        Array.from({ length: sources.length - 15 }, (_, offset) => {
+          const count = 16 + offset;
+
+          return [checksum(sources.slice(0, count).join("\n")), count] as const;
+        }),
       );
       const hash = checksum(sources.join("\n"));
       const sqlSources = sources.map((source) => source.slice(source.indexOf("\n") + 1));
@@ -81,20 +90,44 @@ export const initializeAuthoringDatabase = (options: {
             { name: string }[]
           >`SELECT tablename AS name FROM pg_catalog.pg_tables WHERE schemaname=${options.schema} ORDER BY tablename`;
           if (rows.length > 0) {
-            if (
-              JSON.stringify(rows.map((row) => row.name)) !==
-              JSON.stringify([...expectedTables, "authoring_schema_meta"].sort())
-            )
-              throw safeError();
+            const hasMetaTable = rows.some((row) => row.name === "authoring_schema_meta");
+            if (!hasMetaTable) throw safeError();
             const metadata = await sql<
               { migration_sha256: string; schema_fingerprint: string }[]
             >`SELECT migration_sha256,schema_fingerprint FROM ${sql(options.schema)}.authoring_schema_meta WHERE singleton=true`;
             if (
               metadata.length !== 1 ||
-              metadata[0]!.migration_sha256 !== hash ||
               metadata[0]!.schema_fingerprint !== (await fingerprint(sql, options.schema))
             )
               throw safeError();
+
+            const appliedCount = prefixHashIndex.get(metadata[0]!.migration_sha256);
+            if (appliedCount === undefined) throw safeError();
+
+            if (appliedCount === sources.length) {
+              if (
+                JSON.stringify(rows.map((row) => row.name)) !==
+                JSON.stringify([...expectedTables, "authoring_schema_meta"].sort())
+              )
+                throw safeError();
+
+              return;
+            }
+
+            for (const source of sqlSources.slice(appliedCount)) {
+              const scoped = source.replaceAll('"public".', `"${options.schema}".`);
+              for (const statement of scoped.split("--> statement-breakpoint"))
+                if (statement.trim()) await sql.unsafe(statement);
+            }
+            const upgradedRows = await sql<
+              { name: string }[]
+            >`SELECT tablename AS name FROM pg_catalog.pg_tables WHERE schemaname=${options.schema} ORDER BY tablename`;
+            if (
+              JSON.stringify(upgradedRows.map((row) => row.name)) !==
+              JSON.stringify([...expectedTables, "authoring_schema_meta"].sort())
+            )
+              throw safeError();
+            await sql`UPDATE ${sql(options.schema)}.authoring_schema_meta SET migration_sha256 = ${hash}, schema_fingerprint = ${await fingerprint(sql, options.schema)} WHERE singleton = true`;
 
             return;
           }

@@ -1,12 +1,12 @@
-import { useWorkspaceId } from "../../hooks/useWorkspace";
+import { useWorkspaceScopeKey } from "../../hooks/useWorkspace";
 import { JobsPageStoreProvider } from "./_store";
 import { JobsPageContent } from "./JobsPageContent";
 
 export const JobsPage = () => {
-  const workspace = useWorkspaceId();
+  const workspaceScope = useWorkspaceScopeKey();
 
   return (
-    <JobsPageStoreProvider key={workspace}>
+    <JobsPageStoreProvider key={workspaceScope}>
       <JobsPageContent />
     </JobsPageStoreProvider>
   );

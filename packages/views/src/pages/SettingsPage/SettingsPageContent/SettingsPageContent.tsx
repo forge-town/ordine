@@ -13,6 +13,7 @@ import {
   Gauge,
   Globe,
   KeyRound,
+  Palette,
   Plug,
   Radio,
   ShieldCheck,
@@ -22,6 +23,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "@repo/ui/button";
 import { cn } from "@repo/ui/lib/utils";
+import { useOptionalPlatform } from "../../../platform";
 import { PageHeaderVariantProvider } from "../../../components/PageHeader";
 import { AgentsPage } from "../../AgentsPage";
 import { ComponentsPage } from "../../ComponentsPage";
@@ -38,6 +40,7 @@ import { SettingsAccountFooter } from "../SettingsAccountFooter";
 import {
   AdvancedSection,
   ApiKeysSection,
+  AppearanceSection,
   AutonomySection,
   DefaultsSection,
   DeveloperSection,
@@ -59,6 +62,7 @@ type Section =
   | "usage"
   | "advanced"
   | "apiKeys"
+  | "appearance"
   | "relay"
   | "autonomy"
   | "defaults"
@@ -79,6 +83,7 @@ const SECTION_ICONS: Record<Section, ComponentType<{ className?: string }>> = {
   usage: Gauge,
   advanced: Wrench,
   apiKeys: KeyRound,
+  appearance: Palette,
   relay: Radio,
   autonomy: ShieldCheck,
   defaults: Sliders,
@@ -99,6 +104,7 @@ const SECTION_LABEL_KEYS: Record<Section, { key: string; fallback?: string }> = 
   distillations: { key: "nav.distillations", fallback: "蒸馏" },
   usage: { key: "nav.items.usage", fallback: "用量" },
   language: { key: "settings.sections.language" },
+  appearance: { key: "settings.sections.appearance", fallback: "外观与皮肤" },
   notifications: { key: "settings.sections.notifications" },
   defaults: { key: "settings.sections.defaults" },
   apiKeys: { key: "settings.sections.apiKeys", fallback: "API 密钥" },
@@ -125,7 +131,7 @@ const SECTION_GROUPS: Array<{ ids: Section[]; titleKey: string; defaultTitle?: s
     titleKey: "settings.groups.resources",
     defaultTitle: "资源",
   },
-  { ids: ["language", "notifications"], titleKey: "settings.groups.workspace" },
+  { ids: ["language", "appearance", "notifications"], titleKey: "settings.groups.workspace" },
   { ids: ["defaults", "autonomy", "apiKeys", "relay"], titleKey: "settings.groups.execution" },
   {
     ids: ["workspace", "advanced", ...(import.meta.env.DEV ? (["developer"] as Section[]) : [])],
@@ -138,9 +144,23 @@ type SelectedRuntimeView = {
   mode: "detail" | "edit";
 };
 
+const WEB_CLOUD_HIDDEN_SECTIONS = new Set<Section>(["apiKeys", "relay", "developer"]);
+
 export const SettingsPageContent = ({ accountFooter }: { accountFooter?: ReactNode }) => {
   const { t } = useTranslation();
+  const platform = useOptionalPlatform();
+  const isWebCloud = platform?.clientSurface === "web-cloud";
+  const hideHostOnlySections =
+    isWebCloud && (!platform?.hasLocalServer || Boolean(platform?.activeRemoteWorkspace));
+  const visibleGroups = SECTION_GROUPS.map((group) => ({
+    ...group,
+    ids: hideHostOnlySections
+      ? group.ids.filter((id) => !WEB_CLOUD_HIDDEN_SECTIONS.has(id))
+      : group.ids,
+  })).filter((group) => group.ids.length > 0);
   const [active, setActive] = useState<Section>("language");
+  const effectiveActive =
+    hideHostOnlySections && WEB_CLOUD_HIDDEN_SECTIONS.has(active) ? "language" : active;
   const [selectedRuntimeView, setSelectedRuntimeView] = useState<SelectedRuntimeView | null>(null);
 
   const handleConfigureRuntime = (runtimeId: string) => {
@@ -171,7 +191,7 @@ export const SettingsPageContent = ({ accountFooter }: { accountFooter?: ReactNo
       >
         <nav className="min-h-0 flex-1 overflow-y-auto md:pb-4 md:pt-8">
           <div className="flex gap-1 overflow-x-auto p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:block md:p-0">
-            {SECTION_GROUPS.map((group) => (
+            {visibleGroups.map((group) => (
               <div key={group.titleKey} className="contents md:block md:pb-3">
                 <div className="hidden px-4 pb-1 text-[10px] font-semibold uppercase text-muted-foreground md:block">
                   {t(group.titleKey, { defaultValue: group.defaultTitle })}
@@ -190,7 +210,7 @@ export const SettingsPageContent = ({ accountFooter }: { accountFooter?: ReactNo
                       key={id}
                       className={cn(
                         "h-9 w-auto shrink-0 justify-start gap-2 rounded-md px-3 text-sm md:w-full md:rounded-none md:px-4",
-                        active === id
+                        effectiveActive === id
                           ? "bg-accent font-medium text-accent-foreground"
                           : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                       )}
@@ -223,7 +243,7 @@ export const SettingsPageContent = ({ accountFooter }: { accountFooter?: ReactNo
           data-embedded-page="true"
           data-testid="settings-content-pane"
         >
-          {active === "runtimes" &&
+          {effectiveActive === "runtimes" &&
             (selectedRuntimeView === null ? (
               <RuntimesPage onConfigureRuntime={handleConfigureRuntime} />
             ) : selectedRuntimeView.mode === "detail" ? (
@@ -239,23 +259,24 @@ export const SettingsPageContent = ({ accountFooter }: { accountFooter?: ReactNo
                 onSaved={handleRuntimeBackToDetail}
               />
             ))}
-          {active === "agents" && <AgentsPage />}
-          {active === "skills" && <SkillsPage />}
-          {active === "connectors" && <ConnectorsPage />}
-          {active === "operations" && <OperationsPage />}
-          {active === "components" && <ComponentsPage />}
-          {active === "objects" && <ObjectsPage />}
-          {active === "distillations" && <DistillationsPage />}
-          {active === "usage" && <UsagePage />}
-          {active === "language" && <LanguageSection />}
-          {active === "notifications" && <NotificationsSection />}
-          {active === "defaults" && <DefaultsSection />}
-          {active === "autonomy" && <AutonomySection />}
-          {active === "apiKeys" && <ApiKeysSection />}
-          {active === "relay" && <RelaySection />}
-          {active === "workspace" && <WorkspaceSection />}
-          {active === "advanced" && <AdvancedSection />}
-          {active === "developer" && <DeveloperSection />}
+          {effectiveActive === "agents" && <AgentsPage />}
+          {effectiveActive === "skills" && <SkillsPage />}
+          {effectiveActive === "connectors" && <ConnectorsPage />}
+          {effectiveActive === "operations" && <OperationsPage />}
+          {effectiveActive === "components" && <ComponentsPage />}
+          {effectiveActive === "objects" && <ObjectsPage />}
+          {effectiveActive === "distillations" && <DistillationsPage />}
+          {effectiveActive === "usage" && <UsagePage />}
+          {effectiveActive === "language" && <LanguageSection />}
+          {effectiveActive === "appearance" && <AppearanceSection />}
+          {effectiveActive === "notifications" && <NotificationsSection />}
+          {effectiveActive === "defaults" && <DefaultsSection />}
+          {effectiveActive === "autonomy" && <AutonomySection />}
+          {effectiveActive === "apiKeys" && <ApiKeysSection />}
+          {effectiveActive === "relay" && <RelaySection />}
+          {effectiveActive === "workspace" && <WorkspaceSection />}
+          {effectiveActive === "advanced" && <AdvancedSection />}
+          {effectiveActive === "developer" && <DeveloperSection />}
         </div>
       </PageHeaderVariantProvider>
     </div>

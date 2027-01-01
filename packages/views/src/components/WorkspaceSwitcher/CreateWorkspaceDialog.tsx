@@ -38,6 +38,7 @@ export interface CreateWorkspaceDialogProps {
   open: boolean;
   isCreatingLocal: boolean;
   remoteClient: RemoteClient | null;
+  remoteOnly?: boolean;
   onOpenChange: (open: boolean) => void;
   onCreateLocal: (name: string) => Promise<Workspace>;
   onCreatedRemote: (binding: RemoteWorkspaceBinding) => void;
@@ -47,12 +48,14 @@ export const CreateWorkspaceDialog = ({
   open,
   isCreatingLocal,
   remoteClient,
+  remoteOnly = false,
   onOpenChange,
   onCreateLocal,
   onCreatedRemote,
 }: CreateWorkspaceDialogProps) => {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<WorkspaceCreateMode>("local");
+  const initialMode: WorkspaceCreateMode = remoteOnly ? "remote" : "local";
+  const [mode, setMode] = useState<WorkspaceCreateMode>(initialMode);
   const [workspaceName, setWorkspaceName] = useState("");
   const [remoteUrl, setRemoteUrl] = useState("");
   const [remoteApiKey, setRemoteApiKey] = useState("");
@@ -64,7 +67,7 @@ export const CreateWorkspaceDialog = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const resetForm = () => {
-    setMode("local");
+    setMode(initialMode);
     setWorkspaceName("");
     setRemoteUrl("");
     setRemoteApiKey("");
@@ -257,7 +260,11 @@ export const CreateWorkspaceDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t("nav.newWorkspace", { defaultValue: "New workspace" })}</DialogTitle>
+          <DialogTitle>
+            {remoteOnly
+              ? t("nav.connectRemoteWorkspace", { defaultValue: "接入远程服务器" })
+              : t("nav.newWorkspace", { defaultValue: "New workspace" })}
+          </DialogTitle>
           <DialogDescription>
             {mode === "local"
               ? t("nav.newWorkspaceDescription", {
@@ -265,12 +272,12 @@ export const CreateWorkspaceDialog = ({
                 })
               : t("nav.remoteWorkspaceDescription", {
                   defaultValue:
-                    "通过 Tailscale 或内网地址绑定远程 Ordine，切换后可直接操作远端流水线与运行时。",
+                    "通过 Relay、Tailscale 或 HTTPS 地址连接远程 Ordine，切换后可直接操作远端流水线与运行时。",
                 })}
           </DialogDescription>
         </DialogHeader>
 
-        {remoteClient && (
+        {remoteClient && !remoteOnly && (
           <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
             <Button
               className={cn(

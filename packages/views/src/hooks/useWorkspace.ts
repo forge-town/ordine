@@ -9,6 +9,14 @@ export const useWorkspaceId = () =>
       : state.currentWorkspaceId,
   );
 
+/**
+ * Unique client-side key distinguishing local workspaces from remote bindings even when both use
+ * `workspaceId === "default"`. Use this for UI state (tabs, page store keys, filters) while using
+ * `useWorkspaceId()` for server API `workspaceId` parameters.
+ */
+export const useWorkspaceScopeKey = () =>
+  useStore(sidebarStore, (state) => state.currentWorkspaceId);
+
 export const activeWorkspaceId = () => {
   const state = sidebarStore.getState();
 

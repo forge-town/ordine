@@ -40,10 +40,13 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
       import("./services"),
       import("./routes/agentRuntimes"),
       import("./lib/relayTunnelClient"),
-    ]).then(async ([application, services, runtimes, relay]) => {
+      import("./lib/ordersStore"),
+      import("./routes/orders"),
+    ]).then(async ([application, services, runtimes, relay, ordersStoreModule, ordersModule]) => {
       await runtimes.initializeLocalRuntimes();
+      await ordersStoreModule.ordersStore.recoverStaleOrders();
 
-      return [application, services, relay] as const;
+      return [application, services, relay, ordersModule] as const;
     }),
     (error) => error,
   );
@@ -55,6 +58,7 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
     { app },
     { agentRunsService, agentRuntimesService, routineSchedulerService },
     { relayTunnelClient },
+    { orderOrchestrator },
   ] = modules.value;
   routineSchedulerService.start();
   void relayTunnelClient.start();
@@ -84,12 +88,14 @@ export const createDesktopProduct: ExecutionProductFactory = async ({
       lifecycle.closing = true;
       routineSchedulerService.stop();
       relayTunnelClient.stop();
+      orderOrchestrator.stopAll();
       agentRunsService.closeAdmission();
     },
     close: async () => {
       lifecycle.closing = true;
       routineSchedulerService.stop();
       relayTunnelClient.stop();
+      orderOrchestrator.stopAll();
       agentRunsService.closeAdmission();
       const deadline: { timer?: ReturnType<typeof setTimeout> } = {};
       const stopped = await ResultAsync.fromPromise(

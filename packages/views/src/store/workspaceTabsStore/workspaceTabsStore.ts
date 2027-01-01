@@ -7,6 +7,9 @@ const STORAGE_KEY_PREFIX = "ordine.workspace.tabs.v2";
 const MAX_OPEN_TABS = 16;
 
 export const WorkspaceTabKindSchema = z.enum([
+  "orders",
+  "order",
+  "orderStep",
   "pipelines",
   "pipeline",
   "pipelineDetail",
@@ -21,6 +24,7 @@ export const WorkspaceTabSchema = z.object({
   id: z.string().min(1),
   kind: WorkspaceTabKindSchema,
   entityId: z.string().optional(),
+  orderId: z.string().optional(),
   path: z.string().min(1),
   title: z.string().min(1),
   pipelineId: z.string().optional(),
@@ -30,10 +34,13 @@ export type WorkspaceTab = z.infer<typeof WorkspaceTabSchema>;
 
 const StoredTabsSchema = z.array(WorkspaceTabSchema);
 
+export const makeOrderTabId = (orderId: string) => `order:${orderId}`;
+export const makeOrderStepTabId = (orderId: string, stepId: string) =>
+  `order-step:${orderId}:${stepId}`;
 export const makePipelineTabId = (pipelineId: string) => `pipeline:${pipelineId}`;
 export const makePipelineDetailTabId = (pipelineId: string) => `pipeline-detail:${pipelineId}`;
 export const makeJobTabId = (jobId: string) => `job:${jobId}`;
-export const makeRouteTabId = (kind: "pipelines" | "jobs" | "schedule" | "settings") =>
+export const makeRouteTabId = (kind: "orders" | "pipelines" | "jobs" | "schedule" | "settings") =>
   `route:${kind}`;
 
 const storageKeyForWorkspace = (workspaceId: string) => `${STORAGE_KEY_PREFIX}:${workspaceId}`;
@@ -64,7 +71,9 @@ export interface WorkspaceTabsState {
   tabsByWorkspace: Record<string, WorkspaceTab[]>;
   hydratedWorkspaces: Record<string, boolean>;
   dismissedJobIdsByWorkspace: Record<string, string[]>;
+  emptyByWorkspace: Record<string, boolean>;
   hydrateWorkspace: (workspaceId: string) => void;
+  exitEmptyState: (workspaceId: string) => void;
   openTab: (workspaceId: string, tab: OpenTabInput, options?: { preview?: boolean }) => void;
   pinTab: (workspaceId: string, tabId: string) => void;
   closeTab: (workspaceId: string, tabId: string) => WorkspaceTab | null;
@@ -72,6 +81,8 @@ export interface WorkspaceTabsState {
   closeTabsToRight: (workspaceId: string, tabId: string) => WorkspaceTab | null;
   clearWorkspaceTabs: (workspaceId: string) => void;
   syncActiveJobs: (workspaceId: string, activeJobs: readonly ActiveJobTabSeed[]) => void;
+  syncOrderTitles: (workspaceId: string, titlesById: ReadonlyMap<string, string>) => void;
+  syncOrderStepTitles: (workspaceId: string, titlesByTabId: ReadonlyMap<string, string>) => void;
   syncPipelineTitles: (workspaceId: string, titlesById: ReadonlyMap<string, string>) => void;
 }
 
@@ -82,6 +93,7 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
     tabsByWorkspace: {},
     hydratedWorkspaces: {},
     dismissedJobIdsByWorkspace: {},
+    emptyByWorkspace: {},
 
     hydrateWorkspace: (workspaceId) => {
       if (!workspaceId || get().hydratedWorkspaces[workspaceId]) return;
@@ -100,6 +112,13 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
       });
     },
 
+    exitEmptyState: (workspaceId) => {
+      if (!workspaceId || !get().emptyByWorkspace[workspaceId]) return;
+      set((state) => ({
+        emptyByWorkspace: { ...state.emptyByWorkspace, [workspaceId]: false },
+      }));
+    },
+
     openTab: (workspaceId, tab, options) => {
       if (!workspaceId) return;
       const asPreview = options?.preview ?? true;
@@ -114,19 +133,32 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
 
         if (existingIndex >= 0) {
           const existing = current[existingIndex];
+          const isFallbackOrderTitle =
+            (tab.kind === "order" &&
+              Boolean(tab.entityId) &&
+              tab.title === `指令 ${tab.entityId?.slice(0, 8)}`) ||
+            (tab.kind === "orderStep" &&
+              Boolean(tab.entityId) &&
+              tab.title === `步骤 ${tab.entityId?.slice(0, 8)}`);
+          const resolvedTitle =
+            isFallbackOrderTitle && existing?.title ? existing.title : tab.title;
           const nextIsPreview = asPreview ? Boolean(existing?.isPreview) : false;
           if (
             existing &&
-            existing.title === tab.title &&
+            existing.title === resolvedTitle &&
             existing.path === tab.path &&
+            existing.orderId === tab.orderId &&
             existing.pipelineId === tab.pipelineId &&
             existing.isPreview === nextIsPreview &&
-            nextDismissed.length === dismissed.length
+            nextDismissed.length === dismissed.length &&
+            !state.emptyByWorkspace[workspaceId]
           ) {
             return state;
           }
           const updated = current.map((item, idx) =>
-            idx === existingIndex ? { ...item, ...tab, isPreview: nextIsPreview } : item,
+            idx === existingIndex
+              ? { ...item, ...tab, title: resolvedTitle, isPreview: nextIsPreview }
+              : item,
           );
           persistTabs(workspaceId, updated);
 
@@ -136,6 +168,9 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
               ...state.dismissedJobIdsByWorkspace,
               [workspaceId]: nextDismissed,
             },
+            emptyByWorkspace: state.emptyByWorkspace[workspaceId]
+              ? { ...state.emptyByWorkspace, [workspaceId]: false }
+              : state.emptyByWorkspace,
           };
         }
 
@@ -157,6 +192,9 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
             ...state.dismissedJobIdsByWorkspace,
             [workspaceId]: nextDismissed,
           },
+          emptyByWorkspace: state.emptyByWorkspace[workspaceId]
+            ? { ...state.emptyByWorkspace, [workspaceId]: false }
+            : state.emptyByWorkspace,
         };
       });
     },
@@ -202,6 +240,10 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
           dismissedJobIdsByWorkspace: {
             ...state.dismissedJobIdsByWorkspace,
             [workspaceId]: nextDismissed,
+          },
+          emptyByWorkspace: {
+            ...state.emptyByWorkspace,
+            [workspaceId]: nextTabs.length === 0,
           },
         };
       });
@@ -273,6 +315,7 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
         tabsByWorkspace: { ...state.tabsByWorkspace, [workspaceId]: [] },
         hydratedWorkspaces: { ...state.hydratedWorkspaces, [workspaceId]: true },
         dismissedJobIdsByWorkspace: { ...state.dismissedJobIdsByWorkspace, [workspaceId]: [] },
+        emptyByWorkspace: { ...state.emptyByWorkspace, [workspaceId]: false },
       }));
     },
 
@@ -318,6 +361,58 @@ export const createWorkspaceTabsStore = (): WorkspaceTabsStore =>
           ...current.map((tab) => updatedMap.get(tab.id) ?? tab),
           ...appended,
         ].slice(-MAX_OPEN_TABS);
+        persistTabs(workspaceId, nextTabs);
+
+        return {
+          tabsByWorkspace: { ...state.tabsByWorkspace, [workspaceId]: nextTabs },
+        };
+      });
+    },
+
+    syncOrderTitles: (workspaceId, titlesById) => {
+      if (!workspaceId || titlesById.size === 0) return;
+      set((state) => {
+        const current = state.tabsByWorkspace[workspaceId] ?? [];
+        const hasChanges = current.some((tab) => {
+          if (tab.kind !== "order" || !tab.entityId) return false;
+          const latest = titlesById.get(tab.entityId);
+
+          return Boolean(latest && latest !== tab.title);
+        });
+        if (!hasChanges) return state;
+
+        const nextTabs = current.map((tab) => {
+          if (tab.kind !== "order" || !tab.entityId) return tab;
+          const latest = titlesById.get(tab.entityId);
+
+          return latest ? { ...tab, title: latest } : tab;
+        });
+        persistTabs(workspaceId, nextTabs);
+
+        return {
+          tabsByWorkspace: { ...state.tabsByWorkspace, [workspaceId]: nextTabs },
+        };
+      });
+    },
+
+    syncOrderStepTitles: (workspaceId, titlesByTabId) => {
+      if (!workspaceId || titlesByTabId.size === 0) return;
+      set((state) => {
+        const current = state.tabsByWorkspace[workspaceId] ?? [];
+        const hasChanges = current.some((tab) => {
+          if (tab.kind !== "orderStep") return false;
+          const latest = titlesByTabId.get(tab.id);
+
+          return Boolean(latest && latest !== tab.title);
+        });
+        if (!hasChanges) return state;
+
+        const nextTabs = current.map((tab) => {
+          if (tab.kind !== "orderStep") return tab;
+          const latest = titlesByTabId.get(tab.id);
+
+          return latest ? { ...tab, title: latest } : tab;
+        });
         persistTabs(workspaceId, nextTabs);
 
         return {

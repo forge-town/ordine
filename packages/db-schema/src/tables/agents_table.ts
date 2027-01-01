@@ -11,6 +11,7 @@ export const agentsTable = pgTable(
   {
     id: text("id").primaryKey(),
     name: text("name").notNull(),
+    avatar: text("avatar"),
     description: text("description"),
     defaultRuntime: text("default_runtime").$type<AgentRuntime | null>(),
     defaultModel: text("default_model"),

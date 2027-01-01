@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@repo/ui/skins.css";
 
 @source "../../../packages/ui/src";
 @source "../../../packages/views/src";
@@ -146,13 +147,9 @@ html[data-titlebar="overlay"][data-fullscreen="true"] {
   --radius-3xl: 20px;
   --radius-4xl: 24px;
   --radius-pill: 9999px;
-  --font-heading:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Tight", "Inter", "PingFang SC",
-    "Hiragino Sans GB", ui-sans-serif, system-ui, sans-serif;
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB",
-    ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-heading: var(--app-font-heading);
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -169,6 +166,14 @@ html[data-titlebar="overlay"][data-fullscreen="true"] {
 }
 
 :root {
+  --app-font-heading:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --app-font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --app-font-mono:
+    ui-monospace, "SF Mono", "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
   --background: #ffffff;
   --foreground: #17191d;
   --card: #ffffff;
@@ -455,7 +460,8 @@ html[data-titlebar="overlay"][data-fullscreen="true"] {
   html {
     height: 100%;
     overflow: hidden;
-    font-family: var(--font-sans);
+    font-family: var(--app-font-sans);
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -464,11 +470,10 @@ html[data-titlebar="overlay"][data-fullscreen="true"] {
   body {
     height: 100%;
     overflow: hidden;
+    font-family: var(--app-font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-feature-settings:
-      "cv11" 1,
-      "ss01" 1,
       "rlig" 1,
       "calt" 1;
     @apply bg-background text-foreground;
