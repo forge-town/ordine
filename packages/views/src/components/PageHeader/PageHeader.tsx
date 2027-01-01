@@ -72,7 +72,7 @@ export const PageHeader = ({
         className={cn(
           isSettings
             ? "flex shrink-0 items-center gap-3 bg-background px-4 pb-3 pt-8 sm:px-7 sm:pb-4 sm:pt-10"
-            : "flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-4 sm:px-7",
+            : "flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-3",
           className,
         )}
         data-slot="page-top-bar"
@@ -126,7 +126,7 @@ export const PageHeader = ({
     return (
       <div
         className={cn(
-          "flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-4 sm:px-7",
+          "@container/page-top-bar flex h-[38px] shrink-0 items-center gap-2.5 border-b border-border/70 bg-background px-3",
           className,
         )}
         data-slot="page-top-bar"
@@ -149,7 +149,7 @@ export const PageHeader = ({
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-col items-stretch gap-3 border-b border-border/70 bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-7",
+        "flex shrink-0 flex-col items-stretch gap-3 border-b border-border/70 bg-background px-3 py-3 sm:flex-row sm:items-center sm:justify-between",
         className,
       )}
       data-slot="page-top-bar"

@@ -49,6 +49,7 @@
     "home": "Home",
     "dashboard": "Dashboard",
     "canvas": "Canvas",
+    "orders": "Orders",
     "pipelines": "Pipelines",
     "components": "Components",
     "jobs": "Runs",
@@ -2464,7 +2465,7 @@
       "replayed": "Reused"
     },
     "empty": {
-      "title": "Control ORDINE step by step",
+      "title": "What would you like to build?",
       "description": "The Agent reads only the context it needs, then executes, reports, and repairs through small observable tools."
     },
     "composer": {

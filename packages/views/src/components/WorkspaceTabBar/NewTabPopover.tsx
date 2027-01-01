@@ -1,7 +1,16 @@
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useCreate } from "@refinedev/core";
-import { Activity, CalendarClock, Loader2, Plus, Search, Settings, Workflow } from "lucide-react";
+import {
+  Activity,
+  CalendarClock,
+  Loader2,
+  Orbit,
+  Plus,
+  Search,
+  Settings,
+  Workflow,
+} from "lucide-react";
 import { ResultAsync } from "neverthrow";
 import { useTranslation } from "react-i18next";
 import type { PipelineData } from "@repo/schemas";
@@ -18,17 +27,20 @@ import {
 
 export interface NewTabPopoverProps {
   pipelines: readonly PipelineData[];
+  tabScopeKey?: string;
   workspaceId: string;
 }
 
 const QUICK_ROUTES = [
+  { id: "orders" as const, label: "指令", path: "/orders", icon: Orbit },
   { id: "pipelines" as const, label: "流水线", path: "/pipelines", icon: Workflow },
   { id: "jobs" as const, label: "运行记录", path: "/pipelines/jobs", icon: Activity },
   { id: "schedule" as const, label: "定时任务", path: "/schedule", icon: CalendarClock },
   { id: "settings" as const, label: "设置", path: "/settings", icon: Settings },
 ] as const;
 
-export const NewTabPopover = ({ pipelines, workspaceId }: NewTabPopoverProps) => {
+export const NewTabPopover = ({ pipelines, tabScopeKey, workspaceId }: NewTabPopoverProps) => {
+  const effectiveTabScopeKey = tabScopeKey ?? workspaceId;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -65,7 +77,7 @@ export const NewTabPopover = ({ pipelines, workspaceId }: NewTabPopoverProps) =>
 
   const handleOpenPipeline = (pipeline: PipelineData) => {
     workspaceTabsStore.getState().openTab(
-      workspaceId,
+      effectiveTabScopeKey,
       {
         id: makePipelineTabId(pipeline.id),
         kind: "pipeline",
@@ -81,7 +93,7 @@ export const NewTabPopover = ({ pipelines, workspaceId }: NewTabPopoverProps) =>
 
   const handleOpenQuickRoute = (route: (typeof QUICK_ROUTES)[number]) => {
     workspaceTabsStore.getState().openTab(
-      workspaceId,
+      effectiveTabScopeKey,
       {
         id: makeRouteTabId(route.id),
         kind: route.id,
@@ -91,6 +103,11 @@ export const NewTabPopover = ({ pipelines, workspaceId }: NewTabPopoverProps) =>
       { preview: false },
     );
     setOpen(false);
+    if (route.id === "orders") {
+      void navigate({ to: "/orders" });
+
+      return;
+    }
     if (route.id === "jobs") {
       void navigate({ to: "/pipelines/jobs" });
 
@@ -143,7 +160,7 @@ export const NewTabPopover = ({ pipelines, workspaceId }: NewTabPopoverProps) =>
       (created) => {
         const saved = created.data;
         workspaceTabsStore.getState().openTab(
-          workspaceId,
+          effectiveTabScopeKey,
           {
             id: makePipelineTabId(saved.id),
             kind: "pipeline",

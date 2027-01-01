@@ -8,8 +8,10 @@ import {
   Copy,
   Link2,
   Loader2,
+  Orbit,
   Pin,
   Settings,
+  Terminal,
   Workflow,
   X,
   XCircle,
@@ -50,6 +52,12 @@ const renderTabIcon = (
   isActive: boolean,
 ) => {
   const mutedClass = isActive ? "text-foreground/80" : "text-muted-foreground/80";
+  if (tab.kind === "orders" || tab.kind === "order") {
+    return <Orbit className={cn("size-3.5 shrink-0", mutedClass)} />;
+  }
+  if (tab.kind === "orderStep") {
+    return <Terminal className={cn("size-3.5 shrink-0", mutedClass)} />;
+  }
   if (tab.kind === "pipelines" || tab.kind === "pipeline" || tab.kind === "pipelineDetail") {
     return <Workflow className={cn("size-3.5 shrink-0", mutedClass)} />;
   }
@@ -125,6 +133,9 @@ export const WorkspaceTabItem = ({
         ? (tab.pipelineId ?? job?.pipelineId)
         : undefined;
   const jobIdForCopy = tab.kind === "job" ? tab.entityId : undefined;
+  const orderIdForCopy =
+    tab.kind === "order" ? tab.entityId : tab.kind === "orderStep" ? tab.orderId : undefined;
+  const stepIdForCopy = tab.kind === "orderStep" ? tab.entityId : undefined;
   const triggerEndpoint =
     (tab.kind === "pipeline" || tab.kind === "pipelineDetail") && tab.entityId
       ? `${resolveTriggerOrigin(platform?.activeRemoteWorkspace?.remoteUrl, platform?.localApiBaseUrl ?? platform?.apiBaseUrl)}/api/triggers/${encodeURIComponent(tab.entityId)}`
@@ -151,6 +162,14 @@ export const WorkspaceTabItem = ({
 
   const handleCopyJobId = () => {
     if (jobIdForCopy) copyValue(jobIdForCopy, "任务 ID");
+  };
+
+  const handleCopyOrderId = () => {
+    if (orderIdForCopy) copyValue(orderIdForCopy, "指令 ID");
+  };
+
+  const handleCopyStepId = () => {
+    if (stepIdForCopy) copyValue(stepIdForCopy, "步骤 ID");
   };
 
   const handleCopyPipelineId = () => {
@@ -202,6 +221,39 @@ export const WorkspaceTabItem = ({
   );
 
   const renderLink = () => {
+    if (tab.kind === "orderStep" && tab.orderId && tab.entityId) {
+      return (
+        <Link
+          className={linkClassName}
+          params={{ orderId: tab.orderId, stepId: tab.entityId }}
+          preload="intent"
+          preloadDelay={30}
+          to="/orders/$orderId/steps/$stepId"
+        >
+          {linkContent}
+        </Link>
+      );
+    }
+    if (tab.kind === "order" && tab.entityId) {
+      return (
+        <Link
+          className={linkClassName}
+          params={{ orderId: tab.entityId }}
+          preload="intent"
+          preloadDelay={30}
+          to="/orders/$orderId"
+        >
+          {linkContent}
+        </Link>
+      );
+    }
+    if (tab.kind === "orders") {
+      return (
+        <Link className={linkClassName} preload="intent" preloadDelay={30} to="/orders">
+          {linkContent}
+        </Link>
+      );
+    }
     if (tab.kind === "pipeline" && tab.entityId) {
       return (
         <Link
@@ -330,6 +382,26 @@ export const WorkspaceTabItem = ({
           >
             <Copy className="size-3.5" />
             <span>复制任务 ID</span>
+          </ContextMenuItem>
+        ) : null}
+
+        {stepIdForCopy ? (
+          <ContextMenuItem
+            data-testid={`workspace-tab-copy-step-id-${tab.id}`}
+            onClick={handleCopyStepId}
+          >
+            <Copy className="size-3.5" />
+            <span>复制步骤 ID</span>
+          </ContextMenuItem>
+        ) : null}
+
+        {orderIdForCopy ? (
+          <ContextMenuItem
+            data-testid={`workspace-tab-copy-order-id-${tab.id}`}
+            onClick={handleCopyOrderId}
+          >
+            <Copy className="size-3.5" />
+            <span>复制指令 ID</span>
           </ContextMenuItem>
         ) : null}
 

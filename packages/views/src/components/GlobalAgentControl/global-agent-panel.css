@@ -89,3 +89,56 @@
     animation: ordine-pixel-blink 1.1s steps(2, end) infinite;
   }
 }
+
+.ordine-agent-drawer-region {
+  --agent-drawer-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+}
+
+.ordine-agent-drawer-region[data-state="closed"] {
+  pointer-events: none;
+}
+
+.ordine-agent-drawer-track {
+  will-change: transform, opacity;
+  transition:
+    transform 240ms var(--agent-drawer-ease),
+    opacity 180ms ease-out;
+}
+
+.ordine-agent-drawer-region[data-state="open"] .ordine-agent-drawer-track {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+.ordine-agent-drawer-region[data-state="closed"] .ordine-agent-drawer-track {
+  transform: translate3d(100%, 0, 0);
+  opacity: 0;
+}
+
+@media (min-width: 768px) {
+  .ordine-agent-drawer-region {
+    width: var(--agent-drawer-width, 381px);
+    transition: width 240ms var(--agent-drawer-ease);
+  }
+
+  .ordine-agent-drawer-region[data-state="closed"] {
+    width: 0;
+  }
+
+  .ordine-agent-drawer-region[data-resizing="true"] {
+    transition: none;
+  }
+
+  .ordine-agent-drawer-region[data-state="closed"] .ordine-agent-drawer-track {
+    transform: translate3d(20px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ordine-agent-drawer-region,
+  .ordine-agent-drawer-track {
+    transition: none;
+  }
+}

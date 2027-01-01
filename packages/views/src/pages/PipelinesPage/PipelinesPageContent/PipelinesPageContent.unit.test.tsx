@@ -25,8 +25,18 @@ const samplePipelines: PipelineData[] = [
   },
 ];
 
-const mockedState = {
+const mockedState: {
+  pipelines: PipelineData[] | undefined;
+  isLoading: boolean;
+  isPending: boolean;
+  isError: boolean;
+  refetch: ReturnType<typeof vi.fn>;
+} = {
   pipelines: samplePipelines,
+  isLoading: false,
+  isPending: false,
+  isError: false,
+  refetch: vi.fn(),
 };
 
 vi.mock("react-i18next", () => ({
@@ -38,6 +48,7 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to }: React.PropsWithChildren<{ to: string }>) => <a href={to}>{children}</a>,
+  useHydrated: () => true,
   useNavigate: () => vi.fn(),
 }));
 
@@ -53,11 +64,19 @@ vi.mock("@refinedev/core", async (importOriginal) => {
       if (resource === "pipelines") {
         return {
           result: { data: mockedState.pipelines },
-          query: { isLoading: false, isError: false },
+          query: {
+            isLoading: mockedState.isLoading,
+            isPending: mockedState.isPending,
+            isError: mockedState.isError,
+            refetch: mockedState.refetch,
+          },
         };
       }
 
-      return { result: { data: [] }, query: { isLoading: false, isError: false } };
+      return {
+        result: { data: [] },
+        query: { isLoading: false, isPending: false, isError: false },
+      };
     },
   };
 });
@@ -69,6 +88,10 @@ vi.mock("../../CanvasPage/utils/useSelectableLocalRuntimes", () => ({
 describe("PipelinesPageContent", () => {
   afterEach(() => {
     mockedState.pipelines = samplePipelines;
+    mockedState.isLoading = false;
+    mockedState.isPending = false;
+    mockedState.isError = false;
+    mockedState.refetch.mockReset();
     sidebarStore.getState().setCurrentWorkspaceId("default");
   });
 
@@ -134,5 +157,30 @@ describe("PipelinesPageContent", () => {
     fireEvent.click(screen.getByRole("button", { name: /pipelines\.filters\.drafts/i }));
     expect(screen.getByText("PPT 文案检查")).toBeInTheDocument();
     expect(screen.getByText("竞品到拍摄 Brief")).toBeInTheDocument();
+  });
+
+  it("renders immediate loading skeleton when pending without data and retry card on error", () => {
+    mockedState.pipelines = undefined;
+    mockedState.isPending = true;
+    const { rerender } = render(
+      <PipelinesPageStoreProvider>
+        <PipelinesPageContent />
+      </PipelinesPageStoreProvider>,
+    );
+
+    const loading = screen.getByTestId("page-loading-state");
+    expect(loading).toHaveAttribute("data-delay", "none");
+
+    mockedState.isPending = false;
+    mockedState.isError = true;
+    rerender(
+      <PipelinesPageStoreProvider>
+        <PipelinesPageContent />
+      </PipelinesPageStoreProvider>,
+    );
+
+    const retry = screen.getByTestId("pipelines-retry-button");
+    fireEvent.click(retry);
+    expect(mockedState.refetch).toHaveBeenCalledOnce();
   });
 });

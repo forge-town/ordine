@@ -6,6 +6,7 @@ import {
   ThemeStoreContext,
   useThemeStore,
   type ThemePreference,
+  type ThemeSkin,
 } from "./themeStore";
 
 export const resolveIsDark = (preference: ThemePreference) =>
@@ -22,9 +23,20 @@ const applyTheme = (preference: ThemePreference) => {
   }
 };
 
+export const applySkin = (skin: ThemeSkin) => {
+  if (typeof document !== "undefined") {
+    if (skin === "default") {
+      delete document.documentElement.dataset.skin;
+    } else {
+      document.documentElement.dataset.skin = skin;
+    }
+  }
+};
+
 export const ThemeApplier = () => {
   const store = useThemeStore();
   const preference = useStore(store, (state) => state.preference);
+  const skin = useStore(store, (state) => state.skin);
 
   useEffect(() => {
     applyTheme(preference);
@@ -36,6 +48,10 @@ export const ThemeApplier = () => {
 
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, [preference]);
+
+  useEffect(() => {
+    applySkin(skin);
+  }, [skin]);
 
   return null;
 };

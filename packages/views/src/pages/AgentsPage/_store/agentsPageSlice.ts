@@ -3,10 +3,11 @@ import type { StateCreator } from "zustand";
 import { createFormControl } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v4";
-import { type Agent } from "@repo/schemas";
+import { DEFAULT_AGENT_AVATAR_ID, type Agent } from "@repo/schemas";
 
 export const agentFormSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().min(1, "请输入智能体名称"),
+  avatar: z.string(),
   description: z.string(),
   defaultRuntime: z.string(),
   systemPrompt: z.string(),
@@ -16,6 +17,7 @@ export const agentFormSchema = z.object({
 export type AgentFormValues = z.infer<typeof agentFormSchema>;
 export type AgentFormMutationValues = {
   name: string;
+  avatar: string | null;
   description: string | null;
   defaultRuntime: string | null;
   defaultModel: null;
@@ -27,6 +29,7 @@ type AgentFormControl = ReturnType<typeof createFormControl<AgentFormValues>>;
 
 const emptyAgentFormValues: AgentFormValues = {
   name: "",
+  avatar: DEFAULT_AGENT_AVATAR_ID,
   description: "",
   defaultRuntime: "",
   systemPrompt: "",
@@ -35,14 +38,19 @@ const emptyAgentFormValues: AgentFormValues = {
 
 export const toAgentFormMutationValues = (values: AgentFormValues): AgentFormMutationValues => ({
   name: values.name.trim(),
-  description: values.description || null,
+  avatar: values.avatar.trim() || null,
+  description: values.description.trim() || null,
   defaultRuntime: values.defaultRuntime || null,
   defaultModel: null,
-  systemPrompt: values.systemPrompt || null,
-  tags: values.tags
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean),
+  systemPrompt: values.systemPrompt.trim() || null,
+  tags: [
+    ...new Set(
+      values.tags
+        .split(/[,，]/u)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ],
 });
 
 export interface AgentsPageSlice {

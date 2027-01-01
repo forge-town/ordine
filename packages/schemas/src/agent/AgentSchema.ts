@@ -11,6 +11,7 @@ import {
   MAX_AGENT_TAGS,
   MAX_AGENT_TAG_LENGTH,
 } from "./AgentConstraints";
+import { AgentAvatarSchema } from "./AgentAvatarSchema";
 import { AgentCapabilitySchema } from "./AgentCapabilitySchema";
 import { AgentIdSchema } from "./AgentIdSchema";
 import { AgentTextSchema } from "./AgentTextSchema";
@@ -18,6 +19,7 @@ import { AgentTextSchema } from "./AgentTextSchema";
 export const AgentSchema = z.object({
   id: AgentIdSchema,
   name: AgentTextSchema.min(1).max(MAX_AGENT_NAME_LENGTH),
+  avatar: AgentAvatarSchema.nullable().default(null),
   description: AgentTextSchema.max(MAX_AGENT_DESCRIPTION_LENGTH).nullable().default(null),
   defaultRuntime: AgentRuntimeSchema.nullable().default(null),
   defaultModel: AgentTextSchema.max(MAX_AGENT_NAME_LENGTH).nullable().default(null),

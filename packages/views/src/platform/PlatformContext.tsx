@@ -15,6 +15,12 @@ export interface PlatformCapabilities {
   copyText: (text: string) => Promise<void>;
   /** 使用客户端默认程序打开路径；Web 端对不支持的本地路径可拒绝。 */
   openPath?: (path: string) => Promise<void>;
+  /** 客户端形态：desktop 为本地+远程混合桌面端；web-cloud 为纯浏览器远程工作台。 */
+  clientSurface?: "desktop" | "web-cloud";
+  /** 是否存在可用的本机 Ordine 服务端（桌面端为 true，本地开发浏览器自动发现时也为 true）。 */
+  hasLocalServer?: boolean;
+  /** 纯浏览器远程工作台下断开当前节点并返回服务器选择/连接页的回调。 */
+  disconnectRemoteWorkspace?: () => void;
   /** 当前客户端的 Ordine REST API 根地址（不含末尾斜杠）；切换到远程工作区时指向远程代理。 */
   apiBaseUrl: string;
   /** 本机 Ordine REST API 根地址（不受远程工作区切换影响，用于管理本地 API 密钥与远程工作区绑定）。 */

@@ -8,6 +8,7 @@ export interface ResizeHandleProps {
   min: number;
   onCollapse?: () => void;
   onDelta: (delta: number) => void;
+  onDragEnd?: () => void;
   onDragStart?: () => void;
   side: "left" | "right";
   step?: number;
@@ -21,6 +22,7 @@ export const ResizeHandle = ({
   min,
   onCollapse,
   onDelta,
+  onDragEnd,
   onDragStart,
   side,
   step = 8,
@@ -48,6 +50,7 @@ export const ResizeHandle = ({
       document.body.style.removeProperty("cursor");
       document.body.style.removeProperty("user-select");
       cleanupRef.current = () => undefined;
+      onDragEnd?.();
     };
 
     cleanupRef.current = cleanup;

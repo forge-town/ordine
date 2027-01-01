@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { OrdineMark } from "@repo/ui/ordine-mark";
+import { OrdineMark, OrdineWordmark } from "@repo/ui/ordine-mark";
 import { useDesktopSession } from "../integrations/sidecar/DesktopSessionContext";
 import "./desktop-launch.css";
 
@@ -62,9 +62,7 @@ export const DesktopLaunch = () => {
         <div className="desktop-launch-symbol relative">
           <OrdineMark className="size-16" />
         </div>
-        <span className="desktop-launch-name mt-4 text-xl font-semibold tracking-tight">
-          ordine
-        </span>
+        <OrdineWordmark className="desktop-launch-name mt-4 h-5 w-auto text-foreground" />
         {!ready && (
           <p className="desktop-launch-status absolute top-full mt-6 w-72 text-center text-xs text-muted-foreground">
             {t("executionUi.startingExecutionService")}

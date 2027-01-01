@@ -3,6 +3,8 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import { ResultAsync } from "neverthrow";
 import { SidebarInset, SidebarProvider } from "@repo/ui/sidebar";
 import { useDisableBrowserContextMenu } from "../hooks/useDisableBrowserContextMenu";
+import { useRuntimeCatalog } from "../hooks/useRuntimeCatalog";
+import { useOptionalPlatform } from "../platform";
 import { AppErrorBoundary } from "./AppErrorBoundary";
 import { AppSidebar } from "./AppSidebar";
 import { ToastContainer } from "./ToastContainer";
@@ -14,7 +16,12 @@ import { ThemeApplier, ThemeStoreProvider } from "../store/themeStore";
 import { SearchPipelineDialog } from "./SearchPipelineDialog";
 import { GlobalAgentDrawer, GlobalAgentSurface } from "./GlobalAgentControl";
 import { AppStatusBar } from "./AppStatusBar";
-import { StatusBarExecutionPopover, WorkspaceTabBar } from "./WorkspaceTabBar";
+import { NotificationCenter } from "./NotificationCenter";
+import {
+  StatusBarExecutionPopover,
+  WorkspaceContentPane,
+  WorkspaceTabBar,
+} from "./WorkspaceTabBar";
 
 const APP_SHELL_STYLE = {
   "--app-status-bar-height": "1.75rem",
@@ -22,6 +29,9 @@ const APP_SHELL_STYLE = {
 
 export const AppLayout = ({ children }: { children: ReactNode }) => {
   useDisableBrowserContextMenu();
+  useRuntimeCatalog();
+  const platform = useOptionalPlatform();
+  const isWebCloud = platform?.clientSurface === "web-cloud";
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const handleGoHome = () => {
@@ -42,6 +52,7 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
               <ToastNotificationBridge toastStore={toastStore} />
               <div
                 className="flex h-svh w-full flex-col overflow-hidden"
+                data-client-surface={isWebCloud ? "web-cloud" : "desktop"}
                 data-slot="app-shell"
                 style={APP_SHELL_STYLE}
               >
@@ -57,7 +68,7 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
                     <div className="relative flex min-h-0 flex-1 overflow-hidden">
                       <div className="relative min-h-0 min-w-0 flex-1 overflow-auto">
                         <AppErrorBoundary resetKey={pathname} onGoHome={handleGoHome}>
-                          {children}
+                          <WorkspaceContentPane>{children}</WorkspaceContentPane>
                         </AppErrorBoundary>
                       </div>
                       <GlobalAgentDrawer />
@@ -66,7 +77,10 @@ export const AppLayout = ({ children }: { children: ReactNode }) => {
                   <ToastContainer />
                   <SearchPipelineDialog />
                 </SidebarProvider>
-                <AppStatusBar executionSlot={<StatusBarExecutionPopover />} />
+                <AppStatusBar
+                  executionSlot={<StatusBarExecutionPopover />}
+                  notificationSlot={<NotificationCenter variant="status-bar" />}
+                />
               </div>
             </SidebarStoreProvider>
           </ToastStoreProvider>

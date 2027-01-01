@@ -47,7 +47,7 @@ test.describe("ORDINE Agent Control Plane", () => {
       page.getByTestId("global-agent-panel").getByText("ORDINE Agent Control", { exact: true }),
     ).toBeVisible();
     await expect(page.getByTestId("agent-composer-submit")).toBeEnabled();
-    await expect(page.getByText("Control ORDINE step by step", { exact: true })).toBeVisible();
+    await expect(page.getByText("What would you like to build?", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByTestId("global-agent-panel")).toBeHidden();
 
@@ -75,7 +75,7 @@ test.describe("ORDINE Agent Control Plane", () => {
     await page.getByTestId("canvas-v2-agent-reopen").click();
     await expect(canvasPanel.getByTestId("global-agent-panel")).toBeVisible();
     await expect(
-      canvasPanel.getByText("Control ORDINE step by step", { exact: true }),
+      canvasPanel.getByText("What would you like to build?", { exact: true }),
     ).toBeVisible();
 
     const transitionDuration = await canvasPanel.evaluate(

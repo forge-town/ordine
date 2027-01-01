@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { Bot, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,22 @@ export const AgentsPageContent = () => {
     } as React.ChangeEvent<HTMLInputElement>);
   const handleClearSearch = () => handleSearchChange("");
   const handleAddAgentButtonClick = useStore(store, (s) => s.handleAddAgentButtonClick);
+  const autoOpenedCreateRef = useRef(false);
+
+  useEffect(() => {
+    if (autoOpenedCreateRef.current) return;
+    const rawSearch = globalThis.location?.search;
+    if (!rawSearch) return;
+    const params = new URLSearchParams(rawSearch);
+    const createParam = params.get("create")?.replaceAll(/^"|"$/gu, "");
+    if (createParam !== "true" && createParam !== "1") return;
+    autoOpenedCreateRef.current = true;
+    handleAddAgentButtonClick();
+    params.delete("create");
+    const nextQuery = params.toString();
+    const nextUrl = `${globalThis.location.pathname}${nextQuery ? `?${nextQuery}` : ""}${globalThis.location.hash}`;
+    globalThis.history?.replaceState?.(globalThis.history.state, "", nextUrl);
+  }, [handleAddAgentButtonClick]);
 
   const filtered = agents.filter((a: Agent) => {
     const matchesSearch =

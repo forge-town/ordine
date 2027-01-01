@@ -4,7 +4,7 @@ import { useCreate, useList } from "@refinedev/core";
 import { Result } from "neverthrow";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { Check, ChevronDown, FolderKanban, Globe, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, FolderKanban, Globe, LogOut, Plus, Trash2 } from "lucide-react";
 import type { RemoteWorkspaceBinding, Workspace } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Skeleton } from "@repo/ui/skeleton";
@@ -49,6 +49,8 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
   const [remoteBindings, setRemoteBindings] = useState<RemoteWorkspaceBinding[]>([]);
   const [remoteLoaded, setRemoteLoaded] = useState(false);
   const platform = useOptionalPlatform();
+  const isWebCloud = platform?.clientSurface === "web-cloud";
+  const showLocalWorkspaces = !isWebCloud || platform?.hasLocalServer === true;
   const agentControlStore = useOptionalAgentControlStore();
   const store = useSidebarStore();
   const navigate = useNavigate();
@@ -172,6 +174,12 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
     setCreateOpen(true);
   };
 
+  const handleDisconnectRemoteClick = () => {
+    workspaceTabsStore.getState().clearWorkspaceTabs(currentWorkspaceId);
+    agentControlStore?.getState().setDrawerOpen(false);
+    platform?.disconnectRemoteWorkspace?.();
+  };
+
   const handleCreateDialogOpenChange = (nextOpen: boolean) => {
     setCreateOpen(nextOpen);
   };
@@ -197,7 +205,7 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
         >
           {compact ? (
             <span className="relative flex shrink-0 items-center justify-center">
-              <OrdineMark className="size-[17px] shrink-0 text-foreground" />
+              <OrdineMark className="size-[19px] shrink-0 text-foreground" />
               {isRemoteActive && (
                 <span
                   aria-label={t("nav.remoteWorkspaceBadge", { defaultValue: "远程工作区" })}
@@ -222,7 +230,7 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
               {currentWorkspaceName}
             </span>
           )}
-          {isRemoteActive && (
+          {isRemoteActive && showLocalWorkspaces && (
             <span className="shrink-0 rounded bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300 group-data-[collapsible=icon]/sidebar:hidden">
               {t("nav.remoteShort", { defaultValue: "远程" })}
             </span>
@@ -236,31 +244,33 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
           sideOffset={6}
           transition={{ type: "tween", duration: 0.13, ease: "easeOut" }}
         >
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>
-              {t("nav.localWorkspaces", { defaultValue: "本地工作区" })}
-            </DropdownMenuLabel>
-            {workspaces.map((workspace) => {
-              const handleWorkspaceClick = () => selectLocalWorkspace(workspace.id);
-              const isSelected = workspace.id === currentWorkspaceId && !isRemoteActive;
+          {showLocalWorkspaces && (
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                {t("nav.localWorkspaces", { defaultValue: "本地工作区" })}
+              </DropdownMenuLabel>
+              {workspaces.map((workspace) => {
+                const handleWorkspaceClick = () => selectLocalWorkspace(workspace.id);
+                const isSelected = workspace.id === currentWorkspaceId && !isRemoteActive;
 
-              return (
-                <DropdownMenuItem key={workspace.id} onClick={handleWorkspaceClick}>
-                  <FolderKanban />
-                  <span className="truncate">
-                    {workspace.id === "default" && workspace.name === "Default"
-                      ? t("nav.defaultWorkspace")
-                      : workspace.name}
-                  </span>
-                  {isSelected && <Check className="ml-auto" />}
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuGroup>
+                return (
+                  <DropdownMenuItem key={workspace.id} onClick={handleWorkspaceClick}>
+                    <FolderKanban />
+                    <span className="truncate">
+                      {workspace.id === "default" && workspace.name === "Default"
+                        ? t("nav.defaultWorkspace")
+                        : workspace.name}
+                    </span>
+                    {isSelected && <Check className="ml-auto" />}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuGroup>
+          )}
 
           {remoteBindings.length > 0 && (
             <>
-              <DropdownMenuSeparator />
+              {showLocalWorkspaces && <DropdownMenuSeparator />}
               <DropdownMenuGroup>
                 <DropdownMenuLabel>
                   {t("nav.remoteWorkspaces", { defaultValue: "远程工作区" })}
@@ -308,8 +318,19 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={mutation.isPending} onClick={handleNewWorkspaceClick}>
             <Plus />
-            {t("nav.newWorkspace", { defaultValue: "New workspace" })}
+            {showLocalWorkspaces
+              ? t("nav.newWorkspace", { defaultValue: "New workspace" })
+              : t("nav.connectRemoteWorkspace", { defaultValue: "接入远程服务器" })}
           </DropdownMenuItem>
+          {!showLocalWorkspaces && platform?.disconnectRemoteWorkspace && (
+            <DropdownMenuItem
+              data-testid="workspace-disconnect-remote"
+              onClick={handleDisconnectRemoteClick}
+            >
+              <LogOut />
+              {t("nav.switchOrDisconnectRemote", { defaultValue: "切换 / 断开当前节点" })}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -317,6 +338,7 @@ export const WorkspaceSwitcher = ({ compact = false }: WorkspaceSwitcherProps) =
         isCreatingLocal={mutation.isPending}
         open={createOpen}
         remoteClient={remoteClient}
+        remoteOnly={!showLocalWorkspaces}
         onCreatedRemote={handleCreatedRemoteWorkspace}
         onCreateLocal={handleCreateLocalWorkspace}
         onOpenChange={handleCreateDialogOpenChange}

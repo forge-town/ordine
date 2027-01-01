@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@repo/ui/skins.css";
 @import "@fontsource-variable/geist";
 
 @plugin "@tailwindcss/typography";
@@ -63,9 +64,14 @@
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
-  --font-heading: "Inter Tight", "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-heading:
+    "Inter Tight", "Inter", "Geist Variable", -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Inter", "Geist Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -112,8 +118,11 @@
   --canvas-dot: oklch(0.18 0 0 / 20%);
   --canvas-grid-line: oklch(0.18 0 0 / 5%);
   --edge: oklch(0.18 0 0 / 32%);
-  --font-sans: "Inter", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-sans:
+    "Inter", "Geist Variable", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
   --radius: 10px;
   --sidebar: #f4f5f6;
   --sidebar-foreground: #1c1d1f;
@@ -210,6 +219,10 @@
     @apply bg-background text-foreground;
   }
   html {
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     @apply font-sans;
   }
 }

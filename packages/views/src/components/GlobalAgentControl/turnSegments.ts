@@ -2,6 +2,7 @@ import type { AgentAction, AgentRunEventEnvelope } from "@repo/schemas";
 
 export type LiveToolCall = {
   id: string;
+  actionId?: string;
   name: string;
   status: "running" | "completed" | "failed";
   input?: unknown;
@@ -24,14 +25,26 @@ export type LiveTurnSegment =
 
 const normalizeToolKey = (name: string): string =>
   name
-    .replace(/^mcp__ordine_control__/u, "")
-    .replaceAll(/[^a-zA-Z0-9_-]/gu, "_")
+    .replace(/^mcp__.+?__/u, "")
+    .replaceAll(/[^a-zA-Z0-9_]/gu, "_")
     .toLowerCase();
 
 export const closeActiveThinkingSegments = (segments: LiveTurnSegment[]): LiveTurnSegment[] =>
   segments.some((segment) => segment.kind === "thinking" && segment.active)
     ? segments.map((segment) =>
         segment.kind === "thinking" && segment.active ? { ...segment, active: false } : segment,
+      )
+    : segments;
+
+export const settleRunningToolSegments = (
+  segments: LiveTurnSegment[],
+  terminalStatus: "completed" | "failed" = "completed",
+): LiveTurnSegment[] =>
+  segments.some((segment) => segment.kind === "tool" && segment.status === "running")
+    ? segments.map((segment) =>
+        segment.kind === "tool" && segment.status === "running"
+          ? { ...segment, status: terminalStatus }
+          : segment,
       )
     : segments;
 
@@ -97,18 +110,38 @@ export const upsertToolSegment = (
 ): LiveTurnSegment[] => {
   const closed = closeActiveThinkingSegments(segments);
   const directIndex = closed.findIndex(
-    (segment) => segment.kind === "tool" && segment.id === patch.id,
+    (segment) =>
+      segment.kind === "tool" &&
+      (segment.id === patch.id ||
+        (patch.actionId !== undefined && segment.actionId === patch.actionId)),
   );
   const matchedIndex = (() => {
     if (directIndex !== -1) return directIndex;
-    if (!matchByNameFallback || !patch.name) return -1;
-    const targetKey = normalizeToolKey(patch.name);
-    for (const index of [...closed.keys()].reverse()) {
-      const candidate = closed[index];
-      if (candidate?.kind !== "tool") continue;
-      if (normalizeToolKey(candidate.name) === targetKey && !candidate.id.startsWith("action:")) {
-        return index;
-      }
+    if (!matchByNameFallback) return -1;
+    if (patch.name) {
+      const targetKey = normalizeToolKey(patch.name);
+      const runningIndex = closed.findIndex(
+        (candidate) =>
+          candidate.kind === "tool" &&
+          candidate.status === "running" &&
+          normalizeToolKey(candidate.name) === targetKey &&
+          (!candidate.actionId || candidate.actionId === patch.actionId),
+      );
+      if (runningIndex !== -1) return runningIndex;
+      const unboundIndex = closed.findIndex(
+        (candidate) =>
+          candidate.kind === "tool" &&
+          normalizeToolKey(candidate.name) === targetKey &&
+          !candidate.actionId &&
+          !candidate.id.startsWith("action:"),
+      );
+      if (unboundIndex !== -1) return unboundIndex;
+    }
+    if (patch.actionId && (patch.status === "completed" || patch.status === "failed")) {
+      return closed.findIndex(
+        (candidate) =>
+          candidate.kind === "tool" && candidate.status === "running" && !candidate.actionId,
+      );
     }
 
     return -1;
@@ -120,6 +153,7 @@ export const upsertToolSegment = (
       {
         kind: "tool",
         id: patch.id,
+        ...(patch.actionId ? { actionId: patch.actionId } : {}),
         name: patch.name ?? "tool",
         status: patch.status ?? "running",
         ...(patch.input === undefined ? {} : { input: patch.input }),
@@ -128,21 +162,24 @@ export const upsertToolSegment = (
     ];
   }
 
-  return closed.map((segment, index) =>
-    index === matchedIndex && segment.kind === "tool"
-      ? {
-          ...segment,
-          ...(patch.name ? { name: patch.name } : {}),
-          ...(patch.status ? { status: patch.status } : {}),
-          ...(patch.input === undefined || (matchByNameFallback && segment.input !== undefined)
-            ? {}
-            : { input: patch.input }),
-          ...(patch.output === undefined || (matchByNameFallback && segment.output !== undefined)
-            ? {}
-            : { output: patch.output }),
-        }
-      : segment,
-  );
+  return closed.map((segment, index) => {
+    if (index !== matchedIndex || segment.kind !== "tool") return segment;
+    const preserveSettledStatus =
+      matchByNameFallback && patch.status === "running" && segment.status !== "running";
+
+    return {
+      ...segment,
+      ...(patch.actionId && !segment.actionId ? { actionId: patch.actionId } : {}),
+      ...(patch.name ? { name: patch.name } : {}),
+      ...(patch.status && !preserveSettledStatus ? { status: patch.status } : {}),
+      ...(patch.input === undefined || (matchByNameFallback && segment.input !== undefined)
+        ? {}
+        : { input: patch.input }),
+      ...(patch.output === undefined || (matchByNameFallback && segment.output !== undefined)
+        ? {}
+        : { output: patch.output }),
+    };
+  });
 };
 
 export const applyRunEventToSegments = (
@@ -197,6 +234,7 @@ export const applyRunEventToSegments = (
       segments,
       {
         id: `action:${event.actionId}`,
+        actionId: event.actionId,
         name: event.toolName,
         status: "running",
       },
@@ -208,6 +246,7 @@ export const applyRunEventToSegments = (
       segments,
       {
         id: `action:${event.actionId}`,
+        actionId: event.actionId,
         status: "completed",
         output: event.result.summary,
       },
@@ -219,6 +258,8 @@ export const applyRunEventToSegments = (
       segments,
       {
         id: `action:${event.actionId}`,
+        actionId: event.actionId,
+        name: event.toolName,
         status: "failed",
         output: event.error.message,
       },
@@ -231,6 +272,7 @@ export const applyRunEventToSegments = (
 
 const actionToToolPatch = (action: AgentAction): Partial<LiveToolCall> & { id: string } => ({
   id: `action:${action.id}`,
+  actionId: action.id,
   name: action.toolName,
   status:
     action.status === "failed"
@@ -293,7 +335,10 @@ export const resolveCompletedTurnSegments = (
     return fallbackText.trim() ? [{ kind: "text", id: "final-text", text: fallbackText }] : [];
   }
 
-  const normalized = closeActiveThinkingSegments([...segments]).filter((segment) =>
+  const normalized = settleRunningToolSegments(
+    closeActiveThinkingSegments([...segments]),
+    "completed",
+  ).filter((segment) =>
     segment.kind === "text"
       ? segment.text.trim().length > 0
       : segment.kind === "thinking"

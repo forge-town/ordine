@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
 import type { Agent } from "@repo/schemas";
+import { cn } from "@repo/ui/lib/utils";
 import { surfaceCardVariants } from "@repo/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/table";
 import { TablePagination } from "../../../components/TablePagination";
@@ -67,6 +68,14 @@ const columns: ColumnDef<Agent>[] = [
   },
 ];
 
+const COLUMN_CLASS_BY_ID: Readonly<Record<string, string>> = {
+  agent: "w-auto",
+  runtime: "hidden w-[136px] whitespace-nowrap @[460px]/agents-table:table-cell",
+  capabilities: "hidden w-[84px] whitespace-nowrap @[680px]/agents-table:table-cell",
+  tools: "hidden w-[104px] whitespace-nowrap @[760px]/agents-table:table-cell",
+  tags: "hidden w-[196px] whitespace-nowrap @[580px]/agents-table:table-cell",
+};
+
 export const AgentsDataTable = ({ data }: { data: Agent[] }) => {
   const navigate = useNavigate();
   const [page, setPage] = useState(0);
@@ -102,13 +111,13 @@ export const AgentsDataTable = ({ data }: { data: Agent[] }) => {
   );
 
   return (
-    <div className={surfaceCardVariants()}>
-      <Table>
+    <div className={cn("@container/agents-table", surfaceCardVariants())}>
+      <Table className="table-fixed">
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
-                <TableHead key={header.id}>
+                <TableHead key={header.id} className={COLUMN_CLASS_BY_ID[header.column.id]}>
                   {header.isPlaceholder
                     ? null
                     : flexRender(header.column.columnDef.header, header.getContext())}
@@ -126,7 +135,10 @@ export const AgentsDataTable = ({ data }: { data: Agent[] }) => {
                 onClick={() => handleRowClick(row.original.id)}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell
+                    key={cell.id}
+                    className={cn("py-3", COLUMN_CLASS_BY_ID[cell.column.id])}
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}

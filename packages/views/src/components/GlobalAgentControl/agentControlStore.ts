@@ -26,6 +26,7 @@ import {
   buildSegmentsFromRunEvents,
   closeActiveThinkingSegments,
   mergeActionsIntoSegments,
+  settleRunningToolSegments,
   type LiveToolCall,
   type LiveTurnSegment,
 } from "./turnSegments";
@@ -218,6 +219,7 @@ const upsertLiveTool = (
 
 export const createAgentControlStore = (client: AgentControlClient): AgentControlStore => {
   const activitySubscriptions = new Map<string, () => void>();
+  const bootstrapState = { threadsLoaded: false };
   const integration = {
     invalidator: null as ResourceInvalidator | null,
     navigator: null as AgentNavigator | null,
@@ -518,9 +520,10 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       const runActions = currentAfterRefresh.actions.filter(
         (action) => action.runId === envelope.runId,
       );
-      const archivedSegments = mergeActionsIntoSegments(
-        currentAfterRefresh.liveSegments,
-        runActions,
+      const terminalToolStatus = completedNormally ? "completed" : "failed";
+      const archivedSegments = settleRunningToolSegments(
+        mergeActionsIntoSegments(currentAfterRefresh.liveSegments, runActions),
+        terminalToolStatus,
       );
       store.setState((state) => ({
         isRunning: false,
@@ -541,7 +544,10 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
         liveSegments:
           completedNormally || persistedAssistantForRun
             ? []
-            : closeActiveThinkingSegments(state.liveSegments),
+            : settleRunningToolSegments(
+                closeActiveThinkingSegments(state.liveSegments),
+                terminalToolStatus,
+              ),
         context: {
           ...state.context,
           activeRun: null,
@@ -586,11 +592,13 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
       suggestedNavigationPath: null,
       error: null,
     });
-    await refreshThreadData(threadId);
+    const [, latest] = await Promise.all([
+      refreshThreadData(threadId),
+      client.getLatestRun(threadId),
+    ]);
     if (store.getState().activeThreadId !== threadId) return;
     void hydrateRunSegments(threadId, store.getState().messages, store.getState().actions);
-    const latest = await client.getLatestRun(threadId);
-    if (!latest || store.getState().activeThreadId !== threadId) return;
+    if (!latest) return;
     const terminal = ["completed", "failed", "cancelled", "timed_out", "interrupted"].includes(
       latest.status,
     );
@@ -670,16 +678,10 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
 
     bootstrap: async (refresh = false) => {
       const previous = get().capabilities;
-      if (get().isBootstrapping || (previous && !refresh)) return;
+      if (get().isBootstrapping || (previous && bootstrapState.threadsLoaded && !refresh)) return;
       set({ isBootstrapping: true, error: null });
       const initialize = async () => {
         const capabilities = await client.getCapabilities();
-        if (capabilities.enabled && !previous?.enabled) {
-          const threads = await client.listThreads();
-          set({ threads });
-          const activeThread = threads.find((thread) => thread.status === "active");
-          if (activeThread && !get().isRunning) await loadThread(activeThread.id);
-        }
         const choice = get().executionChoice;
         const supported = capabilities.enabled
           ? capabilities.runtimes.filter((runtime) => runtime.supported)
@@ -706,6 +708,15 @@ export const createAgentControlStore = (client: AgentControlClient): AgentContro
           executionChoice,
           selectedRuntimeId: executionChoice?.runtimeConfigId ?? null,
         });
+        if (capabilities.enabled && !bootstrapState.threadsLoaded) {
+          const threads = await client.listThreads();
+          set({ threads });
+          const activeThread = threads.find((thread) => thread.status === "active");
+          if (activeThread && !get().isRunning) await loadThread(activeThread.id);
+          bootstrapState.threadsLoaded = true;
+        } else if (!capabilities.enabled) {
+          bootstrapState.threadsLoaded = false;
+        }
       };
       await ResultAsync.fromPromise(initialize(), toError).match(
         () => set({ isBootstrapping: false }),

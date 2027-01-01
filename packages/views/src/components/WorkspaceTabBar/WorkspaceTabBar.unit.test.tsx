@@ -5,6 +5,7 @@ import { SidebarProvider } from "@repo/ui/sidebar";
 import { createSidebarStore, SidebarStoreContext } from "../../store/sidebarStore";
 import { workspaceTabsStore } from "../../store/workspaceTabsStore";
 import { StatusBarExecutionPopover } from "./StatusBarExecutionPopover";
+import { WorkspaceContentPane } from "./WorkspaceContentPane";
 import { WorkspaceTabBar } from "./WorkspaceTabBar";
 
 const navigateMock = vi.hoisted(() => vi.fn());
@@ -47,6 +48,7 @@ vi.mock("@refinedev/core", () => ({
 
 vi.mock("../../hooks/useWorkspace", () => ({
   useWorkspaceId: () => "ws-default",
+  useWorkspaceScopeKey: () => "ws-default",
   useWorkspaceFilters: () => [],
 }));
 
@@ -73,6 +75,7 @@ describe("WorkspaceTabBar & StatusBarExecutionPopover", () => {
       tabsByWorkspace: {},
       hydratedWorkspaces: {},
       dismissedJobIdsByWorkspace: {},
+      emptyByWorkspace: {},
     });
     locationState.pathname = "/pipelines";
     locationState.search = {};
@@ -241,5 +244,38 @@ describe("WorkspaceTabBar & StatusBarExecutionPopover", () => {
     fireEvent.click(copyPipelineId);
 
     expect(writeText).toHaveBeenCalledWith("pipe-1");
+  });
+
+  it("shows the default empty state when closing the last tab and restores content on quick launch", () => {
+    render(
+      <SidebarStoreContext.Provider value={createSidebarStore()}>
+        <SidebarProvider>
+          <WorkspaceTabBar />
+          <WorkspaceContentPane>
+            <div data-testid="active-route-content">Pipelines List</div>
+          </WorkspaceContentPane>
+        </SidebarProvider>
+      </SidebarStoreContext.Provider>,
+    );
+
+    expect(screen.getByTestId("active-route-content")).toBeInTheDocument();
+    expect(screen.queryByTestId("workspace-empty-state")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("workspace-tab-close-route:pipelines"));
+
+    expect(screen.queryByTestId("workspace-tab-route:pipelines")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("active-route-content")).not.toBeInTheDocument();
+    expect(screen.getByTestId("workspace-empty-state")).toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("workspace-empty-open-pipelines"));
+
+    expect(screen.queryByTestId("workspace-empty-state")).not.toBeInTheDocument();
+    expect(screen.getByTestId("active-route-content")).toBeInTheDocument();
+    expect(screen.getByTestId("workspace-tab-route:pipelines")).toHaveAttribute(
+      "data-active",
+      "true",
+    );
+    expect(navigateMock).toHaveBeenCalledWith({ to: "/pipelines" });
   });
 });

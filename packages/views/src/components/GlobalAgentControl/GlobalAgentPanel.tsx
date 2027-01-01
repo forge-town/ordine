@@ -11,7 +11,7 @@ import { MarkdownContent } from "../MarkdownContent";
 import { AgentApprovalCard } from "./AgentApprovalCard";
 import { AgentExecutionRequests } from "./AgentExecutionRequests";
 import { AgentLiveTurnBubble } from "./AgentLiveTurnBubble";
-import { PixelOrdineMark } from "./PixelOrdineMark";
+import { OrdineMark } from "@repo/ui/ordine-mark";
 import { resolveCompletedTurnSegments } from "./turnSegments";
 import { useAgentPanel } from "./useAgentPanel";
 
@@ -97,8 +97,8 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
       data-testid="global-agent-panel"
     >
       <header className="relative z-10 flex h-11 shrink-0 items-center gap-2 border-b border-border/80 bg-surface/85 pl-3.5 pr-10 backdrop-blur-xs">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-[3px] border border-foreground/20 bg-background text-foreground shadow-[2px_2px_0_rgb(23_25_29/10%)] dark:border-white/20 dark:bg-[#191d26] dark:shadow-[2px_2px_0_rgb(0_0_0/45%)]">
-          <PixelOrdineMark className="size-3.5" />
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-border/80 bg-background text-foreground shadow-xs">
+          <OrdineMark className="size-4" />
         </span>
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate font-mono text-xs font-semibold tracking-tight text-foreground">
@@ -309,11 +309,11 @@ export const GlobalAgentPanel = (props: { className?: string }) => {
             );
           })}
 
-          {messages.length === 0 && !hasLiveTurn && capabilities?.enabled && (
+          {messages.length === 0 && !hasLiveTurn && capabilities?.enabled !== false && (
             <div className="grid min-h-60 place-items-center px-4 py-8 text-center">
               <div className="flex flex-col items-center gap-3.5">
-                <div className="flex size-14 items-center justify-center rounded-[4px] border border-foreground/20 bg-background/95 text-foreground shadow-[3px_3px_0_rgb(23_25_29/12%)] dark:border-white/20 dark:bg-[#191d26] dark:shadow-[3px_3px_0_rgb(0_0_0/55%)]">
-                  <PixelOrdineMark className="size-8" />
+                <div className="flex size-14 items-center justify-center rounded-xl border border-border/80 bg-background/95 text-foreground shadow-xs">
+                  <OrdineMark className="size-10" />
                 </div>
                 <div className="space-y-1.5">
                   <p className="text-[13px] font-medium text-foreground">

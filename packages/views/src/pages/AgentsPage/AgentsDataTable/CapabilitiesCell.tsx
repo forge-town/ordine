@@ -11,7 +11,7 @@ export const CapabilitiesCell = ({ agent }: CapabilitiesCellProps) => {
   }
 
   return (
-    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <div className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm tabular-nums text-muted-foreground">
       <Sparkles className="h-3.5 w-3.5 shrink-0" />
       <span>{agent.capabilities.length}</span>
     </div>

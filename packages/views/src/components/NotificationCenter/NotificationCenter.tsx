@@ -53,7 +53,7 @@ const formatRelativeTime = (timestamp: number, locale: string) => {
 
 export interface NotificationCenterProps {
   className?: string;
-  variant?: "rail" | "sidebar";
+  variant?: "rail" | "sidebar" | "status-bar";
 }
 
 export const NotificationCenter = ({ className, variant = "sidebar" }: NotificationCenterProps) => {
@@ -75,27 +75,43 @@ export const NotificationCenter = ({ className, variant = "sidebar" }: Notificat
     setOpen(false);
   };
 
+  const isStatusBar = variant === "status-bar";
+  const isRail = variant === "rail";
+
   return (
-    <div className={cn("min-w-0", className)} data-testid="notification-center">
+    <div
+      className={cn("min-w-0", isStatusBar && "shrink-0", className)}
+      data-testid="notification-center"
+    >
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           aria-label={triggerLabel}
           className={cn(
-            "relative flex items-center text-foreground/70 outline-none transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-            variant === "rail"
-              ? "size-9 justify-center rounded-md"
-              : "h-8 w-full gap-2 overflow-hidden rounded-md pl-2 pr-0 text-left text-sm group-data-[collapsible=icon]/sidebar:size-8! group-data-[collapsible=icon]/sidebar:p-2!",
+            "relative flex cursor-pointer items-center text-foreground/70 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+            isStatusBar
+              ? "h-5 gap-1 rounded px-1.5 text-[11px] hover:bg-foreground/[0.06] hover:text-foreground"
+              : isRail
+                ? "size-9 justify-center rounded-md hover:bg-sidebar-accent hover:text-foreground"
+                : "h-8 w-full gap-2 overflow-hidden rounded-md pl-2 pr-0 text-left text-sm hover:bg-sidebar-accent hover:text-foreground group-data-[collapsible=icon]/sidebar:size-8! group-data-[collapsible=icon]/sidebar:p-2!",
           )}
           data-testid="notification-bell"
+          title={triggerLabel}
         >
-          <Bell className="size-4 shrink-0" />
+          <Bell className={cn("shrink-0", isStatusBar ? "size-3" : "size-4")} />
           {variant === "sidebar" ? (
             <span className="min-w-0 flex-1 truncate group-data-[collapsible=icon]/sidebar:hidden">
               {t("notifications.title")}
             </span>
           ) : null}
           {unreadCount > 0 ? (
-            variant === "rail" ? (
+            isStatusBar ? (
+              <span
+                className="inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-foreground px-1 font-mono text-[9.5px] font-semibold tabular-nums text-background"
+                data-testid="notification-unread"
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            ) : isRail ? (
               <span
                 className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[9px] font-bold text-background"
                 data-testid="notification-unread"
@@ -116,10 +132,10 @@ export const NotificationCenter = ({ className, variant = "sidebar" }: Notificat
         </PopoverTrigger>
 
         <PopoverContent
-          align="end"
+          align={isStatusBar ? "start" : "end"}
           className="w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden p-0 shadow-float"
-          side="right"
-          sideOffset={8}
+          side={isStatusBar ? "top" : "right"}
+          sideOffset={isStatusBar ? 6 : 8}
         >
           <div className="flex min-h-11 items-center gap-2 border-b px-3.5">
             <Bell className="size-4 text-foreground/75" />

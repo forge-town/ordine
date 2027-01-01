@@ -116,6 +116,40 @@ pub(crate) fn protected_write(path: &PathBuf, bytes: &[u8]) -> Result<(), String
         .map_err(|_| "Could not save the private Desktop configuration.".into())
 }
 
+#[cfg(debug_assertions)]
+fn dev_local_session_path() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)?;
+    Some(home.join(".ordine").join("dev-local-session.json"))
+}
+
+#[cfg(debug_assertions)]
+fn write_dev_local_session(port: u16, app_token: &str, instance_id: &str) {
+    let Some(path) = dev_local_session_path() else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let payload = serde_json::json!({
+        "baseUrl": format!("http://127.0.0.1:{port}"),
+        "appToken": app_token,
+        "instanceId": instance_id,
+        "workspaceId": "local",
+    });
+    if let Ok(bytes) = serde_json::to_vec(&payload) {
+        let _ = protected_write(&path, &bytes);
+    }
+}
+
+#[cfg(debug_assertions)]
+fn remove_dev_local_session() {
+    if let Some(path) = dev_local_session_path() {
+        let _ = fs::remove_file(path);
+    }
+}
+
 impl ExecutionSupervisor {
     pub fn new(app: &AppHandle) -> Result<Arc<Self>, String> {
         let home = app
@@ -536,6 +570,8 @@ impl ExecutionSupervisor {
             inner.status.detail = None;
             inner.status.port = Some(port);
         }
+        #[cfg(debug_assertions)]
+        write_dev_local_session(port, &app_token, &instance);
         self.emit(app);
         let owned = self.clone();
         let handle = app.clone();
@@ -552,6 +588,8 @@ impl ExecutionSupervisor {
                         .unwrap_or(false)
                 };
                 if exited {
+                    #[cfg(debug_assertions)]
+                    remove_dev_local_session();
                     owned.failed(&handle, "The execution server stopped unexpectedly. Existing jobs will be reconciled on an explicit retry.".into());
                     break;
                 }
@@ -577,6 +615,8 @@ impl ExecutionSupervisor {
         if self.exiting.swap(true, Ordering::SeqCst) {
             return;
         }
+        #[cfg(debug_assertions)]
+        remove_dev_local_session();
         {
             self.inner.lock().unwrap().status.phase = "stopping".into();
         }

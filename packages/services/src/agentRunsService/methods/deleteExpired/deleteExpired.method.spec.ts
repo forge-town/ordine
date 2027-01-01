@@ -10,6 +10,7 @@ const daoWithDeleteExpired = (deleteExpired: RunsDao["deleteExpired"]): RunsDao 
   findManyUnfinished: vi.fn(),
   findManyRecoverable: vi.fn(),
   findLatestByOwner: vi.fn(),
+  findManyByOwner: vi.fn(),
   update: vi.fn(),
   transition: vi.fn(),
   claimExecutor: vi.fn(),

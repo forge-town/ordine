@@ -98,6 +98,7 @@ describe("AgentFormDialog", () => {
       </AgentsPageStoreContext.Provider>,
     );
 
+    expect(screen.getByTestId("agent-avatar-picker")).toBeInTheDocument();
     expect(screen.getByTestId("agent-runtime-option-codex")).toBeInTheDocument();
     expect(screen.getByTestId("agent-runtime-option-pi-agent")).toBeInTheDocument();
     expect(screen.queryByTestId("agent-runtime-option-kimi-code")).not.toBeInTheDocument();
@@ -105,9 +106,30 @@ describe("AgentFormDialog", () => {
     expect(screen.queryByTestId("agent-runtime-option-mastra")).not.toBeInTheDocument();
     expect(screen.queryByText("默认模型")).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByTestId("agent-avatar-option-pixel:coder"));
+    expect(screen.getByTestId("agent-avatar-selected-label")).toHaveTextContent("极客墨宝");
+
     fireEvent.change(screen.getByPlaceholderText("输入智能体名称"), {
       target: { value: "需求审查员" },
     });
+    fireEvent.change(screen.getByPlaceholderText("描述该智能体的功能"), {
+      target: { value: "审查需求文档并指出边界风险" },
+    });
+    const tagInput = screen.getByLabelText("标签");
+    fireEvent.change(tagInput, { target: { value: "前端" } });
+    fireEvent.keyDown(tagInput, { key: "Enter" });
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(screen.getByText("前端")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("agent-generate-prompt-button"));
+    expect(screen.getByTestId("agent-undo-prompt-button")).toBeInTheDocument();
+    const promptTextarea = screen.getByPlaceholderText(
+      "输入该智能体的系统提示词",
+    ) as HTMLTextAreaElement;
+    expect(promptTextarea.value).toContain(
+      "你是「需求审查员」，专注于审查需求文档并指出边界风险。",
+    );
+
     fireEvent.click(screen.getByTestId("agent-runtime-option-codex"));
     fireEvent.click(screen.getByRole("button", { name: "创建" }));
 
@@ -116,8 +138,11 @@ describe("AgentFormDialog", () => {
         expect.objectContaining({
           values: expect.objectContaining({
             name: "需求审查员",
+            avatar: "pixel:coder",
             defaultRuntime: "codex",
             defaultModel: null,
+            systemPrompt: expect.stringContaining("你是「需求审查员」"),
+            tags: ["前端"],
           }),
         }),
       );

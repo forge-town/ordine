@@ -1,9 +1,9 @@
+import type { FormEvent, KeyboardEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useInvalidate, useUpdate } from "@refinedev/core";
-import { Bot } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import type { Agent } from "@repo/schemas";
+import { DEFAULT_AGENT_AVATAR_ID, type Agent } from "@repo/schemas";
 import { Button } from "@repo/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/dialog";
 import { Form } from "@repo/ui/form";
@@ -22,6 +22,10 @@ interface AgentEditDialogProps {
   onUpdated: () => Promise<void>;
 }
 
+const handleNativeSubmit = (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+};
+
 export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentEditDialogProps) => {
   const { t } = useTranslation();
   const { mutateAsync: updateAgent } = useUpdate();
@@ -30,6 +34,7 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
     resolver: zodResolver(agentFormSchema),
     defaultValues: {
       name: agent.name,
+      avatar: agent.avatar ?? DEFAULT_AGENT_AVATAR_ID,
       description: agent.description ?? "",
       defaultRuntime: agent.defaultRuntime ?? "",
       systemPrompt: agent.systemPrompt ?? "",
@@ -51,38 +56,53 @@ export const AgentEditDialog = ({ agent, open, onOpenChange, onUpdated }: AgentE
     await onUpdated();
   };
 
+  const submitForm = form.handleSubmit(handleSubmit);
+
   const handleOpenChange = onOpenChange;
   const handleCancel = () => onOpenChange(false);
+  const handleFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.preventDefault();
+      void submitForm();
+    }
+  };
+  const handleSaveButtonClick = () => {
+    void submitForm();
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl md:max-w-3xl">
-        <DialogHeader className="flex-row items-center gap-3 border-b border-border/70 px-6 py-4">
-          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 ring-1 ring-border/80">
-            <Bot className="size-4.5 text-foreground/85" />
-          </div>
-          <div className="min-w-0 text-left">
-            <DialogTitle className="text-[15px] font-semibold tracking-tight">
-              {t("agents.editTitle")}
-            </DialogTitle>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              调整智能体的角色提示词、标签与默认运行时。
-            </p>
-          </div>
+      <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden rounded-2xl border-border/80 p-0 shadow-xl sm:max-w-[600px]">
+        <DialogHeader className="border-b border-border/65 px-5 py-3.5 text-left">
+          <DialogTitle className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+            {t("agents.editTitle")}
+          </DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
-            onSubmit={form.handleSubmit(handleSubmit)}
+            onKeyDown={handleFormKeyDown}
+            onSubmit={handleNativeSubmit}
           >
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
               <AgentFormFields control={form.control} />
             </div>
-            <DialogFooter className="border-t border-border/70 bg-surface-2/35 px-6 py-3.5">
-              <Button size="sm" type="button" variant="outline" onClick={handleCancel}>
+            <DialogFooter className="mx-0 mb-0 flex items-center justify-end gap-2 rounded-b-2xl border-t border-border/65 bg-surface-2/35 px-5 py-3">
+              <Button
+                className="h-8 rounded-lg px-3.5 text-xs"
+                size="sm"
+                type="button"
+                variant="outline"
+                onClick={handleCancel}
+              >
                 {t("agents.form.cancel")}
               </Button>
-              <Button size="sm" type="submit">
+              <Button
+                className="h-8 rounded-lg px-4 text-xs font-medium"
+                size="sm"
+                type="button"
+                onClick={handleSaveButtonClick}
+              >
                 {t("agents.form.save")}
               </Button>
             </DialogFooter>

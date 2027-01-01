@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Refine } from "@refinedev/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PlatformProvider } from "@repo/views/platform";
@@ -10,31 +10,29 @@ import { createDesktopPlatform, createDesktopRequest } from "../integrations/pla
 import { DesktopWorkspaceContent } from "./DesktopWorkspaceContent";
 import { createDesktopAuthoringDataProvider } from "../integrations/refine/dataProvider";
 
+const createScopedQueryClient = (_scopeKey: string) => new QueryClient();
+
 export const DesktopWorkspace = () => {
   const credentials = useDesktopCredentials();
-  const [queryClient] = useState(() => new QueryClient());
   const activeRemoteWorkspace = useActiveRemoteWorkspaceBinding();
 
   const localBaseUrl = credentials.baseUrl.replace(/\/+$/, "");
   const activeBaseUrl = activeRemoteWorkspace
     ? `${localBaseUrl}/api/remote-workspaces/${encodeURIComponent(activeRemoteWorkspace.id)}/proxy`
     : localBaseUrl;
+  const queryClient = useMemo(() => createScopedQueryClient(activeBaseUrl), [activeBaseUrl]);
   const previousActiveBaseUrlRef = useRef(activeBaseUrl);
 
   useEffect(() => {
-    if (previousActiveBaseUrlRef.current === activeBaseUrl) return;
-    previousActiveBaseUrlRef.current = activeBaseUrl;
-    executionActivityStore.getState().reset();
-    const shouldClearQuery = (query: { queryKey: readonly unknown[] }) => {
-      const key = query.queryKey;
-      if (key[0] === "remote-workspaces") return false;
-      if (JSON.stringify(key).includes('"workspaces"')) return false;
+    if (previousActiveBaseUrlRef.current !== activeBaseUrl) {
+      previousActiveBaseUrlRef.current = activeBaseUrl;
+      executionActivityStore.getState().reset();
+    }
 
-      return true;
+    return () => {
+      void queryClient.cancelQueries();
+      queryClient.clear();
     };
-    void queryClient.cancelQueries({ predicate: shouldClearQuery });
-    queryClient.removeQueries({ predicate: shouldClearQuery });
-    void queryClient.invalidateQueries({ predicate: shouldClearQuery });
   }, [activeBaseUrl, queryClient]);
 
   const provider = useMemo(
@@ -74,8 +72,9 @@ export const DesktopWorkspace = () => {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider key={activeBaseUrl} client={queryClient}>
       <Refine
+        key={activeBaseUrl}
         dataProvider={{ default: authoringProvider, execution: provider }}
         options={{ disableTelemetry: true }}
       >

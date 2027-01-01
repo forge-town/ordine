@@ -1,0 +1,287 @@
+@font-face {
+  font-family: "VonwaonBitmap 16px";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../node_modules/@fontpkg/vonwaon-bitmap-16px/VonwaonBitmap-16px.ttf") format("truetype");
+}
+
+/* ORDINE Skin System: Default Modern vs Pixel Studio (Preserves Native Light & Dark Palette) */
+
+html[data-skin="pixel"] {
+  --app-font-heading: "VonwaonBitmap 16px", "SF Mono", "PingFang SC", ui-monospace, monospace;
+  --app-font-sans: "VonwaonBitmap 16px", "SF Mono", "PingFang SC", ui-monospace, monospace;
+  --app-font-mono:
+    "VonwaonBitmap 16px", "SF Mono", Menlo, Consolas, "PingFang SC", ui-monospace, monospace;
+  --font-heading: var(--app-font-heading);
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+
+  /* Sharp Pixel Radii */
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  --radius-pill: 0px;
+
+  /* Pixel Ink & Hard Offset Shadows (matched to ORDINE Light Palette) */
+  --pixel-ink: #1c1f24;
+  --pixel-shadow: #1c1f24;
+  --pixel-shadow-soft: rgb(28 31 36 / 22%);
+  --pixel-inset: rgb(28 31 36 / 7%);
+  --shadow-soft: 2px 2px 0 var(--pixel-shadow);
+  --shadow-float: 3px 3px 0 var(--pixel-shadow);
+  --shadow-raised: 4px 4px 0 var(--pixel-shadow);
+}
+
+html.dark[data-skin="pixel"] {
+  /* Pixel Ink & Hard Offset Shadows (matched to ORDINE Dark Palette) */
+  --pixel-ink: rgb(242 244 248 / 38%);
+  --pixel-shadow: #07090d;
+  --pixel-shadow-soft: rgb(7 9 13 / 72%);
+  --pixel-inset: rgb(0 0 0 / 34%);
+  --shadow-soft: 2px 2px 0 var(--pixel-shadow);
+  --shadow-float: 3px 3px 0 var(--pixel-shadow);
+  --shadow-raised: 4px 4px 0 var(--pixel-shadow);
+}
+
+/* Snap all radii cleanly to 0px under Pixel skin, except inside Default skin preview cards */
+html[data-skin="pixel"] *:not([data-skin-preview="default"]):not([data-skin-preview="default"] *) {
+  border-radius: 0px !important;
+}
+
+/* Crisp continuous-stroke 16px Pixel Typography across UI and form controls */
+html[data-skin="pixel"],
+html[data-skin="pixel"] body,
+html[data-skin="pixel"] button,
+html[data-skin="pixel"] input,
+html[data-skin="pixel"] textarea,
+html[data-skin="pixel"] select {
+  font-family: var(--font-sans);
+  letter-spacing: 0.015em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-skin="pixel"] code,
+html[data-skin="pixel"] pre,
+html[data-skin="pixel"] .font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Keep the Modern preview thumbnail authentically smooth & sans-serif even while in Pixel skin */
+[data-skin-preview="default"],
+[data-skin-preview="default"] * {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keep the Pixel preview thumbnail authentically pixelated even while in Default skin */
+[data-skin-preview="pixel"],
+[data-skin-preview="pixel"] * {
+  font-family: "VonwaonBitmap 16px", ui-monospace, monospace;
+  letter-spacing: 0.015em;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[data-skin="pixel"] h1,
+html[data-skin="pixel"] h2,
+html[data-skin="pixel"] h3 {
+  letter-spacing: 0.025em;
+}
+
+/* Restrained Pixel launchpad atmosphere: perimeter-faded micro dots + quiet corner frame ticks */
+html[data-skin="pixel"] [data-testid="orders-launchpad-page"] > main {
+  position: relative;
+  isolation: isolate;
+}
+
+html[data-skin="pixel"] [data-testid="orders-launchpad-page"] > main::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--pixel-ink) 13%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 58% 54% at 50% 48%, transparent 28%, black 100%);
+  -webkit-mask-image: radial-gradient(ellipse 58% 54% at 50% 48%, transparent 28%, black 100%);
+}
+
+html[data-skin="pixel"] [data-testid="orders-launchpad-page"] > main > div {
+  position: relative;
+  padding: 20px 24px;
+}
+
+html[data-skin="pixel"] [data-testid="orders-launchpad-page"] > main > div::before,
+html[data-skin="pixel"] [data-testid="orders-launchpad-page"] > main > div::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: color-mix(in oklab, var(--pixel-ink) 28%, transparent);
+  border-style: solid;
+  border-width: 0;
+}
+
+html[data-skin="pixel"] [data-testid="orders-launchpad-page"] > main > div::before {
+  top: 0;
+  left: 0;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+html[data-skin="pixel"] [data-testid="orders-launchpad-page"] > main > div::after {
+  right: 0;
+  bottom: 0;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+
+/* Tactile pixel buttons (styled variants only — ghost/link/unstyled stay lightweight) */
+html[data-skin="pixel"] [data-slot="button"][data-variant="default"],
+html[data-skin="pixel"] [data-slot="button"][data-variant="outline"],
+html[data-skin="pixel"] [data-slot="button"][data-variant="secondary"],
+html[data-skin="pixel"] [data-slot="button"][data-variant="destructive"] {
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 2px 2px 0 var(--pixel-shadow);
+  transition:
+    transform 60ms steps(2),
+    box-shadow 60ms steps(2),
+    background-color 80ms linear;
+}
+
+html[data-skin="pixel"] [data-slot="button"][data-variant="default"]:hover:not(:disabled),
+html[data-skin="pixel"] [data-slot="button"][data-variant="outline"]:hover:not(:disabled),
+html[data-skin="pixel"] [data-slot="button"][data-variant="secondary"]:hover:not(:disabled),
+html[data-skin="pixel"] [data-slot="button"][data-variant="destructive"]:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--pixel-shadow);
+}
+
+html[data-skin="pixel"] [data-slot="button"][data-variant="default"]:active:not(:disabled),
+html[data-skin="pixel"] [data-slot="button"][data-variant="outline"]:active:not(:disabled),
+html[data-skin="pixel"] [data-slot="button"][data-variant="secondary"]:active:not(:disabled),
+html[data-skin="pixel"] [data-slot="button"][data-variant="destructive"]:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--pixel-shadow);
+}
+
+/* Crisp pixel cards, dialogs, popovers, menus, and tables */
+html[data-skin="pixel"] [data-slot="card"]:not([data-skin-preview="default"] *),
+html[data-skin="pixel"] [data-slot="dialog-content"],
+html[data-skin="pixel"] [data-slot="popover-content"],
+html[data-skin="pixel"] [data-slot="context-menu-content"],
+html[data-skin="pixel"] [data-slot="dropdown-menu-content"],
+html[data-skin="pixel"] [data-slot="select-content"] {
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 3px 3px 0 var(--pixel-shadow);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* Surface containers (order flow, composer, banners, skin cards) */
+html[data-skin="pixel"] [data-testid="order-interaction-flow"],
+html[data-skin="pixel"] [data-testid="order-error-banner"],
+html[data-skin="pixel"] [data-testid="order-waiting-input-card"],
+html[data-skin="pixel"] [data-testid="order-step-execution-disclosure"],
+html[data-skin="pixel"] [data-testid="order-composer"],
+html[data-skin="pixel"] [data-testid="order-goal-bubble"] > div:first-child,
+html[data-skin="pixel"] [data-testid="appearance-preview-card"],
+html[data-skin="pixel"] [data-testid^="skin-option-"][data-selected="true"] {
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 3px 3px 0 var(--pixel-shadow);
+}
+
+html[data-skin="pixel"] [data-testid="order-composer"]:focus-within {
+  border-color: var(--ring);
+  box-shadow: 3px 3px 0 var(--ring);
+}
+
+/* Surface cards built via surfaceCardVariants (ring-1) */
+html[data-skin="pixel"]
+  .ring-1.ring-border:not([data-skin-preview="default"]):not([data-skin-preview="default"] *) {
+  border: 2px solid var(--pixel-ink);
+  box-shadow: 3px 3px 0 var(--pixel-shadow);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* Standalone pixel inputs, textareas, and select triggers (preserve embedded borderless inputs) */
+html[data-skin="pixel"]
+  [data-slot="input"]:not(.border-0):not(.border-none):not(.border-transparent),
+html[data-skin="pixel"]
+  [data-slot="textarea"]:not(.border-0):not(.border-none):not(.border-transparent),
+html[data-skin="pixel"]
+  [data-slot="select-trigger"]:not(.border-0):not(.border-none):not(.border-transparent) {
+  border: 2px solid var(--pixel-ink);
+  background-color: var(--surface);
+  box-shadow: inset 2px 2px 0 var(--pixel-inset);
+}
+
+html[data-skin="pixel"]
+  [data-slot="input"]:not(.border-0):not(.border-none):not(.border-transparent):focus-visible,
+html[data-skin="pixel"]
+  [data-slot="textarea"]:not(.border-0):not(.border-none):not(.border-transparent):focus-visible,
+html[data-skin="pixel"]
+  [data-slot="select-trigger"]:not(.border-0):not(.border-none):not(
+    .border-transparent
+  ):focus-visible {
+  border-color: var(--ring);
+  box-shadow: 2px 2px 0 var(--ring);
+}
+
+/* Pixel badges & tabs */
+html[data-skin="pixel"] [data-slot="badge"]:not([data-skin-preview="default"] *) {
+  border: 1.5px solid var(--pixel-ink);
+  box-shadow: 1px 1px 0 var(--pixel-shadow-soft);
+}
+
+html[data-skin="pixel"] [data-slot="tabs-list"] {
+  border: 2px solid var(--pixel-ink);
+  background-color: var(--surface-2);
+  padding: 2px;
+}
+
+html[data-skin="pixel"] [data-slot="tabs-trigger"][data-active] {
+  border: 1.5px solid var(--pixel-ink);
+  background-color: var(--surface);
+  box-shadow: 1px 1px 0 var(--pixel-shadow);
+}
+
+/* Restrained pixel chrome dividers on sidebar, settings sidebar, tab bar */
+html[data-skin="pixel"] [data-slot="settings-sidebar"],
+html[data-skin="pixel"] [data-sidebar="sidebar"],
+html[data-skin="pixel"] [data-slot="workspace-tab-bar"] {
+  border-color: var(--border);
+}
+
+/* Crisp pixel rendering for Mobao avatars */
+html[data-skin="pixel"] [data-testid="agent-avatar"] {
+  border: 1.5px solid var(--pixel-ink);
+  box-shadow: 1px 1px 0 var(--pixel-shadow-soft);
+  image-rendering: pixelated;
+}
+
+/* Subtle square scrollbars under Pixel skin */
+html[data-skin="pixel"] ::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--pixel-ink) 24%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 0px;
+}
+
+html[data-skin="pixel"] ::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--pixel-ink) 45%, transparent);
+  background-clip: padding-box;
+}

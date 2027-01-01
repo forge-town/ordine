@@ -50,6 +50,7 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
+      data-variant={unstyled ? "unstyled" : variant}
       className={unstyled ? className : cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

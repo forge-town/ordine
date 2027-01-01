@@ -64,4 +64,33 @@ describe("NotificationCenter", () => {
     expect(store.getState().notifications).toEqual([]);
     expect(screen.getByText("All clear")).toBeInTheDocument();
   });
+
+  it("renders a compact bell button with unread badge in status-bar variant", async () => {
+    const user = userEvent.setup();
+    const store = createNotificationStore();
+    store.setState({
+      notifications: [
+        {
+          id: "n-1",
+          kind: "info",
+          message: "Node connected",
+          read: false,
+          timestamp: Date.now() - 5000,
+        },
+      ],
+    });
+
+    render(
+      <NotificationStoreContext.Provider value={store}>
+        <NotificationCenter variant="status-bar" />
+      </NotificationStoreContext.Provider>,
+    );
+
+    const bell = screen.getByTestId("notification-bell");
+    expect(bell).toHaveAccessibleName("Notifications (1)");
+    expect(screen.getByTestId("notification-unread")).toHaveTextContent("1");
+
+    await user.click(bell);
+    expect(screen.getByText("Node connected")).toBeInTheDocument();
+  });
 });

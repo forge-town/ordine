@@ -38,10 +38,17 @@ export interface DevCliRemoteSummary {
   updatedAt: string;
 }
 
+export interface DevLocalServerSummary {
+  available: boolean;
+  instanceId: string | null;
+}
+
 export interface RemoteWebSnapshot {
   activeId: string | null;
   servers: RemoteWebServer[];
   devRemotesLoaded: boolean;
+  disconnected: boolean;
+  localServer: DevLocalServerSummary | null;
 }
 
 const normalizeUrl = (url: string): string => url.trim().replace(/\/+$/u, "");
@@ -133,6 +140,8 @@ const stateBox: { current: RemoteWebSnapshot } = {
     activeId: initial.activeId,
     servers: initial.servers,
     devRemotesLoaded: false,
+    disconnected: false,
+    localServer: null,
   },
 };
 
@@ -198,6 +207,7 @@ export const remoteWebStore = {
       ...current,
       activeId: nextServer.id,
       servers: nextServers,
+      disconnected: false,
     };
     persistState(nextState);
     emit(nextState);
@@ -207,6 +217,7 @@ export const remoteWebStore = {
   mergeDevCliRemotes: (
     remotes: readonly DevCliRemoteSummary[],
     activeRemoteName: string | null,
+    localServer: DevLocalServerSummary | null = null,
   ) => {
     const current = stateBox.current;
     const browserServers = current.servers.filter((server) => server.authMode === "browser-key");
@@ -244,12 +255,31 @@ export const remoteWebStore = {
       : null;
     emit({
       servers: merged,
-      activeId: activeValid ? currentActiveId : (defaultCliActive ?? merged[0]?.id ?? null),
+      activeId: current.disconnected
+        ? null
+        : activeValid
+          ? currentActiveId
+          : (defaultCliActive ?? merged[0]?.id ?? null),
       devRemotesLoaded: true,
+      disconnected: current.disconnected,
+      localServer,
     });
   },
   selectServer: (id: string | null) => {
-    const nextState: RemoteWebSnapshot = { ...stateBox.current, activeId: id };
+    const nextState: RemoteWebSnapshot = {
+      ...stateBox.current,
+      activeId: id,
+      disconnected: id === null,
+    };
+    persistState(nextState);
+    emit(nextState);
+  },
+  disconnect: () => {
+    const nextState: RemoteWebSnapshot = {
+      ...stateBox.current,
+      activeId: null,
+      disconnected: true,
+    };
     persistState(nextState);
     emit(nextState);
   },
@@ -261,6 +291,7 @@ export const remoteWebStore = {
       ...current,
       activeId: nextActiveId,
       servers: remaining,
+      disconnected: nextActiveId === null,
     };
     persistState(nextState);
     emit(nextState);

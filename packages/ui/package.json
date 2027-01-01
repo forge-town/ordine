@@ -21,6 +21,7 @@
     "./separator": "./src/separator.tsx",
     "./sheet": "./src/sheet/index.ts",
     "./sidebar": "./src/sidebar/index.ts",
+    "./skins.css": "./src/skins.css",
     "./skeleton": "./src/skeleton.tsx",
     "./switch": "./src/switch/index.ts",
     "./tabs": "./src/tabs/index.ts",
@@ -41,6 +42,7 @@
   "dependencies": {
     "@animate-ui/react": "2.5.1",
     "@base-ui/react": "^1.10.0",
+    "@fontpkg/vonwaon-bitmap-16px": "^1.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.7.0",
